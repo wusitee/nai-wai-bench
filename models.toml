@@ -575,6 +575,106 @@ effort_source = "model-id"
 price = { input = 2.0, cached_input = 0.1, output = 10.0, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-10-29" }
 can = ["text", "vision"]
 
+# Antigravity CLI 1.5+ (`antigravity acp`), with built-in skills and tools disabled through
+# config/antigravity-no-tools. Carbon offers low/medium/high; Hydrogen offers low/medium/high/xhigh.
+[models."gemini-4-carbon"]
+timeout = 1800
+label = "Gemini 4 Carbon"
+backend = "acp"
+vendor = "google"
+command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+           "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
+           "--agent", "nwb-no-tools"]
+model = "gemini-4-carbon"
+effort = "high"
+effort_option = "thought_level"
+config = { mode = "default" }
+can = ["text", "vision"]
+
+[models."gemini-4-carbon-medium"]
+timeout = 1800
+label = "Gemini 4 Carbon"
+backend = "acp"
+vendor = "google"
+command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+           "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
+           "--agent", "nwb-no-tools"]
+model = "gemini-4-carbon"
+effort = "medium"
+effort_option = "thought_level"
+config = { mode = "default" }
+can = ["text", "vision"]
+
+[models."gemini-4-carbon-low"]
+timeout = 1800
+label = "Gemini 4 Carbon"
+backend = "acp"
+vendor = "google"
+command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+           "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
+           "--agent", "nwb-no-tools"]
+model = "gemini-4-carbon"
+effort = "low"
+effort_option = "thought_level"
+config = { mode = "default" }
+can = ["text", "vision"]
+
+[models."gemini-4-hydrogen"]
+timeout = 1800
+label = "Gemini 4 Hydrogen"
+backend = "acp"
+vendor = "google"
+command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+           "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
+           "--agent", "nwb-no-tools"]
+model = "gemini-4-hydrogen"
+effort = "high"
+effort_option = "thought_level"
+config = { mode = "default" }
+can = ["text", "vision"]
+
+[models."gemini-4-hydrogen-xhigh"]
+timeout = 1800
+label = "Gemini 4 Hydrogen"
+backend = "acp"
+vendor = "google"
+command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+           "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
+           "--agent", "nwb-no-tools"]
+model = "gemini-4-hydrogen"
+effort = "xhigh"
+effort_option = "thought_level"
+config = { mode = "default" }
+can = ["text", "vision"]
+
+[models."gemini-4-hydrogen-medium"]
+timeout = 1800
+label = "Gemini 4 Hydrogen"
+backend = "acp"
+vendor = "google"
+command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+           "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
+           "--agent", "nwb-no-tools"]
+model = "gemini-4-hydrogen"
+effort = "medium"
+effort_option = "thought_level"
+config = { mode = "default" }
+can = ["text", "vision"]
+
+[models."gemini-4-hydrogen-low"]
+timeout = 1800
+label = "Gemini 4 Hydrogen"
+backend = "acp"
+vendor = "google"
+command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+           "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
+           "--agent", "nwb-no-tools"]
+model = "gemini-4-hydrogen"
+effort = "low"
+effort_option = "thought_level"
+config = { mode = "default" }
+can = ["text", "vision"]
+
 # Experimental: relies on Antigravity's built-in image tool; see docs/backends.md.
 [models."gemini-image"]
 label = "Google Gemini image generation (Antigravity generate_image)"

@@ -43,6 +43,9 @@ for line in sys.stdin:
             {"name": "usage", "description": "Show session token usage"}]})
         send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": "s1", "configOptions": config_options()}})
     elif method == "session/set_config_option":
+        if params["configId"] != "model" and os.environ.get("FAKE_STALE_MODEL_UPDATE"):
+            # An asynchronous notification from the earlier model change can arrive before this reply.
+            update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
         if params["configId"] == "model":
             model = params["value"]
         elif not os.environ.get("FAKE_IGNORE_EFFORT"):

@@ -46,7 +46,7 @@ def acp_backend(**options) -> AcpBackend:
 
 
 def test_acp_text_prompt_selects_model_rejects_tools_and_records_them():
-    resp = acp_backend(effort="high").run(Request(prompt="hello"))
+    resp = acp_backend(effort="high", env={"FAKE_STALE_MODEL_UPDATE": "1"}).run(Request(prompt="hello"))
     assert resp.text == "model=b permission=no"
     assert resp.meta["session_config"] == {"model": "b", "thinking": "high"}
     assert resp.meta["resolved_model"] == "b"

@@ -219,8 +219,9 @@ class AcpBackend:
         blocks = [{"type": "image", "mimeType": media_type(Path(p)),
                    "data": base64.b64encode(Path(p).read_bytes()).decode()} for p in req.images]
         blocks.append({"type": "text", "text": prompt})
+        prompt_offset = len(conn.updates)
         result = conn.request("session/prompt", {"sessionId": sid, "prompt": blocks}, self.timeout)
-        for update in conn.updates:
+        for update in conn.updates[prompt_offset:]:
             if update.get("sessionUpdate") == "config_option_update":
                 for option in update.get("configOptions", []):
                     session_config[option["id"]] = option.get("currentValue")
@@ -290,9 +291,10 @@ class AcpBackend:
                 reply = conn.request("session/set_config_option", {
                     "sessionId": sid, "configId": opt["id"], "value": value}, 60)
                 reported = reply.get("configOptions")
-                for update in conn.updates[offset:]:
-                    if update.get("sessionUpdate") == "config_option_update":
-                        reported = update.get("configOptions") or reported
+                if reported is None:
+                    for update in conn.updates[offset:]:
+                        if update.get("sessionUpdate") == "config_option_update":
+                            reported = update.get("configOptions") or reported
                 if reported is not None:
                     options = reported
                 confirmed = next((o for o in options if o.get("id") == opt["id"]), {})
