@@ -277,10 +277,11 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
     # Test archive discovery under root: accepts verified matching pair, rejects wrong suite / stale /
     # wrong judge / mismatched settings / tampered input digest / tampered scores.json checksum.
     def write_snap(suite_name, dirname, model_id, *, snap_suite=None, stale=0, judges=None,
-                   effort="low", tamper=False, tamper_scores=False):
+                   effort="low", settings_id=None, tamper=False, tamper_scores=False):
         d = tmp_path / "results" / suite_name / dirname
         rec_path = d / "understanding" / model_id / "item__r1.json"
         write_json(rec_path, {"track": "understanding", "suite": suite_name, "model": model_id,
+                              "settings_id": settings_id or f"sid-{model_id}-{effort}",
                               "settings": {"backend": "acp", "model": "demo-model", "effort": effort}})
         n = 13 if suite_name == "core" else 24
         sc_path = d / "scores.json"
@@ -304,8 +305,8 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
     write_snap("naihub-v1", "c-stale", "m-stale")
     write_snap("core", "d-wrong-judge", "m-judge", judges=["other-judge"])
     write_snap("naihub-v1", "d-wrong-judge", "m-judge")
-    write_snap("core", "e-mismatch", "m-mismatch", effort="low")
-    write_snap("naihub-v1", "e-mismatch", "m-mismatch", effort="high")
+    write_snap("core", "e-mismatch", "m-mismatch", effort="low", settings_id="sid-a")
+    write_snap("naihub-v1", "e-mismatch", "m-mismatch", effort="low", settings_id="sid-b")
     write_snap("core", "f-tamper", "m-tamper", tamper=True)
     write_snap("naihub-v1", "f-tamper", "m-tamper")
     write_snap("core", "g-tamper-scores", "m-tamper-scores", tamper_scores=True)

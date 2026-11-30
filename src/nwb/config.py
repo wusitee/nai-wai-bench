@@ -281,8 +281,12 @@ def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool 
         if candidate.is_file():
             files[relative] = hashlib.sha256(candidate.read_bytes()).hexdigest()[:16]
         elif candidate.is_dir() and candidate.resolve() != root.resolve():
+            root_resolved = root.resolve()
             for path in sorted(p for p in candidate.rglob("*") if p.is_file()):
-                rel = path.resolve().relative_to(root.resolve()).as_posix()
+                try:
+                    rel = path.resolve().relative_to(root_resolved).as_posix()
+                except ValueError:
+                    continue
                 files[rel] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
     config = dict(opts.get("config", {}))
     if spec.backend == "acp" and source == "session-config" and opts.get("effort_option"):

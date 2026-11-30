@@ -134,22 +134,22 @@ def _panel_metrics(scores: dict, model: str, spec: ModelSpec | None, panel_size:
     return out_tok, cost, secs
 
 
-def _snapshot_settings(run_dir: Path, model: str) -> tuple[str | None, str | None, str | None] | None:
-    """Return the model's homogeneous (backend, model, effort) tuple from a snapshot, or None if inconsistent."""
+def _snapshot_settings(run_dir: Path, model: str) -> str | None:
+    """Return the model's homogeneous `settings_id` fingerprint from a snapshot, or None if missing/inconsistent."""
     mdir = run_dir / "understanding" / model
     if not mdir.is_dir():
         return None
-    sigs: set[tuple[str | None, str | None, str | None]] = set()
+    sids: set[str] = set()
     for p in sorted(mdir.glob("*.json")):
         try:
             rec = read_json(p)
         except Exception:
             return None
-        s = rec.get("settings") or {}
-        if not s:
+        sid = rec.get("settings_id")
+        if not isinstance(sid, str) or not sid:
             return None
-        sigs.add((s.get("backend"), s.get("model"), s.get("effort")))
-    return next(iter(sigs)) if len(sigs) == 1 else None
+        sids.add(sid)
+    return next(iter(sids)) if len(sids) == 1 else None
 
 
 def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root: Path | None = None) -> dict:
@@ -196,8 +196,8 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
     # 2. Additional verified complete (core + naihub-v1) snapshots under results/
     expected_core_judges = set(core_scores.get("judges") or [])
     if root and (root / "results/core").is_dir() and (root / "results/naihub-v1").is_dir():
-        def scan(suite_name: str, bench) -> dict[str, list[tuple[Path, dict, dict, tuple | None]]]:
-            found: dict[str, list[tuple[Path, dict, dict, tuple | None]]] = {}
+        def scan(suite_name: str, bench) -> dict[str, list[tuple[Path, dict, dict, str]]]:
+            found: dict[str, list[tuple[Path, dict, dict, str]]] = {}
             for d in sorted((root / "results" / suite_name).iterdir()):
                 sc_path, snap_path = d / "scores.json", d / "snapshot.json"
                 if not sc_path.is_file() or not snap_path.is_file():
