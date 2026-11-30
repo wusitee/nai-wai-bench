@@ -175,6 +175,9 @@ def test_sampled_tasks_spread_across_focuses_and_are_pinned_to_the_run(tmp_path,
     with pytest.raises(ValueError, match="unknown kind"):
         cli.cmd_frontend(cli.build_parser().parse_args(
             ["frontend", "collect", "--run", str(fresh_dir), "--kinds", "typo", "--sample", "3"]), ROOT, {}, {})
+    with pytest.raises(ValueError, match="--kinds cannot be empty"):
+        cli.cmd_frontend(cli.build_parser().parse_args(
+            ["frontend", "collect", "--run", str(fresh_dir), "--kinds", "", "--sample", "3"]), ROOT, {}, {})
     assert not (fresh_dir / "frontend" / "selection.json").exists()
 
     # Concurrent first draw: if another collector publishes selection.json before os.link, reuse its draw.

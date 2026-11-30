@@ -175,12 +175,16 @@ def cmd_frontend(args, root, models, defaults) -> int:
             raise ValueError("--seed, --focus, and --difficulty require --sample")
         selected = select_models(models, args.models, "vision")
         kinds = list(frontend.KINDS) if args.kinds == "all" else [k.strip() for k in args.kinds.split(",") if k.strip()]
+        if not kinds:
+            raise ValueError("--kinds cannot be empty")
         if unknown := [k for k in kinds if k not in frontend.KINDS]:
             raise ValueError(f"unknown kind(s) {unknown}; choose from: {', '.join(frontend.KINDS)}")
         task_ids = (_frontend_sample(args, corpus, run_dir) if args.sample is not None
                     else list(corpus.default_tasks) if args.tasks == "default"
                     else list(corpus.tasks) if args.tasks == "all"
                     else [t.strip() for t in args.tasks.split(",") if t.strip()])
+        if not task_ids:
+            raise ValueError("--tasks cannot be empty")
         if unknown := [t for t in task_ids if t not in corpus.tasks]:
             raise ValueError(f"unknown frontend task(s) {unknown}; choose from: {', '.join(corpus.tasks)}")
         ok = failed = 0
