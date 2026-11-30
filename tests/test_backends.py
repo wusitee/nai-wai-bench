@@ -292,6 +292,15 @@ def test_acp_quota_notice_reply_is_an_error_not_an_answer():
         acp_backend(env={"FAKE_QUOTA_NOTICE": "1"}).run(Request("hello"))
 
 
+def test_model_settings_hashes_files_inside_repo_directory_arguments():
+    from nwb.config import find_root, load_models, model_settings
+
+    root = find_root()
+    models, _ = load_models(root)
+    settings, _ = model_settings(models["gemini-4-carbon"], root=root)
+    assert "config/antigravity-no-tools/.agents/agents/nwb-no-tools.md" in settings["files"]
+
+
 def test_acp_image_blocks_have_no_path_uri_or_name(tmp_path):
     source = tmp_path / "nailong-semantic.png"
     source.write_bytes(b"image")

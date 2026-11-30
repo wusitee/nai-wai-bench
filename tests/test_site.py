@@ -202,6 +202,7 @@ def test_ranking_discloses_intervals_conditions_and_display_judges():
 
 
 def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workload_and_verification(tmp_path, monkeypatch):
+    import hashlib
     from nwb import bundle, curves_site
     assert "feTurbulence" not in site.CSS
     assert "backdrop-filter" not in site.CSS
@@ -219,26 +220,47 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
             "estimated_cost_usd": cost,
         }
 
-    # Test 1-pass normalization (3-rep vs 1-rep), partial telemetry rejection, and effort-order curves
-    # (high emits fewer tokens than minimal, yet curve must follow effort order: minimal -> high).
+    # Test 1-pass normalization (3-rep vs 1-rep), partial telemetry rejection, incomplete-panel rejection
+    # (13 calls over an incomplete panel), unknown-effort exclusion, and effort-order curves.
     suites = {
-        "core": (None, {"labels": {"m-min": "Foo (minimal)", "m-high": "Foo (high)", "m-partial": "Bar (high)"},
+        "core": (None, {"labels": {"m-min": "Foo (minimal)", "m-high": "Foo (high)", "m-def": "Foo",
+                                   "m-partial": "Bar (high)", "m-incomp": "Baz (high)"},
                         "judges": ["opus-5.5"],
+                        "leaderboards": {"visual_understanding": [
+                            {"model": "m-min", "status": "complete", "score": 50.0},
+                            {"model": "m-high", "status": "complete", "score": 32.0},
+                            {"model": "m-def", "status": "complete", "score": 40.0},
+                            {"model": "m-partial", "status": "complete", "score": 30.0},
+                            {"model": "m-incomp", "status": "incomplete", "score": None},
+                        ]},
                         "efficiency": {"visual_understanding": {
                             "m-min": vu_entry(13, 26000, 13000, 0.26),
                             "m-high": vu_entry(13, 13000, 13000, 0.13),
-                            "m-partial": vu_entry(13, 10000, 10000, None, out_count=12, in_count=12, cost_tasks=12)}}}),
-        "naihub-v1": (None, {"labels": {"m-min": "Foo (minimal)", "m-high": "Foo (high)", "m-partial": "Bar (high)"},
+                            "m-def": vu_entry(13, 15000, 13000, 0.15),
+                            "m-partial": vu_entry(13, 10000, 10000, None, out_count=12, in_count=12, cost_tasks=12),
+                            "m-incomp": vu_entry(13, 20000, 13000, 0.20)}}}),
+        "naihub-v1": (None, {"labels": {"m-min": "Foo (minimal)", "m-high": "Foo (high)", "m-def": "Foo",
+                                        "m-partial": "Bar (high)", "m-incomp": "Baz (high)"},
                              "judges": [],
+                             "leaderboards": {"visual_understanding": [
+                                 {"model": "m-min", "status": "complete", "score": 86.0},
+                                 {"model": "m-high", "status": "complete", "score": 74.0},
+                                 {"model": "m-def", "status": "complete", "score": 80.0},
+                                 {"model": "m-partial", "status": "complete", "score": 67.5},
+                                 {"model": "m-incomp", "status": "complete", "score": 80.0},
+                             ]},
                              "efficiency": {"visual_understanding": {
                                  "m-min": vu_entry(72, 144000, 72000, 1.44),   # 3 reps -> 48k / $0.48 per pass
                                  "m-high": vu_entry(24, 24000, 24000, 0.24),   # 1 rep  -> 24k / $0.24 per pass
-                                 "m-partial": vu_entry(24, 20000, 20000, 0.20)}}}),
+                                 "m-def": vu_entry(24, 20000, 20000, 0.20),
+                                 "m-partial": vu_entry(24, 20000, 20000, 0.20),
+                                 "m-incomp": vu_entry(24, 20000, 20000, 0.20)}}}),
     }
     index = {"weights": {"core": 1, "naihub-v1": 2}, "rows": [
         {"model": "m-min", "rank": 1, "score": 74.0, "components": {"core": {"score": 50.0}, "naihub-v1": {"score": 86.0}}},
-        {"model": "m-high", "rank": 2, "score": 60.0, "components": {"core": {"score": 32.0}, "naihub-v1": {"score": 74.0}}},
-        {"model": "m-partial", "rank": 3, "score": 55.0, "components": {"core": {"score": 30.0}, "naihub-v1": {"score": 67.5}}},
+        {"model": "m-def", "rank": 2, "score": 66.7, "components": {"core": {"score": 40.0}, "naihub-v1": {"score": 80.0}}},
+        {"model": "m-high", "rank": 3, "score": 60.0, "components": {"core": {"score": 32.0}, "naihub-v1": {"score": 74.0}}},
+        {"model": "m-partial", "rank": 4, "score": 55.0, "components": {"core": {"score": 30.0}, "naihub-v1": {"score": 67.5}}},
     ]}
     out = curves_site.collect_points(suites, index, models, root=None)
     by_id = {m["id"]: m for m in out["models"]}
@@ -246,25 +268,33 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
     assert by_id["m-min"]["cost"] == pytest.approx(0.26 + 0.48)
     assert by_id["m-high"]["out"] == pytest.approx(13000 + 24000)
     assert by_id["m-partial"]["out"] is None and by_id["m-partial"]["cost"] is None
+    assert curves_site._panel_metrics(suites["core"][1], "m-incomp", None, 13) == (None, None, None)
+    # Unknown/default effort is excluded from connecting curves, and known efforts connect in effort order.
     assert len(out["curves"]) == 1 and out["curves"][0]["ids"] == ["m-min", "m-high"]
     sec = curves_site.section(suites, index, models, root=None)
     assert "id=curves" in sec and "nwbTokChart" in sec and "nwbCostChart" in sec and "37" in sec
 
-    # Test archive discovery under root: accepts verified matching pair, rejects wrong suite / stale / wrong judge / mismatched settings.
-    def write_snap(suite_name, dirname, model_id, *, snap_suite=None, stale=0, judges=None, effort="low", tamper=False):
+    # Test archive discovery under root: accepts verified matching pair, rejects wrong suite / stale /
+    # wrong judge / mismatched settings / tampered input digest / tampered scores.json checksum.
+    def write_snap(suite_name, dirname, model_id, *, snap_suite=None, stale=0, judges=None,
+                   effort="low", tamper=False, tamper_scores=False):
         d = tmp_path / "results" / suite_name / dirname
         rec_path = d / "understanding" / model_id / "item__r1.json"
         write_json(rec_path, {"track": "understanding", "suite": suite_name, "model": model_id,
                               "settings": {"backend": "acp", "model": "demo-model", "effort": effort}})
         n = 13 if suite_name == "core" else 24
-        write_json(d / "scores.json", {
+        sc_path = d / "scores.json"
+        write_json(sc_path, {
             "suite": suite_name, "judges": judges if judges is not None else (["opus-5.5"] if suite_name == "core" else []),
             "stale_judgments": {"total": stale},
             "labels": {model_id: f"Demo ({effort})"},
             "leaderboards": {"visual_understanding": [{"model": model_id, "status": "complete", "score": 70.0}]},
             "efficiency": {"visual_understanding": {model_id: vu_entry(n, n * 1000, n * 500, n * 0.01)}},
         })
-        write_json(d / "snapshot.json", {"suite": snap_suite or suite_name, "input_sha256": "bad" if tamper else "ok"})
+        sc_sha = "0" * 64 if tamper_scores else hashlib.sha256(sc_path.read_bytes()).hexdigest()
+        write_json(d / "snapshot.json", {"suite": snap_suite or suite_name,
+                                         "input_sha256": "bad" if tamper else "ok",
+                                         "files": {"scores.json": sc_sha}})
 
     write_snap("core", "a-good", "m-ok", effort="low")
     write_snap("naihub-v1", "a-good", "m-ok", effort="low")
@@ -278,6 +308,8 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
     write_snap("naihub-v1", "e-mismatch", "m-mismatch", effort="high")
     write_snap("core", "f-tamper", "m-tamper", tamper=True)
     write_snap("naihub-v1", "f-tamper", "m-tamper")
+    write_snap("core", "g-tamper-scores", "m-tamper-scores", tamper_scores=True)
+    write_snap("naihub-v1", "g-tamper-scores", "m-tamper-scores")
 
     monkeypatch.setattr(bundle, "input_digest", lambda d, bench: "ok")
     suites_with_bench = {

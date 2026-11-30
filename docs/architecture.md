@@ -102,8 +102,8 @@ the normal Git workflow. The benchmark does not issue Git commits or pushes duri
 selection, and rejects stale judgments before producing both suite pages, the NaiWai Index overview
 (including 1-pass 37-task normalized output-token and API-cost curves from `curves_site.py`, which
 also loads extra saved effort sweeps under `results/` only after verifying snapshot suite identity,
-input SHA-256 digests, zero stale judgments, matching judge pool, and consistent model settings across
-both suites), and raw
+input SHA-256 digests, `scores.json` checksums, zero stale judgments, matching judge pool, and consistent
+model settings across both suites), and raw
 bundles. It also verifies the pinned saved frontend run and builds its pages (`frontend_site.py`), which
 show recorded renders and never run model code; see the [frontend track](frontend.md#publishing). The
 token bill page (`bill_site.py`) covers every saved call rather than the selected runs. After each

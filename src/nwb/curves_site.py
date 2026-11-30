@@ -6,6 +6,7 @@ workloads. Extra effort sweeps under results/ are included only when their snaps
 identity, judge pool, and model settings verify cleanly. Zero external dependencies: works offline."""
 
 from html import escape as e
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -105,8 +106,11 @@ def _panel_size(suite_name: str, bench) -> int:
 def _panel_metrics(scores: dict, model: str, spec: ModelSpec | None, panel_size: int) -> tuple[float | None, float | None, float | None]:
     """Return 1-pass normalized (output_tokens, estimated_cost_usd, seconds) for a suite's ranked visual panel.
 
-    Requires 100% call coverage for every reported metric so partial telemetry never masquerades as a panel total.
-    Divides by repetitions (`tasks / panel_size`) so 1-rep and 3-rep runs compare on the exact same workload."""
+    Requires a complete, balanced panel row (`status == "complete"`) and 100% call coverage for every reported
+    metric so partial or uneven workloads never masquerade as a normalized panel total."""
+    row = next((r for r in scores.get("leaderboards", {}).get("visual_understanding", []) if r.get("model") == model), None)
+    if row is None or row.get("status") != "complete":
+        return None, None, None
     vu = (scores.get("efficiency", {}).get("visual_understanding") or {}).get(model) or {}
     tasks = vu.get("tasks") or 0
     if tasks < panel_size or tasks % panel_size != 0:
@@ -205,6 +209,8 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
                     continue
                 if snap.get("suite") != suite_name or sc.get("suite") != suite_name:
                     continue
+                if (snap.get("files") or {}).get("scores.json") != hashlib.sha256(sc_path.read_bytes()).hexdigest():
+                    continue
                 if sc.get("stale_judgments", {}).get("total", 0) != 0:
                     continue
                 if suite_name == "core" and expected_core_judges and set(sc.get("judges") or []) != expected_core_judges:
@@ -258,23 +264,24 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
                 "release": False,
             }
 
-    # Build multi-effort curves strictly in ascending reasoning-effort order (preferring release rows on ties).
+    # Build multi-effort curves strictly in ascending known reasoning-effort order (preferring release rows on ties).
     by_fam: dict[str, list[dict]] = {}
     for p in points.values():
         by_fam.setdefault(p["family"], []).append(p)
     curves = []
     for fam, members in sorted(by_fam.items()):
-        if len(members) < 2:
+        known = [x for x in members if x["effort"] in EFFORT_ORDER]
+        if len(known) < 2:
             continue
-        members.sort(key=lambda x: (x["effort_ord"], not x["release"], x["id"]))
-        seen_eff = set()
+        known.sort(key=lambda x: (x["effort_ord"], not x["release"], x["id"]))
+        seen_ord = set()
         ordered_ids = []
-        for x in members:
-            if x["effort"] not in seen_eff:
-                seen_eff.add(x["effort"])
+        for x in known:
+            if x["effort_ord"] not in seen_ord:
+                seen_ord.add(x["effort_ord"])
                 ordered_ids.append(x["id"])
         if len(ordered_ids) >= 2:
-            grp = members[0]["group"]
+            grp = known[0]["group"]
             curves.append({
                 "family": fam,
                 "group": grp,
@@ -465,9 +472,11 @@ function draw(id,cfg,mode){{
     .sort((a,b)=>b.pri-a.pri);
   const offsets=[
     [9,-6,"start"],[-9,-6,"end"],[0,-11,"middle"],[9,14,"start"],[-9,14,"end"],[0,16,"middle"],
-    [12,3,"start"],[-12,3,"end"],[16,-14,"start"],[-16,-14,"end"],[16,20,"start"],[-16,20,"end"],
+    [13,3,"start"],[-13,3,"end"],[16,-14,"start"],[-16,-14,"end"],[16,20,"start"],[-16,20,"end"],
+    [22,-6,"start"],[-22,-6,"end"],[22,16,"start"],[-22,16,"end"],
     [0,-23,"middle"],[0,27,"middle"],[26,-22,"start"],[-26,-22,"end"],[26,28,"start"],[-26,28,"end"],
-    [0,-36,"middle"],[0,40,"middle"],[38,-10,"start"],[-38,-10,"end"],[38,16,"start"],[-38,16,"end"]
+    [0,-36,"middle"],[0,40,"middle"],[38,-10,"start"],[-38,-10,"end"],[38,16,"start"],[-38,16,"end"],
+    [0,-48,"middle"],[0,52,"middle"],[46,-24,"start"],[-46,-24,"end"],[46,28,"start"],[-46,28,"end"]
   ];
   const measure=(txt,isGem)=>{{
     const probe=mk("text",{{x:-9999,y:-9999,class:"plab"+(isGem?" gem":"")}},txt);
@@ -486,13 +495,13 @@ function draw(id,cfg,mode){{
       const x=cx+dx,y=cy+dy;
       const x0=(anc==="end"?x-w:(anc==="middle"?x-w/2:x))-1.5,x1=x0+w+3,y0=y-h+2,y1=y+3;
       if(x0<pad.l||x1>W-pad.r||y0<pad.t||y1>H-pad.b)continue;
-      let hitLabel=false;
-      for(const b of placed)if(x0<b[2]&&x1>b[0]&&y0<b[3]&&y1>b[1]){{hitLabel=true;break;}}
-      if(hitLabel)continue;
-      let cost=Math.hypot(dx,dy)*0.12;
-      for(let j=0;j<dots.length;j++){{const[px,py]=dots[j];if(px>x0-4&&px<x1+4&&py>y0-4&&py<y1+4)cost+=20;}}
-      if(cost<bestCost){{bestCost=cost;best=[x,y,anc,x0,y0,x1,y1,Math.hypot(dx,dy)];}}
-      if(cost<2)break;
+      let blocked=false;
+      for(const b of placed)if(x0<b[2]&&x1>b[0]&&y0<b[3]&&y1>b[1]){{blocked=true;break;}}
+      if(!blocked)for(let j=0;j<dots.length;j++){{const[px,py]=dots[j];if(px>x0-6&&px<x1+6&&py>y0-6&&py<y1+6){{blocked=true;break;}}}}
+      if(blocked)continue;
+      const dist=Math.hypot(dx,dy);
+      if(dist<bestCost){{bestCost=dist;best=[x,y,anc,x0,y0,x1,y1,dist];}}
+      if(dist<14)break;
     }}
     if(!best)continue;
     placed.push([best[3],best[4],best[5],best[6]]);
