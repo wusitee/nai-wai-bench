@@ -3,6 +3,7 @@ import json
 import os
 import random
 import sys
+import tempfile
 from pathlib import Path
 
 from nwb import __version__, bundle, judge, release, report, results, scoring, site, tracks
@@ -170,6 +171,8 @@ def cmd_frontend(args, root, models, defaults) -> int:
     if args.action != "collect" and not run_dir.is_dir():
         raise FileNotFoundError(f"run not found: {run_dir}")
     if args.action == "collect":
+        if args.sample is None and (args.seed is not None or args.focus or args.difficulty):
+            raise ValueError("--seed, --focus, and --difficulty require --sample")
         selected = select_models(models, args.models, "vision")
         task_ids = (_frontend_sample(args, corpus, run_dir) if args.sample is not None
                     else list(corpus.default_tasks) if args.tasks == "default"
@@ -220,19 +223,38 @@ def _frontend_sample(args, corpus, run_dir) -> list[str]:
     focuses, difficulties = split(args.focus), split(args.difficulty)
     if unknown := [f for f in focuses if f not in corpus.focuses]:
         raise ValueError(f"unknown focus {unknown}; choose from: {', '.join(corpus.focuses)}")
+    valid_difficulties = sorted({t.difficulty for t in corpus.tasks.values() if t.eligibility == "panel" and t.difficulty})
+    if unknown := [d for d in difficulties if d not in valid_difficulties]:
+        raise ValueError(f"unknown difficulty {unknown}; choose from: {', '.join(valid_difficulties)}")
     path = run_dir / "frontend" / "selection.json"
-    recorded = read_json(path) if path.exists() else None
     criteria = {"size": args.sample, "focus": focuses, "difficulty": difficulties}
-    if recorded is not None:
+
+    def reuse(recorded: dict) -> list[str]:
         if ({k: recorded[k] for k in criteria} != criteria
                 or (args.seed is not None and args.seed != recorded["seed"])):
             raise ValueError(f"{path} already records a different draw (seed {recorded['seed']}, "
                              f"{recorded['tasks']}); use another run or the same options")
         print(f"reusing the run's sampled tasks (seed {recorded['seed']}): {', '.join(recorded['tasks'])}")
         return recorded["tasks"]
+
+    if path.exists():
+        return reuse(read_json(path))
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1 << 31)
     tasks = frontend.sample_tasks(corpus, args.sample, seed, focuses, difficulties)
-    write_json(path, {"seed": seed, **criteria, "tasks": tasks})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps({"seed": seed, **criteria, "tasks": tasks}, indent=2, ensure_ascii=False) + "\n"
+    # Publish atomically without overwriting: if another collector won the race, reuse or reject its draw.
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".selection.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+        try:
+            os.link(tmp_path, path)
+        except FileExistsError:
+            return reuse(read_json(path))
+    finally:
+        tmp_path.unlink(missing_ok=True)
     print(f"sampled tasks (seed {seed}): {', '.join(tasks)}")
     return tasks
 

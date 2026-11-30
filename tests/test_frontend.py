@@ -161,6 +161,33 @@ def test_sampled_tasks_spread_across_focuses_and_are_pinned_to_the_run(tmp_path,
         collect("--sample", "2")
     with pytest.raises(ValueError, match="replaces --tasks"):
         collect("--sample", "3", "--tasks", "001")
+    with pytest.raises(ValueError, match="require --sample"):
+        collect("--focus", "expression")
+    with pytest.raises(ValueError, match="unknown difficulty"):
+        collect("--sample", "3", "--difficulty", "easy,typo")
+
+    # Concurrent first draw: if another collector publishes selection.json before os.link, reuse its draw.
+    race_dir = tmp_path / "race"
+    sel_path = race_dir / "frontend" / "selection.json"
+    real_link = cli.os.link
+    winner = {"seed": 42, "size": 3, "focus": [], "difficulty": [],
+              "tasks": frontend.sample_tasks(corpus, 3, 42)}
+
+    def racing_link(src, dst):
+        write_json(sel_path, winner)
+        return real_link(src, dst)
+
+    monkeypatch.setattr(cli.os, "link", racing_link)
+    runs.clear()
+    cli.cmd_frontend(cli.build_parser().parse_args(
+        ["frontend", "collect", "--run", str(race_dir), "--kinds", "2d-s1", "--sample", "3"]), ROOT, {}, {})
+    assert runs == [winner["tasks"]] and json.loads(sel_path.read_text()) == winner
+
+    # Malformed corpus with undeclared focus raises instead of looping forever.
+    from dataclasses import replace
+    bad_corpus = replace(corpus, focuses=("motion",))
+    with pytest.raises(ValueError, match="undeclared focus"):
+        frontend.sample_tasks(bad_corpus, 3, 0)
 
 
 def test_extract_html_uses_last_block():

@@ -102,10 +102,13 @@ def sample_tasks(corpus: Corpus, size: int, seed: int, focuses: list[str] | None
     """
     pool = [t for t in corpus.tasks.values() if t.eligibility == "panel"
             and (not focuses or t.focus in focuses) and (not difficulties or t.difficulty in difficulties)]
-    if not 1 <= size <= len(pool):
-        raise ValueError(f"cannot sample {size} of the {len(pool)} panel tasks that match")
+    if undeclared := sorted({t.focus for t in pool} - set(corpus.focuses)):
+        raise ValueError(f"panel task(s) have undeclared focus {undeclared}; declared focuses: {list(corpus.focuses)}")
     rng = random.Random(seed)
     groups = {f: sorted((t for t in pool if t.focus == f), key=lambda t: t.id) for f in corpus.focuses}
+    available = sum(len(tasks) for tasks in groups.values())
+    if not 1 <= size <= available:
+        raise ValueError(f"cannot sample {size} of the {available} panel tasks that match")
     for tasks in groups.values():
         rng.shuffle(tasks)
     order = [f for f in corpus.focuses if groups[f]]
