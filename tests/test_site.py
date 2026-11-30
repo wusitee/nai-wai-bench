@@ -201,29 +201,90 @@ def test_ranking_discloses_intervals_conditions_and_display_judges():
     assert "class='status mixed'" in html and "title='effort: high, low; alternate route: &lt;API&gt;" in html
 
 
-def test_site_css_has_no_heavy_compositor_filters_and_curves_collect_efforts():
-    from nwb import curves_site
+def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workload_and_verification(tmp_path, monkeypatch):
+    from nwb import bundle, curves_site
     assert "feTurbulence" not in site.CSS
     assert "backdrop-filter" not in site.CSS
     assert "@keyframes" not in site.CSS
     assert "content-visibility:auto" in site.CSS
     models, _ = load_models(find_root())
+
+    def vu_entry(tasks, out_tok, in_tok, cost, *, out_count=None, in_count=None, cost_tasks=None):
+        return {
+            "tasks": tasks,
+            "token_counts": {"input": tasks if in_count is None else in_count,
+                             "output": tasks if out_count is None else out_count},
+            "token_totals": {"input": in_tok, "output": out_tok},
+            "cost_tasks": tasks if cost_tasks is None else cost_tasks,
+            "estimated_cost_usd": cost,
+        }
+
+    # Test 1-pass normalization (3-rep vs 1-rep), partial telemetry rejection, and effort-order curves
+    # (high emits fewer tokens than minimal, yet curve must follow effort order: minimal -> high).
     suites = {
-        "core": (None, {"labels": {"m-low": "Foo (low)", "m-high": "Foo (high)"},
-                        "efficiency": {"whole_run": {
-                            "m-low": {"understanding": {"token_totals": {"output": 10000}, "estimated_cost_usd": 0.2}},
-                            "m-high": {"understanding": {"token_totals": {"output": 50000}, "estimated_cost_usd": 1.0}}}}}),
-        "naihub-v1": (None, {"labels": {"m-low": "Foo (low)", "m-high": "Foo (high)"},
-                             "efficiency": {"whole_run": {
-                                 "m-low": {"understanding": {"token_totals": {"output": 20000}, "estimated_cost_usd": 0.3}},
-                                 "m-high": {"understanding": {"token_totals": {"output": 80000}, "estimated_cost_usd": 1.5}}}}}),
+        "core": (None, {"labels": {"m-min": "Foo (minimal)", "m-high": "Foo (high)", "m-partial": "Bar (high)"},
+                        "judges": ["opus-5.5"],
+                        "efficiency": {"visual_understanding": {
+                            "m-min": vu_entry(13, 26000, 13000, 0.26),
+                            "m-high": vu_entry(13, 13000, 13000, 0.13),
+                            "m-partial": vu_entry(13, 10000, 10000, None, out_count=12, in_count=12, cost_tasks=12)}}}),
+        "naihub-v1": (None, {"labels": {"m-min": "Foo (minimal)", "m-high": "Foo (high)", "m-partial": "Bar (high)"},
+                             "judges": [],
+                             "efficiency": {"visual_understanding": {
+                                 "m-min": vu_entry(72, 144000, 72000, 1.44),   # 3 reps -> 48k / $0.48 per pass
+                                 "m-high": vu_entry(24, 24000, 24000, 0.24),   # 1 rep  -> 24k / $0.24 per pass
+                                 "m-partial": vu_entry(24, 20000, 20000, 0.20)}}}),
     }
     index = {"weights": {"core": 1, "naihub-v1": 2}, "rows": [
-        {"model": "m-low", "rank": 1, "score": 74.0, "components": {"core": {"score": 50.0}, "naihub-v1": {"score": 86.0}}},
+        {"model": "m-min", "rank": 1, "score": 74.0, "components": {"core": {"score": 50.0}, "naihub-v1": {"score": 86.0}}},
         {"model": "m-high", "rank": 2, "score": 60.0, "components": {"core": {"score": 32.0}, "naihub-v1": {"score": 74.0}}},
+        {"model": "m-partial", "rank": 3, "score": 55.0, "components": {"core": {"score": 30.0}, "naihub-v1": {"score": 67.5}}},
     ]}
     out = curves_site.collect_points(suites, index, models, root=None)
-    assert len(out["models"]) == 2
-    assert len(out["curves"]) == 1 and out["curves"][0]["ids"] == ["m-low", "m-high"]
+    by_id = {m["id"]: m for m in out["models"]}
+    assert by_id["m-min"]["out"] == pytest.approx(26000 + 48000)
+    assert by_id["m-min"]["cost"] == pytest.approx(0.26 + 0.48)
+    assert by_id["m-high"]["out"] == pytest.approx(13000 + 24000)
+    assert by_id["m-partial"]["out"] is None and by_id["m-partial"]["cost"] is None
+    assert len(out["curves"]) == 1 and out["curves"][0]["ids"] == ["m-min", "m-high"]
     sec = curves_site.section(suites, index, models, root=None)
-    assert "id=curves" in sec and "nwbTokChart" in sec and "nwbCostChart" in sec and "<span class=en>" in sec
+    assert "id=curves" in sec and "nwbTokChart" in sec and "nwbCostChart" in sec and "37" in sec
+
+    # Test archive discovery under root: accepts verified matching pair, rejects wrong suite / stale / wrong judge / mismatched settings.
+    def write_snap(suite_name, dirname, model_id, *, snap_suite=None, stale=0, judges=None, effort="low", tamper=False):
+        d = tmp_path / "results" / suite_name / dirname
+        rec_path = d / "understanding" / model_id / "item__r1.json"
+        write_json(rec_path, {"track": "understanding", "suite": suite_name, "model": model_id,
+                              "settings": {"backend": "acp", "model": "demo-model", "effort": effort}})
+        n = 13 if suite_name == "core" else 24
+        write_json(d / "scores.json", {
+            "suite": suite_name, "judges": judges if judges is not None else (["opus-5.5"] if suite_name == "core" else []),
+            "stale_judgments": {"total": stale},
+            "labels": {model_id: f"Demo ({effort})"},
+            "leaderboards": {"visual_understanding": [{"model": model_id, "status": "complete", "score": 70.0}]},
+            "efficiency": {"visual_understanding": {model_id: vu_entry(n, n * 1000, n * 500, n * 0.01)}},
+        })
+        write_json(d / "snapshot.json", {"suite": snap_suite or suite_name, "input_sha256": "bad" if tamper else "ok"})
+
+    write_snap("core", "a-good", "m-ok", effort="low")
+    write_snap("naihub-v1", "a-good", "m-ok", effort="low")
+    write_snap("core", "b-wrong-suite", "m-bad-suite", snap_suite="naihub-v1")
+    write_snap("naihub-v1", "b-wrong-suite", "m-bad-suite")
+    write_snap("core", "c-stale", "m-stale", stale=1)
+    write_snap("naihub-v1", "c-stale", "m-stale")
+    write_snap("core", "d-wrong-judge", "m-judge", judges=["other-judge"])
+    write_snap("naihub-v1", "d-wrong-judge", "m-judge")
+    write_snap("core", "e-mismatch", "m-mismatch", effort="low")
+    write_snap("naihub-v1", "e-mismatch", "m-mismatch", effort="high")
+    write_snap("core", "f-tamper", "m-tamper", tamper=True)
+    write_snap("naihub-v1", "f-tamper", "m-tamper")
+
+    monkeypatch.setattr(bundle, "input_digest", lambda d, bench: "ok")
+    suites_with_bench = {
+        "core": (object(), suites["core"][1]),
+        "naihub-v1": (object(), suites["naihub-v1"][1]),
+    }
+    monkeypatch.setattr(curves_site, "_panel_size", lambda name, b: 13 if name == "core" else 24)
+    out_root = curves_site.collect_points(suites_with_bench, index, models, root=tmp_path)
+    extra_ids = {m["id"] for m in out_root["models"] if not m["release"]}
+    assert extra_ids == {"m-ok"}

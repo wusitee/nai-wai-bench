@@ -577,18 +577,20 @@ can = ["text", "vision"]
 
 # Antigravity CLI 1.5+ (`antigravity acp`), with built-in skills and tools disabled through
 # config/antigravity-no-tools. Carbon offers low/medium/high; Hydrogen and Neon offer low/medium/high/xhigh.
+# Carbon list price through 2026-11-30; Google doubles it from 2026-12-01.
 [models."gemini-4-carbon"]
 timeout = 1800
 label = "Gemini 4 Carbon"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-carbon"
 effort = "high"
 effort_option = "thought_level"
 config = { mode = "default" }
+price = { input = 2.0, cached_input = 0.1, output = 10.0, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-carbon-medium"]
@@ -596,13 +598,14 @@ timeout = 1800
 label = "Gemini 4 Carbon"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-carbon"
 effort = "medium"
 effort_option = "thought_level"
 config = { mode = "default" }
+price = { input = 2.0, cached_input = 0.1, output = 10.0, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-carbon-low"]
@@ -610,13 +613,14 @@ timeout = 1800
 label = "Gemini 4 Carbon"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-carbon"
 effort = "low"
 effort_option = "thought_level"
 config = { mode = "default" }
+price = { input = 2.0, cached_input = 0.1, output = 10.0, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-hydrogen"]
@@ -624,13 +628,14 @@ timeout = 1800
 label = "Gemini 4 Hydrogen"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-hydrogen"
 effort = "high"
 effort_option = "thought_level"
 config = { mode = "default" }
+price = { input = 1.5, cached_input = 0.075, output = 7.5, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-hydrogen-xhigh"]
@@ -638,13 +643,14 @@ timeout = 1800
 label = "Gemini 4 Hydrogen"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-hydrogen"
 effort = "xhigh"
 effort_option = "thought_level"
 config = { mode = "default" }
+price = { input = 1.5, cached_input = 0.075, output = 7.5, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-hydrogen-medium"]
@@ -652,13 +658,14 @@ timeout = 1800
 label = "Gemini 4 Hydrogen"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-hydrogen"
 effort = "medium"
 effort_option = "thought_level"
 config = { mode = "default" }
+price = { input = 1.5, cached_input = 0.075, output = 7.5, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-hydrogen-low"]
@@ -666,13 +673,14 @@ timeout = 1800
 label = "Gemini 4 Hydrogen"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-hydrogen"
 effort = "low"
 effort_option = "thought_level"
 config = { mode = "default" }
+price = { input = 1.5, cached_input = 0.075, output = 7.5, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-neon"]
@@ -680,14 +688,14 @@ timeout = 1800
 label = "Gemini 4 Neon (Antigravity)"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-neon"
 effort = "high"
 effort_option = "thought_level"
 config = { mode = "default" }
-price = { input = 3.0, output = 15.0, unit = "USD/1M tokens", source = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/", as_of = "2026-11-24" }
+price = { input = 3.0, cached_input = 0.15, output = 15.0, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-neon-xhigh"]
@@ -695,14 +703,14 @@ timeout = 1800
 label = "Gemini 4 Neon (Antigravity)"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-neon"
 effort = "xhigh"
 effort_option = "thought_level"
 config = { mode = "default" }
-price = { input = 3.0, output = 15.0, unit = "USD/1M tokens", source = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/", as_of = "2026-11-24" }
+price = { input = 3.0, cached_input = 0.15, output = 15.0, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-neon-medium"]
@@ -710,14 +718,14 @@ timeout = 1800
 label = "Gemini 4 Neon (Antigravity)"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-neon"
 effort = "medium"
 effort_option = "thought_level"
 config = { mode = "default" }
-price = { input = 3.0, output = 15.0, unit = "USD/1M tokens", source = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/", as_of = "2026-11-24" }
+price = { input = 3.0, cached_input = 0.15, output = 15.0, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 [models."gemini-4-neon-low"]
@@ -725,14 +733,14 @@ timeout = 1800
 label = "Gemini 4 Neon (Antigravity)"
 backend = "acp"
 vendor = "google"
-command = ["${NWB_AGY_ACP}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
+command = ["${NWB_AGY_CLI}", "acp", "--gemini-dir", "${NWB_AGY_HOME}", "--app-data-dir", "antigravity-acp",
            "--include-default-customizations=false", "--add-dir", "${NWB_ROOT}/config/antigravity-no-tools",
            "--agent", "nwb-no-tools"]
 model = "gemini-4-neon"
 effort = "low"
 effort_option = "thought_level"
 config = { mode = "default" }
-price = { input = 3.0, output = 15.0, unit = "USD/1M tokens", source = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/", as_of = "2026-11-24" }
+price = { input = 3.0, cached_input = 0.15, output = 15.0, unit = "USD/1M tokens", source = "https://ai.google.dev/gemini-api/docs/pricing", as_of = "2026-11-30" }
 can = ["text", "vision"]
 
 # Experimental: relies on Antigravity's built-in image tool; see docs/backends.md.

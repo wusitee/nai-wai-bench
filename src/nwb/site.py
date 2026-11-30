@@ -869,14 +869,19 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
     total = sum(index["weights"].values())
     annotators = {bench.annotator for bench, _ in suites.values() if bench.annotator}
 
-    # Pre-compute whole-run output tokens & estimated API cost for every model in the index table.
-    core_sc, nh_sc = suites["core"][1], suites["naihub-v1"][1]
-    row_metrics: dict[str, tuple[int | None, float | None]] = {}
+    # Pre-compute 1-pass normalized output tokens & estimated API cost across the ranked visual panel
+    # (13 Meme ID + 24 Visual detail tasks) so runs with different repetition counts compare equally.
+    core_bench, core_sc = suites["core"]
+    nh_bench, nh_sc = suites["naihub-v1"]
+    core_n = curves_site._panel_size("core", core_bench)
+    nh_n = curves_site._panel_size("naihub-v1", nh_bench)
+    panel_n = core_n + nh_n
+    row_metrics: dict[str, tuple[float | None, float | None]] = {}
     for row in index["rows"]:
         m = row["model"]
         spec = models.get(m)
-        co, cc, _ = curves_site._whole_run_metrics(core_sc, m, spec)
-        no, nc, _ = curves_site._whole_run_metrics(nh_sc, m, spec)
+        co, cc, _ = curves_site._panel_metrics(core_sc, m, spec, core_n)
+        no, nc, _ = curves_site._panel_metrics(nh_sc, m, spec, nh_n)
         row_metrics[m] = (
             (co + no) if (co is not None and no is not None) else None,
             (cc + nc) if (cc is not None and nc is not None) else None,
@@ -921,11 +926,12 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
         kpis = [
             (bi("综合第一", "Index #1"), f"{top_idx['score']:.1f}", label(top_idx["model"]),
              bi(f"识梗 {fmt(top_c, 1)} · 看图 {fmt(top_n, 1)}", f"Meme ID {fmt(top_c, 1)} · Visual {fmt(top_n, 1)}")),
-            (bi("高性价比", "Best Value"),
+            (bi("最低付费成本", "Lowest Paid Cost"),
              f"${row_metrics[best_val['model']][1]:.2f}" if best_val else "—",
              label(best_val["model"]) if best_val else "—",
-             bi(f"指数 {best_val['score']:.1f} · ≥70 分里最省钱", f"Index {best_val['score']:.1f} · lowest cost ≥70")
-             if best_val and priced_high else bi("按公开 API 标价估算", "Estimated from public list prices")),
+             bi(f"指数 {best_val['score']:.1f} · ≥70 分付费标价最低（不含 $0 预览）",
+                f"Index {best_val['score']:.1f} · lowest paid API cost ≥70 (excl. $0 previews)")
+             if best_val and priced_high else bi("单轮 37 题按公开付费标价估算", "1-pass 37-task paid list-price estimate")),
             (bi("识梗最强", "Meme ID #1"), fmt(core_best, 1), label(top_core["model"]),
              bi("最能认出梗名、变体与官方奶龙", "Top score on meme recognition & variants")),
             (bi("看图最细", "Visual #1"), fmt(nh_best, 1), label(top_nh["model"]),
@@ -953,21 +959,21 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
         "<input id=nwbSearch type=search placeholder='搜索模型 / Search models…' aria-label='Search models'>"
         f"<div class=vpills id=nwbVendors>{v_buttons}</div></div>"
         "<div class=scroll><table class='ranking aa-table' id=nwbIndexTable><thead><tr>"
-        f"<th class=sort data-col=rank data-dir=asc>{bi('名次', 'Rank')}</th>"
+        f"<th class=sort data-col=rank data-dir=asc>{bi('名次', 'Rank')}<br><span class=muted style='font-weight:400'>{bi('名次范围', 'Range')}</span></th>"
         f"<th>{bi('模型', 'Model')}</th>"
         f"<th class=sort data-col=score>{bi('奶蛙指数', 'Index')}<br><span class=muted style='font-weight:400'>{bi('95% 区间', '95% interval')}</span></th>"
         f"<th class='n sort' data-col=core><a href='{_suite_href('index', 'core')}'>{bie(SUITE_TEXT['core']['name'])}</a> ×{index['weights']['core']}</th>"
         f"<th class='n sort' data-col=nh><a href='{_suite_href('index', 'naihub-v1')}'>{bie(SUITE_TEXT['naihub-v1']['name'])}</a> ×{index['weights']['naihub-v1']}</th>"
         f"<th>{bi('能力画像', 'Profile')}</th>"
-        f"<th class='n sort' data-col=out>{bi('总输出', 'Output tok')}</th>"
-        f"<th class='n sort' data-col=cost>{bi('估算费用', 'Est. USD')}</th>"
+        f"<th class='n sort' data-col=out>{bi('单轮输出', '1-pass tok')}</th>"
+        f"<th class='n sort' data-col=cost>{bi('单轮费用', '1-pass USD')}</th>"
         "</tr></thead><tbody>"
     ]
     for row in index["rows"]:
         tier, rank_td = _rank_cells(row)
         rr = rank_range(row)
         if rr and rr != "–":
-            rank_td = rank_td.replace("<td class=rank>", f"<td class=rank title='95% rank range: {e(rr, quote=True)}'>", 1)
+            rank_td = rank_td.replace("</td>", f"<div class=row-meta title='95% rank range: {e(rr, quote=True)}'>{e(rr)}</div></td>", 1)
         spec = models.get(row["model"])
         vkey, _ = _vendor_info(spec.vendor if spec else "other")
         interval = ""
@@ -1042,6 +1048,10 @@ document.querySelectorAll('#nwbIndexTable th.sort').forEach(th=>th.addEventListe
         "<p class=muted><span class=zh>区间与名次范围来自两个题组各自独立的 2,000 次聚类自助重抽样，按序号配对后加权。</span>"
         "<span class=en> Intervals and rank ranges pair each component's independent 2,000 cluster-bootstrap draws "
         "by draw number before weighting.</span> " + UNCERTAINTY_NOTE + "</p>"
+        f"<p class=muted><span class=zh>表中的单轮输出与单轮费用均按 {panel_n} 道计分看图题（识梗 {core_n} 题 + 看图 {nh_n} 题）"
+        "除以各自重复轮次归一，且仅在所有计分调用均具备完整 token 统计时显示。</span>"
+        f"<span class=en> 1-pass output tokens and cost normalize the {panel_n} ranked visual tasks ({core_n} Meme ID + "
+        f"{nh_n} Visual detail) by each run's repetition count, and appear only when every ranked call has complete telemetry.</span></p>"
         + ("<p class=muted><span class=zh>看图的答案键由 GPT-6-Astra 标注、尚未经人工校验，Astra 的看图得分只反映与自己标注的一致程度。</span>"
            "<span class=en> Visual detail answer keys are GPT-6-Astra annotations not yet checked by a person, so "
            "Astra's Visual detail score measures agreement with its own labels.</span></p>" if annotators else "")

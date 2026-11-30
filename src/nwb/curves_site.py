@@ -1,14 +1,16 @@
 """Interactive Performance vs Output Tokens & API Cost scatter charts for the NaiWai Index overview page.
 
-Plots every model configuration in the release index alongside optional complete saved effort sweeps under
-results/ (e.g., Gemini 4 Carbon / Hydrogen / Neon, GPT-6.2, Qwen4-Max, Fable 5.1 / 5.2), clearly
-distinguishing release rows from archived/preview sweeps. Zero external dependencies: works offline."""
+Normalizes every model configuration to a 1-pass mean across the 37 ranked visual tasks (13 Meme ID +
+24 Visual detail) so runs with different repetition counts or extra diagnostic tasks compare on equal
+workloads. Extra effort sweeps under results/ are included only when their snapshot digest, suite
+identity, judge pool, and model settings verify cleanly. Zero external dependencies: works offline."""
 
 from html import escape as e
 import json
 import re
 from pathlib import Path
 
+from nwb import bundle
 from nwb.config import ModelSpec
 from nwb.lang import bi
 from nwb.scoring import token_cost
@@ -16,6 +18,7 @@ from nwb.util import read_json
 
 EFFORT_ORDER = {"off": 0, "none": 0, "minimal": 1, "low": 2, "medium": 3, "high": 4, "xhigh": 5, "max": 6, "ultra": 7}
 _EFFORT_RE = re.compile(r" \((none|off|minimal|low|medium|high|xhigh|max|ultra)\)$")
+_DEFAULT_PANEL_SIZE = {"core": 13, "naihub-v1": 24}
 
 CSS = """
 .curves-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin:14px 0 12px}
@@ -39,11 +42,12 @@ padding:6px 12px;border-radius:999px;cursor:pointer;transition:border-color .12s
 .curve-svg .tick{fill:var(--muted);font:10.5px var(--mono)}
 .curve-svg .ax-t{fill:var(--muted);font:600 11px var(--sans)}
 .curve-svg .pareto{fill:none;stroke:rgba(255,255,255,.35);stroke-width:1.4;stroke-dasharray:5 4}
+.curve-svg .leader{stroke:rgba(255,255,255,.28);stroke-width:.9;pointer-events:none}
 .curve-svg .plab{font:600 10.5px var(--sans);paint-order:stroke;stroke:#121722;stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
 .curve-svg .plab.gem{font-weight:700}
 .curve-svg .plab.dim{opacity:.18}
 .curve-tip{position:fixed;pointer-events:none;z-index:80;background:#181f2e;color:var(--fg);border:1px solid rgba(255,255,255,.16);
-border-radius:8px;padding:8px 11px;font:12px/1.5 var(--sans);box-shadow:0 10px 28px rgba(0,0,0,.45);display:none;max-width:290px}
+border-radius:8px;padding:8px 11px;font:12px/1.5 var(--sans);box-shadow:0 10px 28px rgba(0,0,0,.45);display:none;max-width:300px}
 .curve-tip b{color:var(--fg)}.curve-tip .mono{font:11.5px var(--mono);color:var(--ink2)}
 """
 
@@ -90,23 +94,66 @@ def _family_key(model_id: str, spec: ModelSpec | None, label: str) -> str:
     return base.lower()
 
 
-def _whole_run_metrics(scores: dict, model: str, spec: ModelSpec | None) -> tuple[int | None, float | None, float | None]:
-    """Return (output_tokens, estimated_cost_usd, total_seconds) for one suite's understanding track."""
-    wr = (scores.get("efficiency", {}).get("whole_run", {}).get(model) or {}).get("understanding") or {}
-    totals = wr.get("token_totals") or {}
-    out_tok = totals.get("output")
-    cost = wr.get("estimated_cost_usd")
+def _panel_size(suite_name: str, bench) -> int:
+    if bench is not None:
+        n = sum(1 for i in bench.items if i.modality == "vision")
+        if n > 0:
+            return n
+    return _DEFAULT_PANEL_SIZE[suite_name]
+
+
+def _panel_metrics(scores: dict, model: str, spec: ModelSpec | None, panel_size: int) -> tuple[float | None, float | None, float | None]:
+    """Return 1-pass normalized (output_tokens, estimated_cost_usd, seconds) for a suite's ranked visual panel.
+
+    Requires 100% call coverage for every reported metric so partial telemetry never masquerades as a panel total.
+    Divides by repetitions (`tasks / panel_size`) so 1-rep and 3-rep runs compare on the exact same workload."""
+    vu = (scores.get("efficiency", {}).get("visual_understanding") or {}).get(model) or {}
+    tasks = vu.get("tasks") or 0
+    if tasks < panel_size or tasks % panel_size != 0:
+        return None, None, None
+    reps = tasks // panel_size
+    counts = vu.get("token_counts") or {}
+    totals = vu.get("token_totals") or {}
+
+    out_tok = (totals["output"] / reps) if (counts.get("output") == tasks and totals.get("output") is not None) else None
+
     price = spec.options.get("price") if spec else None
-    if cost is None and price and totals and wr.get("token_tasks"):
-        cost = token_cost(totals, price)
-    secs = wr.get("total_seconds")
+    cost = None
+    if price and counts.get("input") == tasks and counts.get("output") == tasks:
+        raw_cost = token_cost(totals, price)
+        if raw_cost is not None:
+            cost = raw_cost / reps
+    elif vu.get("estimated_cost_usd") is not None and vu.get("cost_tasks") == tasks:
+        cost = vu["estimated_cost_usd"] / reps
+
+    secs = (vu["total_seconds"] / reps) if (vu.get("timed_tasks") == tasks and vu.get("total_seconds") is not None) else None
     return out_tok, cost, secs
 
 
+def _snapshot_settings(run_dir: Path, model: str) -> tuple[str | None, str | None, str | None] | None:
+    """Return the model's homogeneous (backend, model, effort) tuple from a snapshot, or None if inconsistent."""
+    mdir = run_dir / "understanding" / model
+    if not mdir.is_dir():
+        return None
+    sigs: set[tuple[str | None, str | None, str | None]] = set()
+    for p in sorted(mdir.glob("*.json")):
+        try:
+            rec = read_json(p)
+        except Exception:
+            return None
+        s = rec.get("settings") or {}
+        if not s:
+            return None
+        sigs.add((s.get("backend"), s.get("model"), s.get("effort")))
+    return next(iter(sigs)) if len(sigs) == 1 else None
+
+
 def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root: Path | None = None) -> dict:
-    """Gather all release models + optional complete saved effort sweeps under results/ for the charts."""
-    core_scores = suites["core"][1]
-    nh_scores = suites["naihub-v1"][1]
+    """Gather all release models + verified complete saved effort sweeps under results/ for the charts."""
+    core_bench, core_scores = suites["core"]
+    nh_bench, nh_scores = suites["naihub-v1"]
+    core_n = _panel_size("core", core_bench)
+    nh_n = _panel_size("naihub-v1", nh_bench)
     labels = {m: lab for _, sc in suites.values() for m, lab in sc.get("labels", {}).items()}
     points: dict[str, dict] = {}
 
@@ -117,8 +164,8 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
             continue
         spec = models.get(m)
         lab = labels.get(m, spec.label if spec else m)
-        c_out, c_cost, c_sec = _whole_run_metrics(core_scores, m, spec)
-        n_out, n_cost, n_sec = _whole_run_metrics(nh_scores, m, spec)
+        c_out, c_cost, c_sec = _panel_metrics(core_scores, m, spec, core_n)
+        n_out, n_cost, n_sec = _panel_metrics(nh_scores, m, spec, nh_n)
         out_tok = (c_out + n_out) if (c_out is not None and n_out is not None) else None
         cost = (c_cost + n_cost) if (c_cost is not None and n_cost is not None) else None
         secs = (c_sec + n_sec) if (c_sec is not None and n_sec is not None) else None
@@ -133,41 +180,62 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
             "id": m, "label": lab, "short": _short_name(m, lab),
             "family": _family_key(m, spec, lab), "vendor": vendor, "group": _group_of(m, vendor),
             "effort": eff, "effort_ord": EFFORT_ORDER.get(eff, 4),
-            "score": round(row["score"], 2), "rank": row["rank"],
-            "core": round(c_score, 1) if c_score is not None else None,
-            "nh": round(n_score, 1) if n_score is not None else None,
-            "out": out_tok, "cost": round(cost, 2) if cost is not None else None,
-            "seconds": round(secs, 1) if secs is not None else None,
+            "score": float(row["score"]), "rank": row["rank"],
+            "core": float(c_score) if c_score is not None else None,
+            "nh": float(n_score) if n_score is not None else None,
+            "out": float(out_tok) if out_tok is not None else None,
+            "cost": float(cost) if cost is not None else None,
+            "seconds": float(secs) if secs is not None else None,
             "release": True,
         }
 
-    # 2. Additional complete saved (core + naihub-v1) model runs under results/ (archived sweeps / previews)
+    # 2. Additional verified complete (core + naihub-v1) snapshots under results/
+    expected_core_judges = set(core_scores.get("judges") or [])
     if root and (root / "results/core").is_dir() and (root / "results/naihub-v1").is_dir():
-        def scan(suite_name: str) -> dict[str, tuple[dict, dict]]:
-            found: dict[str, tuple[dict, dict]] = {}
+        def scan(suite_name: str, bench) -> dict[str, list[tuple[Path, dict, dict, tuple | None]]]:
+            found: dict[str, list[tuple[Path, dict, dict, tuple | None]]] = {}
             for d in sorted((root / "results" / suite_name).iterdir()):
-                sc_path = d / "scores.json"
-                if not sc_path.is_file():
+                sc_path, snap_path = d / "scores.json", d / "snapshot.json"
+                if not sc_path.is_file() or not snap_path.is_file():
                     continue
                 try:
                     sc = read_json(sc_path)
+                    snap = read_json(snap_path)
                 except Exception:
                     continue
+                if snap.get("suite") != suite_name or sc.get("suite") != suite_name:
+                    continue
+                if sc.get("stale_judgments", {}).get("total", 0) != 0:
+                    continue
+                if suite_name == "core" and expected_core_judges and set(sc.get("judges") or []) != expected_core_judges:
+                    continue
+                if bench is not None:
+                    try:
+                        if bundle.input_digest(d, bench) != snap.get("input_sha256"):
+                            continue
+                    except Exception:
+                        continue
                 for r in sc.get("leaderboards", {}).get("visual_understanding", []):
                     if r.get("status") == "complete" and r.get("score") is not None:
-                        found.setdefault(r["model"], (sc, r))
+                        sig = _snapshot_settings(d, r["model"])
+                        if sig is not None:
+                            found.setdefault(r["model"], []).append((d, sc, r, sig))
             return found
 
-        loc_c, loc_n = scan("core"), scan("naihub-v1")
+        loc_c = scan("core", core_bench)
+        loc_n = scan("naihub-v1", nh_bench)
         for m in sorted(set(loc_c) & set(loc_n)):
             if m in points:
                 continue
-            cs, cr = loc_c[m]
-            ns, nr = loc_n[m]
+            # Match a verified (core, naihub-v1) pair with identical (backend, model, effort) settings.
+            pair = next(((c, n) for c in loc_c[m] for n in loc_n[m] if c[3] == n[3]), None)
+            if pair is None:
+                continue
+            (_, cs, cr, _), (_, ns, nr, _) = pair
             spec = models.get(m)
             lab = cs.get("labels", {}).get(m, spec.label if spec else m)
-            c_out, c_cost, c_sec = _whole_run_metrics(cs, m, spec)
-            n_out, n_cost, n_sec = _whole_run_metrics(ns, m, spec)
+            c_out, c_cost, c_sec = _panel_metrics(cs, m, spec, core_n)
+            n_out, n_cost, n_sec = _panel_metrics(ns, m, spec, nh_n)
             out_tok = (c_out + n_out) if (c_out is not None and n_out is not None) else None
             cost = (c_cost + n_cost) if (c_cost is not None and n_cost is not None) else None
             secs = (c_sec + n_sec) if (c_sec is not None and n_sec is not None) else None
@@ -182,14 +250,15 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
                 "id": m, "label": lab, "short": _short_name(m, lab),
                 "family": _family_key(m, spec, lab), "vendor": vendor, "group": _group_of(m, vendor),
                 "effort": eff, "effort_ord": EFFORT_ORDER.get(eff, 4),
-                "score": round(idx_score, 2), "rank": None,
-                "core": round(cr["score"], 1), "nh": round(nr["score"], 1),
-                "out": out_tok, "cost": round(cost, 2) if cost is not None else None,
-                "seconds": round(secs, 1) if secs is not None else None,
+                "score": float(idx_score), "rank": None,
+                "core": float(cr["score"]), "nh": float(nr["score"]),
+                "out": float(out_tok) if out_tok is not None else None,
+                "cost": float(cost) if cost is not None else None,
+                "seconds": float(secs) if secs is not None else None,
                 "release": False,
             }
 
-    # Build multi-effort curves automatically by family key
+    # Build multi-effort curves strictly in ascending reasoning-effort order (preferring release rows on ties).
     by_fam: dict[str, list[dict]] = {}
     for p in points.values():
         by_fam.setdefault(p["family"], []).append(p)
@@ -197,8 +266,7 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
     for fam, members in sorted(by_fam.items()):
         if len(members) < 2:
             continue
-        # Sort left-to-right by output tokens (with effort order as tiebreaker) so curves never zigzag backward
-        members.sort(key=lambda x: (x["out"] if x["out"] is not None else 0, x["effort_ord"]))
+        members.sort(key=lambda x: (x["effort_ord"], not x["release"], x["id"]))
         seen_eff = set()
         ordered_ids = []
         for x in members:
@@ -214,7 +282,7 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
                 "ids": ordered_ids,
             })
 
-    return {"models": list(points.values()), "curves": curves}
+    return {"models": list(points.values()), "curves": curves, "panel_tasks": {"core": core_n, "naihub": nh_n}}
 
 
 def section(suites: dict, index: dict, models: dict[str, ModelSpec], root: Path | None = None) -> str:
@@ -224,6 +292,8 @@ def section(suites: dict, index: dict, models: dict[str, ModelSpec], root: Path 
     cost_count = sum(1 for m in payload["models"] if m["cost"] and m["cost"] > 0)
     if tok_count < 2 and cost_count < 2:
         return ""
+    core_n, nh_n = payload["panel_tasks"]["core"], payload["panel_tasks"]["naihub"]
+    total_n = core_n + nh_n
     has_extra = any(not m["release"] for m in payload["models"])
     has_gemini = any(c["gemini"] for c in payload["curves"])
     no_tok = [m["short"] for m in payload["models"] if not m["out"]]
@@ -240,8 +310,8 @@ def section(suites: dict, index: dict, models: dict[str, ModelSpec], root: Path 
         pills.append(f"<button type=button class='cpill' data-cmode='curves'>{bi('仅多档推理曲线', 'Effort curves only')}</button>")
 
     no_tok_html = (
-        " " + bi(f"无 token 记录未绘入：{e(', '.join(no_tok))}。",
-                 f"Omitted (no token counts): {e(', '.join(no_tok))}.")
+        " " + bi(f"无完整 token 记录未绘入：{e(', '.join(no_tok))}。",
+                 f"Omitted (incomplete token telemetry): {e(', '.join(no_tok))}.")
         if no_tok else ""
     )
     no_price_html = (
@@ -253,8 +323,8 @@ def section(suites: dict, index: dict, models: dict[str, ModelSpec], root: Path 
     return f"""<section id=curves>
 <h2>{bi('效率与推理曲线', 'Performance vs Tokens &amp; Cost')}</h2>
 <p class=muted>{bi(
-    '横轴为对数刻度，左上角代表“又省又强”；虚线为帕累托前沿，连线为同一模型不同推理强度的变化轨迹。悬停圆点查看各项得分与消耗。',
-    'Log X-axis; top-left is stronger and cheaper. Dashed line marks the Pareto frontier; connected paths trace reasoning-effort ladders. Hover any dot for details.'
+    f'所有模型统一按 {total_n} 道计分看图题（识梗 {core_n} 题 + 看图 {nh_n} 题）单轮均值归一，避免不同重复轮次或附加诊断题造成偏差。横轴为对数刻度，左上角代表“又省又强”；虚线为帕累托前沿，连线按推理强度由低到高连接。悬停圆点查看详情。',
+    f'Normalized to a 1-pass mean across the {total_n} ranked visual tasks ({core_n} Meme ID + {nh_n} Visual detail) so runs with different repetition counts compare on equal workloads. Log X-axis; top-left is stronger and cheaper. Dashed line marks the Pareto frontier; paths follow ascending reasoning effort. Hover any dot for details.'
 )}</p>
 <div class=curves-bar>
   <div class=curves-pills id=curvePills>{''.join(pills)}</div>
@@ -273,18 +343,18 @@ def section(suites: dict, index: dict, models: dict[str, ModelSpec], root: Path 
   <div class=curve-card>
     <div class=curve-head>
       <h3>{bi('① 输出 Token vs 奶蛙指数', '1. Output Tokens vs NaiWai Index')}</h3>
-      <span class=muted>{bi('Core (27) + Nai-hub v1 (144) 总输出含思考 · 对数刻度', 'Core (27) + Nai-hub v1 (144) total output incl. thinking · log scale')}</span>
+      <span class=muted>{bi(f'计分看图 {total_n} 题单轮均值（含思考）· 对数刻度', f'1-pass mean over {total_n} ranked visual tasks (incl. thinking) · log scale')}</span>
     </div>
     <svg id=nwbTokChart class=curve-svg viewBox='0 0 1060 400' role=img aria-label='Output tokens vs NaiWai Index'></svg>
     <p class=muted style='margin:8px 0 0;font-size:12px'>{bi(
-        '实心大点为多档推理曲线，小点为单档配置；未入 0.1.0 正式榜的存档/预览曲线已标注。',
-        'Larger dots belong to multi-effort curves; smaller dots are single-effort runs. Saved preview sweeps outside 0.1.0 are tagged in tooltips.'
+        '实心大点为多档推理曲线（按推理强度由低到高连线），小点为单档配置；未入 0.1.0 正式榜的已校验存档曲线在悬停提示中标出。',
+        'Larger dots belong to multi-effort ladders (connected in ascending effort order); smaller dots are single-effort runs. Verified saved sweeps outside 0.1.0 are tagged in tooltips.'
     )}{no_tok_html}</p>
   </div>
   <div class=curve-card>
     <div class=curve-head>
       <h3>{bi('② 估算 API 费用 (USD) vs 奶蛙指数', '2. Est. API Cost (USD) vs NaiWai Index')}</h3>
-      <span class=muted>{bi('按 models.toml 公开标价估算（非订阅账单）· 对数刻度', 'Estimated from models.toml public list prices (not subscription bills) · log scale')}</span>
+      <span class=muted>{bi(f'计分看图 {total_n} 题单轮估算（按 models.toml 标价，非订阅账单）· 对数刻度', f'1-pass estimate over {total_n} ranked visual tasks (models.toml list prices, not subscription bills) · log scale')}</span>
     </div>
     <svg id=nwbCostChart class=curve-svg viewBox='0 0 1060 390' role=img aria-label='Estimated API cost vs NaiWai Index'></svg>
     <p class=muted style='margin:8px 0 0;font-size:12px'>{bi(
@@ -308,24 +378,25 @@ const mk=(tag,a={{}},txt)=>{{const n=document.createElementNS(NS,tag);for(const[
 const el=(tag,cls,txt)=>{{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}};
 function showTip(ev,m){{
   const en=isEn();
-  const out=m.out!=null?m.out.toLocaleString("en-US")+" tok":"N/A";
+  const out=m.out!=null?Math.round(m.out).toLocaleString("en-US")+" tok":"N/A";
   const cost=m.cost!=null?"$"+m.cost.toFixed(2):(en?"No public list price":"无公开标价");
   const badge=m.release?(en?"0.1.0 release":"0.1.0 正式榜"):(en?"Effort sweep":"扩展推理曲线");
   tip.textContent="";
   const h=el("div");h.append(el("b","",m.short)," ",el("span","status",badge));
+  const cStr=m.core!=null?m.core.toFixed(1):"—",nStr=m.nh!=null?m.nh.toFixed(1):"—";
   const r1=el("div");r1.append(en?"NaiWai Index: ":"奶蛙指数：",el("span","mono",m.score.toFixed(1)),
-    en?` (Meme ID ${{m.core??"—"}} · Visual ${{m.nh??"—"}})`:`（识梗 ${{m.core??"—"}} · 看图 ${{m.nh??"—"}}）`);
-  const r2=el("div");r2.append(en?"Output: ":"总输出：",el("span","mono",out));
-  const r3=el("div");r3.append(en?"Est. cost: ":"估算费用：",el("span","mono",cost));
+    en?` (Meme ID ${{cStr}} · Visual ${{nStr}})`:`（识梗 ${{cStr}} · 看图 ${{nStr}}）`);
+  const r2=el("div");r2.append(en?"1-pass output (37 tasks): ":"单轮输出（37 题）：",el("span","mono",out));
+  const r3=el("div");r3.append(en?"1-pass est. cost: ":"单轮估算费用：",el("span","mono",cost));
   tip.append(h,r1,r2,r3);
   tip.style.display="block";moveTip(ev);
 }}
 function moveTip(ev){{
-  tip.style.left=Math.min(window.innerWidth-300,ev.clientX+14)+"px";
+  tip.style.left=Math.min(window.innerWidth-310,ev.clientX+14)+"px";
   tip.style.top=Math.max(10,ev.clientY-18)+"px";
 }}
 function pareto(pts,xk){{
-  const s=[...pts].sort((a,b)=>a[xk]-b[xk]),f=[];let best=-1e9;
+  const s=[...pts].sort((a,b)=>(a[xk]-b[xk])||(b.score-a.score)),f=[];let best=-1e9;
   for(const p of s)if(p.score>best){{f.push(p);best=p.score;}}
   return f;
 }}
@@ -338,7 +409,7 @@ function draw(id,cfg,mode){{
   if(mode==="curves")pts=pts.filter(m=>IN_CURVE.has(m.id));
   if(!pts.length){{svg.appendChild(mk("text",{{x:W/2,y:H/2,"text-anchor":"middle",class:"tick"}},en?"No data for current filter":"当前筛选无数据"));return;}}
   const xs=pts.map(p=>p[cfg.xk]),ys=pts.map(p=>p.score);
-  const lx0=Math.log10(Math.min(...xs)*0.78),lx1=Math.log10(Math.max(...xs)*1.32);
+  const lx0=Math.log10(Math.min(...xs)*0.76),lx1=Math.log10(Math.max(...xs)*1.34);
   const yMin=Math.max(0,Math.floor((Math.min(...ys)-3)/5)*5),yMax=Math.min(100,Math.ceil((Math.max(...ys)+3)/5)*5);
   const sx=v=>pad.l+pw*(Math.log10(v)-lx0)/Math.max(0.2,lx1-lx0);
   const sy=v=>pad.t+ph*(1-(v-yMin)/Math.max(5,yMax-yMin));
@@ -388,28 +459,48 @@ function draw(id,cfg,mode){{
     svg.appendChild(c);
   }});
 
+  // Strictly non-overlapping label placement using real SVG text dimensions + subtle leader lines when displaced.
   const pfIds=new Set(pareto(pts,cfg.xk).map(p=>p.id));
   const labelOrder=ordered.map((m,i)=>({{m,i,pri:(GEM.has(m.group)?30:0)+(pfIds.has(m.id)?20:0)+(m.release?5:0)+m.score/20}}))
     .sort((a,b)=>b.pri-a.pri);
-  const offsets=[[8,-6,"start"],[-8,-6,"end"],[0,-11,"middle"],[8,14,"start"],[-8,14,"end"],[0,16,"middle"],[10,3,"start"],[-10,3,"end"],[0,-22,"middle"],[0,26,"middle"]];
+  const offsets=[
+    [9,-6,"start"],[-9,-6,"end"],[0,-11,"middle"],[9,14,"start"],[-9,14,"end"],[0,16,"middle"],
+    [12,3,"start"],[-12,3,"end"],[16,-14,"start"],[-16,-14,"end"],[16,20,"start"],[-16,20,"end"],
+    [0,-23,"middle"],[0,27,"middle"],[26,-22,"start"],[-26,-22,"end"],[26,28,"start"],[-26,28,"end"],
+    [0,-36,"middle"],[0,40,"middle"],[38,-10,"start"],[-38,-10,"end"],[38,16,"start"],[-38,16,"end"]
+  ];
+  const measure=(txt,isGem)=>{{
+    const probe=mk("text",{{x:-9999,y:-9999,class:"plab"+(isGem?" gem":"")}},txt);
+    svg.appendChild(probe);
+    let w=txt.length*7+6,h=13;
+    try{{const bb=probe.getBBox();if(bb.width>0){{w=bb.width+4;h=bb.height+2;}}}}catch(_e){{}}
+    probe.remove();
+    return [w,h];
+  }};
   for(const {{m,i}} of labelOrder){{
-    const isGem=GEM.has(m.group),dim=mode==="gemini"&&!isGem;
+    const isGem=GEM.has(m.group);
     if(mode==="gemini"&&!isGem)continue;
-    const [cx,cy]=dots[i],txt=m.short,w=txt.length*6.6+8,h=13;
+    const [cx,cy]=dots[i],txt=m.short,[w,h]=measure(txt,isGem);
     let best=null,bestCost=1e9;
     for(const[dx,dy,anc]of offsets){{
       const x=cx+dx,y=cy+dy;
-      const x0=anc==="end"?x-w:(anc==="middle"?x-w/2:x),x1=x0+w,y0=y-h+2,y1=y+2;
+      const x0=(anc==="end"?x-w:(anc==="middle"?x-w/2:x))-1.5,x1=x0+w+3,y0=y-h+2,y1=y+3;
       if(x0<pad.l||x1>W-pad.r||y0<pad.t||y1>H-pad.b)continue;
-      let cost=Math.hypot(dx,dy)*0.05;
-      for(const b of placed)if(x0<b[2]&&x1>b[0]&&y0<b[3]&&y1>b[1])cost+=100;
-      for(let j=0;j<dots.length;j++){{const[px,py]=dots[j];if(px>x0-5&&px<x1+5&&py>y0-5&&py<y1+5)cost+=25;}}
-      if(cost<bestCost){{bestCost=cost;best=[x,y,anc,x0,y0,x1,y1];}}
+      let hitLabel=false;
+      for(const b of placed)if(x0<b[2]&&x1>b[0]&&y0<b[3]&&y1>b[1]){{hitLabel=true;break;}}
+      if(hitLabel)continue;
+      let cost=Math.hypot(dx,dy)*0.12;
+      for(let j=0;j<dots.length;j++){{const[px,py]=dots[j];if(px>x0-4&&px<x1+4&&py>y0-4&&py<y1+4)cost+=20;}}
+      if(cost<bestCost){{bestCost=cost;best=[x,y,anc,x0,y0,x1,y1,Math.hypot(dx,dy)];}}
       if(cost<2)break;
     }}
-    if(!best||(bestCost>=100&&!isGem&&!pfIds.has(m.id)))continue;
+    if(!best)continue;
     placed.push([best[3],best[4],best[5],best[6]]);
-    svg.appendChild(mk("text",{{x:best[0],y:best[1],"text-anchor":best[2],class:"plab"+(isGem?" gem":"")+(dim?" dim":""),
+    if(best[7]>17){{
+      const lx=best[2]==="end"?best[0]+2:(best[2]==="start"?best[0]-2:best[0]);
+      svg.appendChild(mk("line",{{x1:cx,y1:cy,x2:lx,y2:best[1]-3,class:"leader"}}));
+    }}
+    svg.appendChild(mk("text",{{x:best[0],y:best[1],"text-anchor":best[2],class:"plab"+(isGem?" gem":""),
       fill:isGem?COLORS[m.group]:"#e2e8f0"}},txt));
   }}
 }}
@@ -417,13 +508,13 @@ function draw(id,cfg,mode){{
 let mode="all";
 function render(){{
   draw("nwbTokChart",{{H:400,xk:"out",ok:m=>m.out!=null&&m.out>0,
-    ticks:[[10000,"10k"],[30000,"30k"],[100000,"100k"],[300000,"300k"],[1000000,"1M"],[2000000,"2M"]],
-    xTitleZh:"总输出 Token（Core + Nai-hub v1，含思考，对数刻度）",
-    xTitleEn:"Total Output Tokens (Core + Nai-hub v1, incl. thinking, log scale)"}},mode);
+    ticks:[[5000,"5k"],[10000,"10k"],[30000,"30k"],[100000,"100k"],[300000,"300k"],[1000000,"1M"]],
+    xTitleZh:"计分看图 {total_n} 题单轮输出 Token（含思考，对数刻度）",
+    xTitleEn:"1-Pass Output Tokens Across {total_n} Ranked Visual Tasks (incl. thinking, log scale)"}},mode);
   draw("nwbCostChart",{{H:390,xk:"cost",ok:m=>m.cost!=null&&m.cost>0,
-    ticks:[[0.1,"$0.10"],[0.3,"$0.30"],[1,"$1"],[3,"$3"],[10,"$10"],[30,"$30"]],
-    xTitleZh:"估算 API 费用 USD（Core + Nai-hub v1，对数刻度）",
-    xTitleEn:"Estimated API Cost USD (Core + Nai-hub v1, log scale)"}},mode);
+    ticks:[[0.03,"$0.03"],[0.1,"$0.10"],[0.3,"$0.30"],[1,"$1"],[3,"$3"],[10,"$10"]],
+    xTitleZh:"计分看图 {total_n} 题单轮估算 API 费用 USD（对数刻度）",
+    xTitleEn:"1-Pass Est. API Cost USD Across {total_n} Ranked Visual Tasks (log scale)"}},mode);
 }}
 document.querySelectorAll("#curvePills .cpill").forEach(b=>b.addEventListener("click",()=>{{
   mode=b.dataset.cmode;
