@@ -36,6 +36,19 @@ MAX_TEXTURE = 64
 VIEW_FOV = 35
 VENDOR = Path(__file__).resolve().parents[2] / "bench" / "frontend-v1" / "vendor" / "three"
 
+def _kill_tree_nt(proc: subprocess.Popen) -> None:
+    """Kill the renderer and its browser processes on Windows, falling back to proc.kill()."""
+    try:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+    try:
+        proc.kill()  # in case taskkill is unavailable or failed
+    except OSError:
+        pass
+
+
 if os.name == "nt":
     import msvcrt
 
@@ -58,11 +71,7 @@ if os.name == "nt":
         file.seek(0)
         msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
 
-    def _kill_tree(proc: subprocess.Popen) -> None:
-        """Kill the renderer and its browser processes."""
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        proc.kill()  # in case taskkill is unavailable or failed
+    _kill_tree = _kill_tree_nt
 else:
     import fcntl
 

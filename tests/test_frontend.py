@@ -399,3 +399,18 @@ def test_published_snapshot_rejects_unsafe_identifiers_and_unverified_files(tmp_
     data["summary.json"] = json.dumps(summary).encode()
     with pytest.raises(ValueError, match=re.escape(message)):
         frontend_results.load(tmp_path, "pub", _repin(snapshot, data))
+
+
+def test_windows_kill_tree_falls_back_to_proc_kill_when_taskkill_cannot_launch(monkeypatch):
+    from types import SimpleNamespace
+    from nwb import frontend_render
+
+    killed = []
+    proc = SimpleNamespace(pid=12345, kill=lambda: killed.append(True))
+
+    def missing_taskkill(*args, **kwargs):
+        raise FileNotFoundError("taskkill not found")
+
+    monkeypatch.setattr(frontend_render.subprocess, "run", missing_taskkill)
+    frontend_render._kill_tree_nt(proc)
+    assert killed == [True]
