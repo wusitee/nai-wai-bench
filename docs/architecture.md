@@ -29,7 +29,7 @@ flowchart TD
     R --> L
     L --> P
     L --> Z["downloadable raw ZIP bundles"]
-    P --> H["publish_site.sh: explicit gh-pages push"]
+    P --> H["CI on main: GitHub Pages deployment"]
     Z --> H
 ```
 
@@ -70,7 +70,11 @@ diagnostics. Release builds combine the two visual rankings into the NaiWai Inde
 Visual detail weighted 2:1); image generation stays outside it.
 
 Reports also expose contributing judges, coverage, paired cluster-bootstrap intervals, repetition
-consistency, and usage/price diagnostics. The methodology describes their limits.
+consistency, and usage/price diagnostics. The methodology describes their limits. `contributions.py` prices
+every saved call in `results/` at list API prices and ranks contributors by Git authorship of the records
+([contribution credit](contributing-results.md#contribution-credit)). `bill.py` sums the same calls into
+the release site's token bill, by track and by model and reasoning effort, and adds the recorded
+coding-agent usage ([token bill](releases.md#token-bill)).
 Recorded Codex `legacy-v1` and `isolated-v1` collector profiles are shown per row and in collection
 metadata. The retained comparison mixes these profiles, so observed model differences are confounded
 with collector configuration; see [release conditions](releases.md#selected-comparison).
@@ -83,6 +87,8 @@ with collector configuration; see [release conditions](releases.md#selected-comp
 | `runs/<run>/` | Resumable working observations, judgments, and local reports | Ignored |
 | `results/<suite>/<run>/` | Sanitized portable observations, generated images, scores, and checksum metadata | Included in normal source commits |
 | `results/frontend/<run>/` | Frontend-track records, gate summary, and WebP renders for release pages (`nwb frontend sync`) | Included in normal source commits |
+| `results/contributors.toml` | Optional contribution-credit corrections for `nwb contributions` | Tracked when present |
+| `results/agent-usage.json` | Snapshot of coding-agent tokens spent building the benchmark (`scripts/agent_usage.py`) | Tracked when present |
 | `releases/*.toml` | Explicit comparison selection and normalized input pins | Tracked |
 | `site/` or `--out` | Generated pages, assets, scores, bundles, and build metadata | Default output ignored |
 | `models.local.toml` | Local settings and credential references | Ignored |
@@ -95,6 +101,6 @@ the normal Git workflow. The benchmark does not issue Git commits or pushes duri
 `release.py` restores missing selected runs, validates the manifest's version, input hashes and judge
 selection, and rejects stale judgments before producing both suite pages, the NaiWai Index overview, and raw
 bundles. It also verifies the pinned saved frontend run and builds its pages (`frontend_site.py`), which
-show recorded renders and never run model code; see the [frontend track](frontend.md#publishing). Publishing
-is a separate explicit invocation of `scripts/publish_site.sh`, which builds into a fresh directory
-and replaces `gh-pages`. See [release operations](releases.md) and [scoring details](design.md).
+show recorded renders and never run model code; see the [frontend track](frontend.md#publishing). The
+token bill page (`bill_site.py`) covers every saved call rather than the selected runs. After each
+push to `main`, CI builds the published manifest and deploys it to GitHub Pages. See [release operations](releases.md) and [scoring details](design.md).

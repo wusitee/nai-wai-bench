@@ -5,6 +5,14 @@ Software releases use semantic versions; suite ids version the evaluation panels
 
 ## Unreleased
 
+- Add a token bill to release sites (`bill/`, summarized on the overview): total tokens for running the
+  benchmark, summed from every unique saved call under `results/`, and for building it, from the
+  coding-agent usage snapshot `results/agent-usage.json` (`scripts/agent_usage.py`). The page breaks usage
+  down by track and by model and reasoning effort, compares output tokens per task across efforts on
+  shared tasks, and credits contributors with the `nwb contributions` ranking.
+- Add run-time summaries to reports and suite pages: retained-call totals and per-track, per-model,
+  and judge breakdowns, timing coverage, median/slowest tasks, and collection spans that distinguish
+  resumed-session gaps and parallel calls from cumulative client time.
 - Add Chinese/English origin-evidence text diagnostics and a sourced Naiwa origin guide, reviewed on
   2026-11-05 against the initial Bilibili investigation, its pinned screenshots, and the creator's
   origin-confirmation follow-up. Distinguish the early Xingye avatar from the later laughing variant,
@@ -12,8 +20,9 @@ Software releases use semantic versions; suite ids version the evaluation panels
   generation prompts, retained judgments, and release inputs remain unchanged.
 - Add the experimental frontend track (`nwb frontend collect|render|report|sync`, `bench/frontend-v1/`):
   models rebuild animated 奶蛙 GIFs as hand-written inline SVG or three.js pages, with a step-2 animation
-  and one check-and-revise round, rendered in a sandboxed browser and checked by scripted gates; likeness
-  is reviewed by people. Release manifests select a saved frontend run under `[frontend]`, and release
+  and one revision round for pages that fail a gate (`--revise all` revises every page), rendered in a
+  sandboxed browser and checked by scripted gates; likeness is reviewed by people. `collect` runs the
+  manifest's four default tasks unless `--tasks` selects others. Release manifests select a saved frontend run under `[frontend]`, and release
   sites add the 复刻 Rebuild pages (`frontend/`) with lazy-loaded WebP renders. The 0.1.0 comparison
   selects `frontend-pilot`; the track is outside the NaiWai Index.
 - Present the `core` and `naihub-v1` visual rankings as 识梗 Meme ID and 看图 Visual detail, and combine them
@@ -21,6 +30,24 @@ Software releases use semantic versions; suite ids version the evaluation panels
   Release sites open with the index and write `index.json`; suite pages move to `meme-id/` and
   `visual-detail/`, and `naihub-v1/` redirects. Image generation moves to an experimental section outside
   the index.
+- Add Qwen4-Max through the Qwen Token Plan's CN endpoint as a pi custom provider at max effort
+  (`qwen4-max-pi`, run by the endpoint as xhigh) and at the standard high effort (`qwen4-max-pi-high`), and
+  select both in the 0.1.0 comparison through `rel-0.1-with-qwen4-max` and `rel-0.1-naihub-with-qwen4-max`;
+  earlier observations and verdicts are unchanged. Save the max row's frontend-track run as
+  `qwen4-max-frontend` (not selected in the release). Save archived core and Nai-hub runs of the same model
+  at the other efforts (`qwen4-max-pi-{off,minimal,low,medium,xhigh}`), outside the release.
+- Add GPT-6.2-Astra through Codex (isolated-v1) at the standard high effort (`gpt-6.2-astra`) and select it
+  in the 0.1.0 comparison through `rel-0.1-with-gpt-6.2-astra` and `rel-0.1-naihub-with-gpt-6.2-astra`;
+  earlier observations and verdicts are unchanged. Save archived core and Nai-hub runs of the same model at
+  low, medium, and xhigh (`gpt-6.2-astra-{low,medium,xhigh}`), outside the release, and the four efforts'
+  frontend-track run as `gpt-6.2-astra-frontend` (not selected in the release).
+- Add GPT-6.2-Sol through Codex (isolated-v1) at the standard high effort (`gpt-6.2-sol`) and select it in
+  the 0.1.0 comparison through `rel-0.1-with-gpt-6.2-sol` and `rel-0.1-naihub-with-gpt-6.2-sol`; earlier
+  observations and verdicts are unchanged. Save archived core and Nai-hub runs of the same model at low,
+  medium, and xhigh (`gpt-6.2-sol-{low,medium,xhigh}`), outside the release, and the four efforts'
+  frontend-track run as `gpt-6.2-sol-frontend` (not selected in the release).
+- Label egg-alpha as "egg-alpha · likely Qwen 4": its input token counts match Qwen4-Max's within about
+  two tokens on identical prompts and images. Its vendor remains undisclosed.
 - Add GLM-5.3-Flash, the GLM Coding Plan's GLM-5.3 model with image input, run through pi's built-in
   `zai-coding-cn` provider at high effort (`glm-5.3-flash-pi`), and select it in the 0.1.0 comparison through
   `rel-0.1-with-glm-5.3-flash-and-images-2.6` and `rel-0.1-naihub-with-glm-5.3-flash`, retaining the
