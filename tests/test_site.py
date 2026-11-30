@@ -199,3 +199,31 @@ def test_ranking_discloses_intervals_conditions_and_display_judges():
              "conditions": ["effort: high, low", "alternate route: <API>"]}
     html = site._ranking([mixed], lambda m: m, {}, lambda j: j)
     assert "class='status mixed'" in html and "title='effort: high, low; alternate route: &lt;API&gt;" in html
+
+
+def test_site_css_has_no_heavy_compositor_filters_and_curves_collect_efforts():
+    from nwb import curves_site
+    assert "feTurbulence" not in site.CSS
+    assert "backdrop-filter" not in site.CSS
+    assert "@keyframes" not in site.CSS
+    assert "content-visibility:auto" in site.CSS
+    models, _ = load_models(find_root())
+    suites = {
+        "core": (None, {"labels": {"m-low": "Foo (low)", "m-high": "Foo (high)"},
+                        "efficiency": {"whole_run": {
+                            "m-low": {"understanding": {"token_totals": {"output": 10000}, "estimated_cost_usd": 0.2}},
+                            "m-high": {"understanding": {"token_totals": {"output": 50000}, "estimated_cost_usd": 1.0}}}}}),
+        "naihub-v1": (None, {"labels": {"m-low": "Foo (low)", "m-high": "Foo (high)"},
+                             "efficiency": {"whole_run": {
+                                 "m-low": {"understanding": {"token_totals": {"output": 20000}, "estimated_cost_usd": 0.3}},
+                                 "m-high": {"understanding": {"token_totals": {"output": 80000}, "estimated_cost_usd": 1.5}}}}}),
+    }
+    index = {"weights": {"core": 1, "naihub-v1": 2}, "rows": [
+        {"model": "m-low", "rank": 1, "score": 74.0, "components": {"core": {"score": 50.0}, "naihub-v1": {"score": 86.0}}},
+        {"model": "m-high", "rank": 2, "score": 60.0, "components": {"core": {"score": 32.0}, "naihub-v1": {"score": 74.0}}},
+    ]}
+    out = curves_site.collect_points(suites, index, models, root=None)
+    assert len(out["models"]) == 2
+    assert len(out["curves"]) == 1 and out["curves"][0]["ids"] == ["m-low", "m-high"]
+    sec = curves_site.section(suites, index, models, root=None)
+    assert "id=curves" in sec and "nwbTokChart" in sec and "nwbCostChart" in sec and "<span class=en>" in sec
