@@ -1,0 +1,96 @@
+{
+  "settings_id": "ed943bd89b1e9649",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-neon-medium",
+  "vendor": "google",
+  "item": "grounding.facepalm",
+  "modality": "vision",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Look only at the attached image. Return a JSON object with two keys: pose (one of belly_clutch, raised_hands, facepalm, folded_arms) and eyes (open or closed). Use unknown for a field you cannot determine. Do not infer the answer from a meme's name or typical appearance.",
+  "images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "answer": "```json\n{\n  \"pose\": \"facepalm\",\n  \"eyes\": \"open\"\n}\n```",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.16",
+    "seconds": 30.5,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4449,
+      "outputTokens": 647,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 621,
+      "totalTokens": 5096
+    },
+    "tokens": {
+      "input": 4449,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 647,
+      "reasoning": 621
+    },
+    "session_config": {
+      "model": "gemini-4-neon",
+      "thought_level": "medium",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-neon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5096,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "effort": "medium",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "medium"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-24T15:52:16Z",
+    "finished_at": "2026-11-24T15:52:46Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

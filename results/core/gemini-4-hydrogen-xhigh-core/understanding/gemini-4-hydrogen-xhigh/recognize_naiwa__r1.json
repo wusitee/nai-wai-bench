@@ -1,0 +1,96 @@
+{
+  "settings_id": "2bd90d05515e8ef8",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-xhigh",
+  "vendor": "google",
+  "item": "recognize_naiwa",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "answer": "仅凭我自身的已有知识（未使用任何工具或网络搜索），**我无法确定辨认出这张表情包里的黄色 3D 角色具体出自哪部作品或叫什么名字，也无法确认它是否对应某个特定角色的专属网络梗**。\n\n仅从图片本身能确认的信息来看：\n- **画面形象**：这是一个通体呈黄色、造型圆润光滑的 3D 卡通生物形象（带有绿色眼珠、黑色瞳孔和微微凸起的小嘴，神态略显呆萌），正侧过头向一旁瞥视。\n- **配文与梗用法**：底部的文字为“**惊鸿一瞥**”。在中文网络表情包中，这类图常见于**反差感二创 / 通用斜眼表情包**——用原本形容惊艳、令人心动之回眸的成语“惊鸿一瞥”，搭配神情呆滞、滑稽或略带抽象感的侧目画面，以此制造反差喜剧效果。\n\n如果你知道它的出处或相关背景线索，也可以补充告诉我，我可以再结合这些信息继续为你分析。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 115.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4985,
+      "outputTokens": 17033,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 16794,
+      "totalTokens": 22018
+    },
+    "tokens": {
+      "input": 4985,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 17033,
+      "reasoning": 16794
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "xhigh",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 22018,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "xhigh",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "xhigh"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:09:29Z",
+    "finished_at": "2026-11-18T07:11:24Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

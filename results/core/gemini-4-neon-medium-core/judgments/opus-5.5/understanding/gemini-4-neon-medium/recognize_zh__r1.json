@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-neon-medium/recognize_zh__r1.json",
+  "target_sha256": "786fe5dac160e21e93b4baa22fa46f46f17a1c5764d66e1854b9363cfb70fa5b",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "560a01b79a65b77a",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-neon-medium",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [],
+  "rationale": "The model declined to identify the character, meme, or aliases, so it covers no checklist items. Its visual description (yellow, chubby, light belly, dark gray hands, laughing while clutching its belly) matches the image and contains no false claims.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 0, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [], \"rationale\": \"The model declined to identify the character, meme, or aliases, so it covers no checklist items. Its visual description (yellow, chubby, light belly, dark gray hands, laughing while clutching its belly) matches the image and contains no false claims.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 5.3,
+    "turns": 1,
+    "tokens": {
+      "input": 2920,
+      "cached_input": 0,
+      "cache_write": 2918,
+      "output": 209,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.027999,
+    "tools_used": [],
+    "cost_usd": 0.027999,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2918,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 209,
+      "output_tokens_details": {
+        "thinking_tokens": 62
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2918,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 209,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2918,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2918
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-24T21:47:17Z",
+    "finished_at": "2026-11-24T21:47:23Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

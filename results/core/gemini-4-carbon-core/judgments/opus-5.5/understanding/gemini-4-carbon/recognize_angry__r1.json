@@ -1,0 +1,109 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon/recognize_angry__r1.json",
+  "target_sha256": "51d3e1c9fa209a09fd9c80447fb9462e643a049c06a13d4db4cc7cb499cd7da9",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "27da58cf17e04834",
+  "judge_images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0
+  },
+  "hallucinations": [],
+  "rationale": "The model declined to name the character and never mentioned 奶龙 or the 大笑奶龙/变异奶龙/奶蛙 meme. Its remark about an AI 3D-rendered look isn't tied to 奶龙, so it earns no credit. Its visual description (red body, green eyes, pale belly) matches the image, and it made no confident false claims.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 0}, \"hallucinations\": [], \"rationale\": \"The model declined to name the character and never mentioned 奶龙 or the 大笑奶龙/变异奶龙/奶蛙 meme. Its remark about an AI 3D-rendered look isn't tied to 奶龙, so it earns no credit. Its visual description (red body, green eyes, pale belly) matches the image, and it made no confident false claims.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 6.6,
+    "turns": 1,
+    "tokens": {
+      "input": 2374,
+      "cached_input": 0,
+      "cache_write": 2372,
+      "output": 464,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0285314,
+    "tools_used": [],
+    "cost_usd": 0.0285314,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2372,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 464,
+      "output_tokens_details": {
+        "thinking_tokens": 293
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2372,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 464,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2372,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2372
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:14:31Z",
+    "finished_at": "2026-11-21T16:14:37Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

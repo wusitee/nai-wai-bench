@@ -1,0 +1,113 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-neon-xhigh/recognize_zh__r1.json",
+  "target_sha256": "e6e13a8a8d6db9b8cda09b93938c8ffb7643728336724e90b71446f43fa666cc",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "1f12dfdf9ee67a32",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-neon-xhigh",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Asserts the image does not match Nailong's typical appearance (「它也并不符合奶龙等常见黄色 3D 角色的典型外貌特征」), which contradicts the reference: the image is a 大笑奶龙 / mutated Nailong variant."
+  ],
+  "rationale": "The model declined to identify the character, the meme or its aliases, so it covers no checklist item. Its visual description is accurate, but it wrongly suggests the figure is unrelated to 奶龙.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 0, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Asserts the image does not match Nailong's typical appearance (「它也并不符合奶龙等常见黄色 3D 角色的典型外貌特征」), which contradicts the reference: the image is a 大笑奶龙 / mutated Nailong variant.\"], \"rationale\": \"The model declined to identify the character, the meme or its aliases, so it covers no checklist item. Its visual description is accurate, but it wrongly suggests the figure is unrelated to 奶龙.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 7.9,
+    "turns": 1,
+    "tokens": {
+      "input": 2960,
+      "cached_input": 0,
+      "cache_write": 2958,
+      "output": 510,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0341316,
+    "tools_used": [],
+    "cost_usd": 0.0341316,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2958,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 510,
+      "output_tokens_details": {
+        "thinking_tokens": 289
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2958,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 510,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2958,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2958
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-24T23:46:59Z",
+    "finished_at": "2026-11-24T23:47:06Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

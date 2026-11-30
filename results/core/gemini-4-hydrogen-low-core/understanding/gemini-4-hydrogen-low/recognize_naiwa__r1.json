@@ -1,0 +1,96 @@
+{
+  "settings_id": "81771ed32ddf7284",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-low",
+  "vendor": "google",
+  "item": "recognize_naiwa",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "answer": "这张表情包里的文字“惊鸿一瞥”常被用来反讽或调侃某种**呆滞、滑稽、毫无美感的回眸或侧目**（用文雅的成语搭配搞笑的表情形成反差）。\n\n至于图中的角色本身，它是一个黄色、绿眼、造型圆润简单的 3D 卡通形象，常出现在中文社交平台的搞笑表情包中，但我无法确定它的具体官方名称和原始出处。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 11.5,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4980,
+      "outputTokens": 775,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 676,
+      "totalTokens": 5755
+    },
+    "tokens": {
+      "input": 4980,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 775,
+      "reasoning": 676
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "low",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5755,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "low"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T08:51:04Z",
+    "finished_at": "2026-11-18T08:51:16Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

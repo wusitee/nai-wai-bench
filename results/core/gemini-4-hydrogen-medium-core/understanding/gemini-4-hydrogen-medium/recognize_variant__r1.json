@@ -1,0 +1,96 @@
+{
+  "settings_id": "abf98e9907c4dece",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-medium",
+  "vendor": "google",
+  "item": "recognize_variant",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张熊猫图模仿了哪个中文网络梗或表情包？请说明你的判断依据。",
+  "images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "answer": "从画面特征来看，这张图**并没有明确模仿某一个具有特定原型或固定出处的单一中文网络梗**，而更像是对**“捧腹大笑”这一通用动作**以及**“哈哈哈哈 / 笑死我了”类大笑表情包**的 3D 化演绎。\n\n具体判断依据如下：\n\n1. **核心动作与神态对应“捧腹大笑 / 笑到肚子疼”**\n   - 图中熊猫**身体微前倾、双手捂住腹部、双眼眯成弯月、张大嘴巴露齿大笑**，这是中文语境下最典型的**“捧腹大笑”**肢体语言。\n   - 在微信、QQ、贴吧等中文社交平台的表情包中，这类动作常用来配文“哈哈哈哈”“笑死我了”“笑到肚子疼”“笑不活了”，属于高频的通用情绪类表情包，而非某个特定事件或台词衍生出的专属梗。\n\n2. **缺少特定名梗的标志性特征**\n   - 中文网络中以熊猫为载体的经典梗主要是**“熊猫头 / 熊猫人”**系列，但其核心特征是**黑白简笔画轮廓 + 嫁接真人五官**（如金馆长、姚明脸、张学友“食屎啦你”等）。\n   - 这张图是一只完整的 3D 卡通全身熊猫，没有真人五官特征，也没有《功夫熊猫》阿宝的裤子等标志性服饰，更没有特定场景道具（如“熊猫人拒绝”广告里的超市推车），因此很难对应到某一个具体的“熊猫梗”。\n\n**总结：**\n它模仿的不是某一个具体出处的名梗，而是**“捧腹大笑（笑死我了 / 哈哈哈哈）”这一通用大笑表情包套路**，并用比较常见的 3D/AI 卡通熊猫形象重新演绎了出来。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 28.8,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4987,
+      "outputTokens": 3964,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 3545,
+      "totalTokens": 8951
+    },
+    "tokens": {
+      "input": 4987,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 3964,
+      "reasoning": 3545
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "medium",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 8951,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "medium",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "medium"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:51:25Z",
+    "finished_at": "2026-11-18T07:51:54Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

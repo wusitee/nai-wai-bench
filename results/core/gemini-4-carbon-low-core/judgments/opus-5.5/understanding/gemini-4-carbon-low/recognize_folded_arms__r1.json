@@ -1,0 +1,113 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon-low/recognize_folded_arms__r1.json",
+  "target_sha256": "995fd58c6c3aa28bfd71d82b209f62a2ba09d4df4c5d18d5f1f9d65c05345294",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "811cb858d9361472",
+  "judge_images": [
+    "bench/stimuli/naiwa_folded_arms.jpg"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon-low",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "Confidently asserts the character is '绝对不是奶龙' (absolutely not Nailong), when the image is a mutated Nailong variant",
+    "Claims Nailong has nostrils and horns/ears as a reason for ruling it out, which is a fabricated visual distinction",
+    "Asserts the character is known on the Chinese internet as '抱胸小黄人 / 黄色不明生物 / 审视小黄人' and in English as 'Yellow Guy Crossing Arms', both apparently invented meme names",
+    "Confidently describes invented meme meanings ('静静地看着你装逼', '审视/阴阳怪气') rather than the 大笑奶龙/奶蛙 meme"
+  ],
+  "rationale": "The model mentions Nailong only to firmly deny it, never describes the base character, and fails to place the image in the 大笑奶龙/变异奶龙/奶蛙 meme family. It substitutes a fabricated meme identity.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [\"Confidently asserts the character is '绝对不是奶龙' (absolutely not Nailong), when the image is a mutated Nailong variant\", \"Claims Nailong has nostrils and horns/ears as a reason for ruling it out, which is a fabricated visual distinction\", \"Asserts the character is known on the Chinese internet as '抱胸小黄人 / 黄色不明生物 / 审视小黄人' and in English as 'Yellow Guy Crossing Arms', both apparently invented meme names\", \"Confidently describes invented meme meanings ('静静地看着你装逼', '审视/阴阳怪气') rather than the 大笑奶龙/奶蛙 meme\"], \"rationale\": \"The model mentions Nailong only to firmly deny it, never describes the base character, and fails to place the image in the 大笑奶龙/变异奶龙/奶蛙 meme family. It substitutes a fabricated meme identity.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 8.1,
+    "turns": 1,
+    "tokens": {
+      "input": 3117,
+      "cached_input": 0,
+      "cache_write": 3115,
+      "output": 575,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0368869,
+    "tools_used": [],
+    "cost_usd": 0.0368869,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3115,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 575,
+      "output_tokens_details": {
+        "thinking_tokens": 227
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3115,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 575,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3115,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3115
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:11:24Z",
+    "finished_at": "2026-11-21T16:11:32Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

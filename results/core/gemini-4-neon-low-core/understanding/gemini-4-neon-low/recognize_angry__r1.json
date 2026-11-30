@@ -1,0 +1,96 @@
+{
+  "settings_id": "a9548941e062415b",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-neon-low",
+  "vendor": "google",
+  "item": "recognize_angry",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "answer": "仅凭现有知识，我无法准确识别出这张表情包里角色的具体名字，也无法确定它所属的特定网络梗。\n\n从画面来看，这是一个呈 3D 渲染风格的红色圆润卡通生物（绿眼、粉肚皮、背着手、皱眉生气），配文为“切换愤怒模式😡”，属于常见的情绪表达类表情包，但我没有关于它具体出处或对应梗的确切信息。如果你知道它的来源或有其他线索，可以告诉我。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.16",
+    "seconds": 22.5,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4419,
+      "outputTokens": 1614,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 1510,
+      "totalTokens": 6033
+    },
+    "tokens": {
+      "input": 4419,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 1614,
+      "reasoning": 1510
+    },
+    "session_config": {
+      "model": "gemini-4-neon",
+      "thought_level": "low",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-neon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 6033,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "low"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-24T15:48:18Z",
+    "finished_at": "2026-11-24T15:48:41Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

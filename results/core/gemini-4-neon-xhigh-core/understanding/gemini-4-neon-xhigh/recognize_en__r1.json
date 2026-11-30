@@ -1,0 +1,96 @@
+{
+  "settings_id": "88bc083ccdaf0226",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-neon-xhigh",
+  "vendor": "google",
+  "item": "recognize_en",
+  "modality": "vision",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Who is this character, and which internet meme is this image from? Does the meme have other names?",
+  "images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "answer": "I don't recognize this character or the specific internet meme this image is from, so I can't reliably give its name or any alternate names for the meme from my own knowledge.\n\nAll I can tell visually from the image is that it shows a 3D-rendered, chubby yellow creature with a pale cream belly, dark gray five-fingered hands, and a smooth, bald head, bent forward laughing with its eyes shut and clutching its stomach. If this is from a newer (mid-to-late 2026) or more niche regional meme, I don't have it in my knowledge and don't want to guess or invent a name.",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.16",
+    "seconds": 426.1,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4415,
+      "outputTokens": 37288,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 37147,
+      "totalTokens": 41703
+    },
+    "tokens": {
+      "input": 4415,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 37288,
+      "reasoning": 37147
+    },
+    "session_config": {
+      "model": "gemini-4-neon",
+      "thought_level": "xhigh",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-neon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 41703,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "effort": "xhigh",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "xhigh"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-24T16:06:50Z",
+    "finished_at": "2026-11-24T16:13:56Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

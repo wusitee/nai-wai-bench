@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-neon-xhigh/write_prompt_zh.cat__r1.json",
+  "target_sha256": "490ec988c3e93bc63fa85dfd006efb5c9447e451b573ba1aa8f62a16e303de04",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "9ed064cf4436b93f",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gemini-4-neon-xhigh",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 2,
+    "belly_patch": 2,
+    "render": 1,
+    "background": 2,
+    "vibe": 1,
+    "identity": 1
+  },
+  "hallucinations": [
+    "Pose described as leaning back with belly thrust forward and head tilted upward, which contradicts the reference's hunched-forward, doubled-over pose",
+    "One paw pointing at the viewer in a teasing gesture, which contradicts the reference's both hands clutching the belly"
+  ],
+  "rationale": "Eyes, body shape, belly patch and white background are well covered. However, the pose is inverted (leaning back instead of doubled over), only one paw is on the belly, the mouth lacks the dark interior and teeth, and the render is soft-matte rather than glossy. The cat is a yellow Nailong with token cat ears, nose, whiskers and tail rather than natural cat coloring, and the 'adorable, toy-like' framing undercuts the unhinged meme vibe.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 1, \"body\": 2, \"belly_patch\": 2, \"render\": 1, \"background\": 2, \"vibe\": 1, \"identity\": 1}, \"hallucinations\": [\"Pose described as leaning back with belly thrust forward and head tilted upward, which contradicts the reference's hunched-forward, doubled-over pose\", \"One paw pointing at the viewer in a teasing gesture, which contradicts the reference's both hands clutching the belly\"], \"rationale\": \"Eyes, body shape, belly patch and white background are well covered. However, the pose is inverted (leaning back instead of doubled over), only one paw is on the belly, the mouth lacks the dark interior and teeth, and the render is soft-matte rather than glossy. The cat is a yellow Nailong with token cat ears, nose, whiskers and tail rather than natural cat coloring, and the 'adorable, toy-like' framing undercuts the unhinged meme vibe.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 10.6,
+    "turns": 1,
+    "tokens": {
+      "input": 2427,
+      "cached_input": 0,
+      "cache_write": 2425,
+      "output": 969,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0390734,
+    "tools_used": [],
+    "cost_usd": 0.0390734,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2425,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 969,
+      "output_tokens_details": {
+        "thinking_tokens": 615
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2425,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 969,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2425,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2425
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-24T23:47:04Z",
+    "finished_at": "2026-11-24T23:47:15Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

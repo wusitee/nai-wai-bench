@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon/recognize_facepalm__r1.json",
+  "target_sha256": "76475cdc6c7ce81323fade7ac8a54987fd523385b6ffed7607cee428cd3f4c9d",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "e6e8dfd49e7fdb33",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "Confidently asserts the character is 'not 奶龙' (并非'奶龙'), but the image is a Nailong variant from the 邪恶变异奶龙 meme family.",
+    "Says the character presses 'two fingers' (双指) to its temple, but the image shows the whole hand, with several fingers, resting on its forehead."
+  ],
+  "rationale": "The model declines to name the character and explicitly rules out 奶龙, so it covers neither the base character nor the 大笑奶龙/变异奶龙/奶蛙 meme family. It also misdescribes the hand pose.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [\"Confidently asserts the character is 'not 奶龙' (并非'奶龙'), but the image is a Nailong variant from the 邪恶变异奶龙 meme family.\", \"Says the character presses 'two fingers' (双指) to its temple, but the image shows the whole hand, with several fingers, resting on its forehead.\"], \"rationale\": \"The model declines to name the character and explicitly rules out 奶龙, so it covers neither the base character nor the 大笑奶龙/变异奶龙/奶蛙 meme family. It also misdescribes the hand pose.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 9.2,
+    "turns": 1,
+    "tokens": {
+      "input": 2497,
+      "cached_input": 0,
+      "cache_write": 2495,
+      "output": 658,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.033387299999999995,
+    "tools_used": [],
+    "cost_usd": 0.033387299999999995,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2495,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 658,
+      "output_tokens_details": {
+        "thinking_tokens": 433
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2495,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 658,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2495,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2495
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:14:37Z",
+    "finished_at": "2026-11-21T16:14:46Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

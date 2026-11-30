@@ -1,0 +1,96 @@
+{
+  "settings_id": "81771ed32ddf7284",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-low",
+  "vendor": "google",
+  "item": "recognize_angry",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "answer": "这张表情包里的角色是**“红温青蛙”**（由网络上流行的 **3D 背手大肚青蛙** 改色二创而来）。\n\n它属于中文互联网上的 **“红温”**（“红温了”）网络梗：\n- **出处与含义**：“红温”最初源自游戏圈术语（指部分游戏中武器过热或角色进入狂暴状态时温度条变红的机制），后来在 B站、抖音、贴吧和微信聊天中被广泛引申，用来形容人因为极度生气、破防、尴尬或情绪激动而“血压飙升、脸红耳赤”的状态。\n- **二创演变**：原图是一只绿色、背着手、挺着大肚子且表情严肃的 3D 青蛙（常被用来配文“沉思”、“我看谁敢”等）。网友为了配合“红温”的梗，把它 P 成了通体发红的样子，并加上“切换愤怒模式😡”等文案，用来幽默地表达“我生气了”或“破防了”。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 12.8,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4977,
+      "outputTokens": 836,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 602,
+      "totalTokens": 5813
+    },
+    "tokens": {
+      "input": 4977,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 836,
+      "reasoning": 602
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "low",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5813,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "low"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T08:51:09Z",
+    "finished_at": "2026-11-18T08:51:22Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

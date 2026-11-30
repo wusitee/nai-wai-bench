@@ -1,0 +1,96 @@
+{
+  "settings_id": "81771ed32ddf7284",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-low",
+  "vendor": "google",
+  "item": "recognize_folded_arms",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_folded_arms.jpg"
+  ],
+  "answer": "这张表情包里的角色是**奶龙**（Nailong），是中国3D动画《奶龙》系列中的主角。\n\n它所属的网络梗和常见用法主要包括：\n1. **“我才是奶龙” / 奶龙抽象梗**：奶龙因其圆润搞笑的3D形象和“欠揍又可爱”的表情，在中文互联网（尤其是抖音、B站、小红书等平台）被大量二创和玩梗，常配合洗脑台词或鬼畜视频传播。\n2. **“抱胸看戏”表情包**：图中这个双手抱胸、微眯眼微笑的经典姿势，常被网友用来表达**“我就静静看着你装”、“小样儿”、“看破不说破”**或**“有点意思”**等调侃情绪。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 8.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4980,
+      "outputTokens": 412,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 238,
+      "totalTokens": 5392
+    },
+    "tokens": {
+      "input": 4980,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 412,
+      "reasoning": 238
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "low",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5392,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "low"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T08:51:31Z",
+    "finished_at": "2026-11-18T08:51:39Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}
