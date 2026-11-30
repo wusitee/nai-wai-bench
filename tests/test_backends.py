@@ -287,6 +287,11 @@ def test_acp_rejects_unavailable_or_unconfirmed_effort():
         OpenAICompatBackend(spec).run(Request("hello"))
 
 
+def test_acp_quota_notice_reply_is_an_error_not_an_answer():
+    with pytest.raises(BackendError, match="quota notice: .*Individual quota reached"):
+        acp_backend(env={"FAKE_QUOTA_NOTICE": "1"}).run(Request("hello"))
+
+
 def test_acp_image_blocks_have_no_path_uri_or_name(tmp_path):
     source = tmp_path / "nailong-semantic.png"
     source.write_bytes(b"image")

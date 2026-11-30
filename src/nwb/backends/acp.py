@@ -20,6 +20,9 @@ from nwb.util import IMAGE_SUFFIXES, expand, media_type
 
 PROTOCOL_VERSION = 1
 _PATH_RE = re.compile(r"(/[^\"'\s]+\.(?:png|jpe?g|webp))", re.I)
+# Antigravity reports an exhausted plan quota as an ordinary end_turn reply, not as an RPC error; when the
+# quota runs out mid-answer, the notice is appended as its own line after the truncated text.
+_QUOTA_NOTICE = re.compile(r"^\W*Individual quota reached\b", re.I | re.M)
 _EXT = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
 
 
@@ -159,6 +162,8 @@ class AcpBackend:
             finally:
                 conn.close()
             text, tool_calls, inline = summarize(conn.updates)
+            if notice := _QUOTA_NOTICE.search(text):
+                raise BackendError(f"agent quota notice: {' '.join(text[notice.start():].split())[:200]}")
             resp = Response(text=text, meta={
                 "backend": "acp", "model": self.spec.model, "stop_reason": result.get("stopReason"),
                 "client": " ".join(str(conn.agent_info[k]) for k in ("name", "version") if conn.agent_info.get(k)) or None,

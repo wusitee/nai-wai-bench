@@ -63,6 +63,11 @@ for line in sys.stdin:
                 # A copied input in the output directory must not be collected as a generated image.
                 Path(f"copy-{i}.png").write_bytes(base64.b64decode(block["data"]))
         text = "".join(b.get("text", "") for b in params["prompt"])
+        if os.environ.get("FAKE_QUOTA_NOTICE"):
+            update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": (
+                "<!DOCTYPE html>\n<p>truncated answ\n\u26a0 Individual quota reached. Please upgrade your subscription. Resets in 3h45m1s.\n")}})
+            send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn"}})
+            continue
         update({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "web_search", "kind": "fetch",
                 "status": "pending"})
         send({"jsonrpc": "2.0", "id": 900, "method": "session/request_permission", "params": {
