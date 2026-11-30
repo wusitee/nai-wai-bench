@@ -171,18 +171,18 @@ def cmd_frontend(args, root, models, defaults) -> int:
     if args.action != "collect" and not run_dir.is_dir():
         raise FileNotFoundError(f"run not found: {run_dir}")
     if args.action == "collect":
-        if args.sample is None and (args.seed is not None or args.focus or args.difficulty):
+        if args.sample is None and (args.seed is not None or args.focus is not None or args.difficulty is not None):
             raise ValueError("--seed, --focus, and --difficulty require --sample")
         selected = select_models(models, args.models, "vision")
+        kinds = list(frontend.KINDS) if args.kinds == "all" else [k.strip() for k in args.kinds.split(",") if k.strip()]
+        if unknown := [k for k in kinds if k not in frontend.KINDS]:
+            raise ValueError(f"unknown kind(s) {unknown}; choose from: {', '.join(frontend.KINDS)}")
         task_ids = (_frontend_sample(args, corpus, run_dir) if args.sample is not None
                     else list(corpus.default_tasks) if args.tasks == "default"
                     else list(corpus.tasks) if args.tasks == "all"
                     else [t.strip() for t in args.tasks.split(",") if t.strip()])
         if unknown := [t for t in task_ids if t not in corpus.tasks]:
             raise ValueError(f"unknown frontend task(s) {unknown}; choose from: {', '.join(corpus.tasks)}")
-        kinds = list(frontend.KINDS) if args.kinds == "all" else [k.strip() for k in args.kinds.split(",") if k.strip()]
-        if unknown := [k for k in kinds if k not in frontend.KINDS]:
-            raise ValueError(f"unknown kind(s) {unknown}; choose from: {', '.join(frontend.KINDS)}")
         ok = failed = 0
         for stage_no in (1, 2, 3):  # later prompts embed the collected pages they build on
             if not any(frontend.stage(k) == stage_no for k in kinds):
@@ -221,6 +221,10 @@ def _frontend_sample(args, corpus, run_dir) -> list[str]:
         raise ValueError("--sample replaces --tasks; pass only one of them")
     split = lambda spec: sorted({v.strip() for v in spec.split(",") if v.strip()}) if spec else []
     focuses, difficulties = split(args.focus), split(args.difficulty)
+    if args.focus is not None and not focuses:
+        raise ValueError("--focus cannot be empty")
+    if args.difficulty is not None and not difficulties:
+        raise ValueError("--difficulty cannot be empty")
     if unknown := [f for f in focuses if f not in corpus.focuses]:
         raise ValueError(f"unknown focus {unknown}; choose from: {', '.join(corpus.focuses)}")
     valid_difficulties = sorted({t.difficulty for t in corpus.tasks.values() if t.eligibility == "panel" and t.difficulty})

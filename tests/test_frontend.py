@@ -163,8 +163,19 @@ def test_sampled_tasks_spread_across_focuses_and_are_pinned_to_the_run(tmp_path,
         collect("--sample", "3", "--tasks", "001")
     with pytest.raises(ValueError, match="require --sample"):
         collect("--focus", "expression")
+    with pytest.raises(ValueError, match="require --sample"):
+        collect("--focus", "")
+    with pytest.raises(ValueError, match="require --sample"):
+        collect("--difficulty", "")
+    with pytest.raises(ValueError, match="cannot be empty"):
+        collect("--sample", "3", "--focus", "")
     with pytest.raises(ValueError, match="unknown difficulty"):
         collect("--sample", "3", "--difficulty", "easy,typo")
+    fresh_dir = tmp_path / "bad-kinds"
+    with pytest.raises(ValueError, match="unknown kind"):
+        cli.cmd_frontend(cli.build_parser().parse_args(
+            ["frontend", "collect", "--run", str(fresh_dir), "--kinds", "typo", "--sample", "3"]), ROOT, {}, {})
+    assert not (fresh_dir / "frontend" / "selection.json").exists()
 
     # Concurrent first draw: if another collector publishes selection.json before os.link, reuse its draw.
     race_dir = tmp_path / "race"
