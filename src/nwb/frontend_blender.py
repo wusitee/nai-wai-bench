@@ -312,6 +312,10 @@ def _gpu_device_binds() -> list[str]:
         for pci_root in sorted(glob.glob("/sys/devices/pci*")):
             if os.path.isdir(pci_root):
                 args += ["--ro-bind", pci_root, pci_root]
+        # CUDA's cuInit() reads NVIDIA kernel-module metadata under /sys/module/nvidia*.
+        for mod_dir in sorted(glob.glob("/sys/module/nvidia*")):
+            if os.path.isdir(mod_dir):
+                args += ["--ro-bind", mod_dir, mod_dir]
     return args
 
 

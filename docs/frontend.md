@@ -216,8 +216,8 @@ unsandboxed fallback.
    `time_limit = 0`, OpenImageDenoise when available, `sRGB` display device, `Standard` view transform,
    `image_settings.color_management = 'FOLLOW_SCENE'`, no compositing, sequencer, stamp, or motion blur)
    before and after every frame seek. By default (`NWB_BLENDER_DEVICE=auto`), Phase 2 mounts only narrow GPU
-   device paths (`/dev/nvidia*`, `/dev/nvidia-caps/*`, `/dev/dri/renderD*`, `/opt/cuda`, PCI sysfs), verifies
-   Cycles GPU (`OPTIX`, then `CUDA`) with a tiny trusted render, and falls back to `CPU` (including retrying
+   device paths (`/dev/nvidia*`, `/dev/nvidia-caps/*`, `/dev/dri/renderD*`, `/opt/cuda`, `/sys/module/nvidia*`,
+   PCI sysfs), verifies Cycles GPU (`OPTIX`, then `CUDA`) with a tiny trusted render, and falls back to `CPU` (including retrying
    once on CPU if a GPU render fails); set `NWB_BLENDER_DEVICE=cpu|cuda|optix` to pin a backend.
    Data-level gates run before any evaluation or rendering and reject external/packed/>64 px images, linked
    libraries, movieclips, sounds, cache files, file-backed volumes, non-builtin fonts, Grease Pencil, camera
