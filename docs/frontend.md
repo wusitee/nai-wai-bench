@@ -114,6 +114,9 @@ this corpus; it has its own `nwb frontend` command.
 | `2d-mem`, `3d-mem` | No image: "draw 大笑奶龙 from memory" | Static SVG or three.js scene |
 | `2d-s3`, `3d-s3` | Revision of the same model's step 2 page, by default only when it failed a gate: the page, its gate results, the eight keyframes, its render at the same times, and for 3D the four harness views | Revised animated page |
 | `2d-mem2`, `3d-mem2` | Revision of the same model's memory page, by default only when it failed a gate: the page, its gate results, its render, and for 3D the four harness views | Revised static page |
+| `blender-s1` | `frame_00` (iterative MCP modeling) | Static Blender Python script (`scene.py`) |
+| `blender-s2` | Workspace pre-populated with `blender-s1`'s `scene.py` and all eight keyframes with timestamps | Animated Blender Python script (`scene.py`) |
+| `blender-mem` | No image: "build 大笑奶龙 in 3D in Blender from memory" | Static Blender Python script (`scene.py`) |
 
 Each later kind builds on the sample of the same model and rep, even when that sample failed its gates:
 step 2 on step 1, and each revision kind on the page it revises. The record stores the source sample
@@ -160,6 +163,79 @@ console errors. Breaking any rule fails the sample's gates.
 The vendored [three.js r187](../bench/frontend-v1/vendor/three/manifest.json) contains unmodified files
 from the npm tarball; the manifest records the tarball integrity and per-file hashes, which the
 renderer verifies.
+
+## Blender 3D agent modeling
+
+The `blender-*` kinds (`blender-s1`, `blender-s2`, `blender-mem`) evaluate iterative 3D modeling in
+Blender 5.3 with Cycles rendering (`Standard` view transform, look `None`, exposure `0`, gamma `1`).
+Prompts pin the Blender major.minor series (`5.3`) so patch upgrades do not change prompt hashes. There
+are no separate `s3` or `mem2` revision kinds because models inspect harness previews directly during each
+stage.
+
+### Agentic MCP workflow
+
+Supported official CLI harnesses (`claude`, `codex`, and `acp` such as Antigravity) run with built-in shell,
+file, and web tools disabled and only the `nwb_blender` stdio MCP server (`nwb.blender_mcp`) attached. ACP
+harnesses must advertise and confirm a `mode = "default"` permission-gating session option so built-in tools
+cannot run silently; ACP entries with `no-tools` patches and unsupported backends (`pi`, `openai`) fail at
+preflight before any model calls. The server wraps a per-sample workspace and exposes four tools under
+server-side budgets (`max_tool_calls`, `max_previews`, `max_blender_seconds`) persisted in and reloaded from
+`audit.jsonl` (which also records `previewed_views` and `previewed_final_script`):
+
+- `read_scene` — read `scene.py` with line numbers and remaining budget;
+- `write_scene(code)` — replace `scene.py` (at most 256 KB) and return fast advisory static AST gate results;
+- `edit_scene(old_string, new_string)` — single-occurrence edit with advisory static checks;
+- `render_preview(times, views)` — run the exact two-phase sandboxed Blender harness at low preview samples,
+  returning automated gate results, per-character 3D geometry and camera-framing stats, and the rendered PNGs
+  as MCP `ImageContent` blocks.
+
+Workspace `scene.py` is the sole graded artifact (markdown code blocks in the final text are ignored). If
+Claude Code hits `max_turns` (`50`), its `scene.py`, usage, and audit are preserved with
+`stop_reason = "max_turns"`. For `blender-s2`, the workspace is pre-populated with the same model's
+`blender-s1` `scene.py` (recorded in `depends_on`) rather than embedding the script in the prompt. Any tool
+call outside `nwb_blender` fails the sample and taints dependent stages. Static AST checks are advisory
+feedback; security and grading isolation are enforced by the two-phase sandbox and Phase 2 checks.
+
+### Scene contract and two-phase sandbox
+
+Both `nwb frontend render` and every agent `render_preview` run Blender inside a fail-closed bubblewrap
+(`bwrap`) sandbox (`--unshare-all`, `--hostname nwb-sandbox`, `--die-with-parent`, `--new-session`,
+`--clearenv`, minimal read-only `/usr` and Blender shared-library mounts, bounded 256 MB `--tmpfs /tmp`,
+cgroup `MemoryMax=4G` and `TasksMax=256` via `systemd-run --user`, `RLIMIT_FSIZE`, `RLIMIT_CORE=0`, CPU
+thread cap, bounded host stdio tail readers, writable directory size/file-count quotas, and hard timeout
+with process-group SIGKILL). If `blender`, `bwrap`, or a working user cgroup scope is missing (unless
+explicitly bypassed with `NWB_BLENDER_ALLOW_NO_CGROUP=1`), Blender stages fail at preflight without an
+unsandboxed fallback.
+
+1. **Phase 1 (build, CPU-only sandbox):** mounts `scene.py` read-only and runs it via `blender_scripts/build.py`
+   on an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (`1 frame = 1 ms`),
+   clears `bpy.app.handlers`, disables text auto-run, and saves `scene.blend`.
+2. **Phase 2 (render and gates):** opens `scene.blend` read-only in a fresh sandbox with `--disable-autoexec`
+   and runs only trusted `blender_scripts/render.py`. Forces deterministic Cycles settings (`seed = 0`,
+   `use_animated_seed = False`, `use_adaptive_sampling = False`, `shading_system = False`, `use_layer_samples = 'IGNORE'`,
+   `time_limit = 0`, OpenImageDenoise when available, `sRGB` display device, `Standard` view transform,
+   `image_settings.color_management = 'FOLLOW_SCENE'`, no compositing, sequencer, stamp, or motion blur)
+   before and after every frame seek. By default (`NWB_BLENDER_DEVICE=auto`), Phase 2 mounts only narrow GPU
+   device paths (`/dev/nvidia*`, `/dev/nvidia-caps/*`, `/dev/dri/renderD*`, `/opt/cuda`, PCI sysfs), verifies
+   Cycles GPU (`OPTIX`, then `CUDA`) with a tiny trusted render, and falls back to `CPU` (including retrying
+   once on CPU if a GPU render fails); set `NWB_BLENDER_DEVICE=cpu|cuda|optix` to pin a backend.
+   Data-level gates run before any evaluation or rendering and reject external/packed/>64 px images, linked
+   libraries, movieclips, sounds, cache files, file-backed volumes, non-builtin fonts, Grease Pencil, camera
+   background images, image Empties, non-simple Python drivers, `ShaderNodeScript`, external
+   `ShaderNodeTexIES`, `GeometryNodeImport*`, `GeometryNodeIsViewport`, `GeometryNodeSimulation*`,
+   `GeometryNodeBake`, Geometry Nodes bake caches, physics/particle simulations, and cached simulation
+   modifiers. At `t = 0`, each named child collection under `Characters` must have render-visible 3D geometry
+   (evaluated with render-equivalent modifiers, object-linked material slots, and instancer visibility)
+   meeting minimum triangle count, camera-space `depth / width >= 0.3`, and PCA minimum thickness `>= 0.10`
+   (single-mesh sculpts are allowed). Z-up novel views (`side`, `back`, `three_quarter`, `top`, FOV 35°) clear
+   timeline camera markers around renders and hide occluding non-character geometry via iterative
+   `scene.ray_cast`. Animated scenes evaluate keyframes, reverse-order determinism repeats, unwrapped `t + D`
+   loop frames, and 12 fps preview GIF frames whose centisecond delays sum to `duration_ms`.
+3. **Phase 3 (parent verification):** verifies exact expected manifest structure, strict filenames, and
+   regular non-symlink PNGs of exact `W × H`, computes `determinism_diff`, `loop_diff`, and `motion_diff` in
+   Pillow, writes `preview.gif` and `render.json` keyed on `script_sha256` and `blender_harness_id()`. Local
+   `scene.blend` stays under `runs/<run>/frontend/` for inspection; `nwb frontend sync` publishes only
+   `scene.py` (in the sample record), `render.json`, and WebP renders.
 
 ## Rendering and gates
 
@@ -233,7 +309,8 @@ uv run --extra frontend nwb frontend render --run pilot
 uv run --extra frontend nwb frontend report --run pilot
 ```
 
-`collect` defaults to the default tasks, all kinds, and one rep; `--tasks all` selects every task. It
+`collect` defaults to the default tasks, `--kinds web` (the 10 2D and three.js kinds), and one rep; `--tasks all`
+selects every task, and `--kinds` accepts groups (`2d`, `3d`, `web`, `blender`, `all`) or comma-separated kinds. It
 runs in three stages: step 1 and memory samples, then step 2, then the revision kinds, after rendering
 the selected revisions' source samples. Renders are serialized across processes by a lock in the run
 directory. A sample that cannot be collected because its source sample or source render is missing counts

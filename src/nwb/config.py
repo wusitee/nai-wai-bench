@@ -251,7 +251,8 @@ class ModelSpec:
         return self.options.get("label", self.name)
 
 
-def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool = False) -> tuple[dict, str]:
+def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool = False,
+                   agent: dict | None = None) -> tuple[dict, str]:
     """Collection identity, independent of labels, prices, timeouts, and credential values."""
     root = root or find_root()
     opts = spec.options
@@ -265,7 +266,26 @@ def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool 
     if spec.backend in ("codex", "claude", "pi"):
         from nwb.backends import get_backend
         backend = get_backend(spec)
-        command = backend.command([], generate) if spec.backend == "codex" else backend.command()
+        if spec.backend == "codex":
+            allowed = (
+                [f"{agent['server']}.{t}" for t in agent.get("tools", ())]
+                if isinstance(agent, dict) and agent.get("server")
+                else None
+            )
+            command = backend.command([], generate, agent_mode=agent is not None, allowed_tools=allowed)
+        elif spec.backend == "claude":
+            allowed = (
+                [f"mcp__{agent['server']}__{t}" for t in agent.get("tools", ())]
+                if isinstance(agent, dict) and agent.get("server")
+                else None
+            )
+            command = backend.command(
+                agent_mode=agent is not None,
+                allowed_tools=allowed,
+                max_turns=agent.get("max_turns") if isinstance(agent, dict) else None,
+            )
+        else:
+            command = backend.command()
     command = [arg.replace(str(root.resolve()), "${NWB_ROOT}").replace(str(Path.home()), "~")
                for arg in command]
     # Keep the argv template. Hash referenced repository files without storing expanded machine paths.
@@ -285,6 +305,8 @@ def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool 
         config[opts["effort_option"]] = effort
     settings = {"backend": spec.backend, "model": spec.model, "effort": effort,
                 "effort_source": source, "config": config, "command": command, "files": files}
+    if agent is not None:
+        settings["agent"] = agent
     # Environment values may contain keys or private paths; only their names are retained.
     env_keys = set(opts.get("env", {}))
     for arg in [*command, *opts.get("env", {}).values()]:

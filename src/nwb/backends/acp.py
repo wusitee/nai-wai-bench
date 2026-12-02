@@ -23,9 +23,72 @@ _PATH_RE = re.compile(r"(/[^\"'\s]+\.(?:png|jpe?g|webp))", re.I)
 _EXT = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
 
 
+# ACP tool kinds that may represent an MCP tool call; native shell/filesystem/web/mode kinds are never permitted.
+_ACP_SAFE_MCP_KINDS = frozenset({"", "other", "read", "edit", "mcp", "tool"})
+
+
+def _match_allowed_mcp_tool(tool_call: dict, allowed_map: dict[str, str]) -> str | None:
+    """Return canonical `server.tool` name if an ACP tool_call unambiguously matches an allowed MCP tool."""
+    if not allowed_map:
+        return None
+    kind = str(tool_call.get("kind") or "").strip().lower()
+    if kind not in _ACP_SAFE_MCP_KINDS:
+        return None
+    meta = tool_call.get("_meta") if isinstance(tool_call.get("_meta"), dict) else {}
+    # Authoritative structured server metadata: if a server is explicitly specified, never fall through to title.
+    server = meta.get("server") or meta.get("mcpServer") or tool_call.get("server")
+    tool = meta.get("tool") or meta.get("mcpTool") or tool_call.get("tool") or tool_call.get("name")
+    if isinstance(server, str) and server.strip():
+        if isinstance(tool, str) and tool.strip():
+            return allowed_map.get(f"{server.strip()}.{tool.strip()}")
+        return None
+    title = str(tool_call.get("title") or "").strip()
+    if not title:
+        return None
+    if title in allowed_map:
+        return allowed_map[title]
+    # Handle titles like "mcp__nwb_blender__read_scene" or "nwb_blender: read_scene (...)" without bare-name aliases.
+    head = title.split("(", 1)[0].strip()
+    if head in allowed_map:
+        return allowed_map[head]
+    cleaned = re.sub(r"[\s:/]+", ".", head)
+    if cleaned in allowed_map:
+        return allowed_map[cleaned]
+    return None
+
+
+def _build_acp_allowed_map(mcp_servers, allowed_tools: list[str]) -> dict[str, str]:
+    """Map exact server-qualified MCP tool identifier spellings to canonical `server.tool` names."""
+    mapping: dict[str, str] = {}
+    servers = [s.name for s in mcp_servers]
+    if not servers:
+        return mapping
+    for spec in allowed_tools:
+        if "." in spec:
+            srv, tool = spec.split(".", 1)
+            pairs = [(srv, tool)]
+        else:
+            pairs = [(srv, spec) for srv in servers]
+        for srv, tool in pairs:
+            canonical = f"{srv}.{tool}"
+            for alias in (
+                canonical,
+                f"mcp__{srv}__{tool}",
+                f"mcp_{srv}_{tool}",
+                f"{srv}__{tool}",
+                f"{srv}:{tool}",
+                f"{srv}: {tool}",
+                f"{srv}/{tool}",
+            ):
+                mapping[alias] = canonical
+    return mapping
+
+
 class AcpConnection:
-    def __init__(self, command: list[str], env: dict, cwd: str, allow_tools: bool, stderr):
+    def __init__(self, command: list[str], env: dict, cwd: str, allow_tools: bool, stderr,
+                 allowed_mcp_map: dict[str, str] | None = None):
         self.allow_tools = allow_tools
+        self.allowed_mcp_map = allowed_mcp_map or {}
         self.updates: list[dict] = []
         self.permissions: list[dict] = []
         self._pending: dict[int, list] = {}
@@ -107,10 +170,23 @@ class AcpConnection:
                     "error": {"code": -32601, "message": f"{msg['method']} is not supported"}}
         params = msg.get("params", {})
         options = params.get("options", [])
-        prefix = "allow" if self.allow_tools else "reject"
+        tool_call = dict(params.get("toolCall") or {})
+        tc_id = tool_call.get("toolCallId")
+        if tc_id is not None:
+            for upd in self.updates:
+                if upd.get("sessionUpdate") in ("tool_call", "tool_call_update") and upd.get("toolCallId") == tc_id:
+                    for key in ("kind", "title", "server", "tool", "name"):
+                        if key not in tool_call and upd.get(key) is not None:
+                            tool_call[key] = upd[key]
+                    if isinstance(upd.get("_meta"), dict):
+                        cur_meta = tool_call.get("_meta") if isinstance(tool_call.get("_meta"), dict) else {}
+                        tool_call["_meta"] = {**upd["_meta"], **cur_meta}
+        matched = _match_allowed_mcp_tool(tool_call, self.allowed_mcp_map)
+        permit = self.allow_tools or (matched is not None)
+        prefix = "allow" if permit else "reject"
         choice = next((o for o in options if o.get("kind") == f"{prefix}_once"), None) or \
             next((o for o in options if o.get("kind", "").startswith(prefix)), None)
-        self.permissions.append({"tool": (params.get("toolCall") or {}).get("title"),
+        self.permissions.append({"tool": matched or tool_call.get("title"),
                                  "decision": choice.get("kind") if choice else "cancelled"})
         outcome = {"outcome": "selected", "optionId": choice["optionId"]} if choice else {"outcome": "cancelled"}
         return {"jsonrpc": "2.0", "id": msg["id"], "result": {"outcome": outcome}}
@@ -145,11 +221,14 @@ class AcpBackend:
     @neutral_inputs
     def run(self, req: Request) -> Response:
         gen = req.image_out is not None
+        if gen and req.mcp_servers:
+            raise BackendError("acp cannot combine image generation and MCP agent mode")
         command, env = self._command_and_env()
+        allowed_map = _build_acp_allowed_map(req.mcp_servers, req.allowed_tools) if req.mcp_servers else {}
         started = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="nwb-acp-") as cwd, \
                 tempfile.TemporaryFile("w+", encoding="utf-8") as stderr:
-            conn = AcpConnection(command, env, cwd, allow_tools=gen, stderr=stderr)
+            conn = AcpConnection(command, env, cwd, allow_tools=gen, stderr=stderr, allowed_mcp_map=allowed_map)
             try:
                 result = self._session(conn, cwd, req, gen)
             except BackendError as e:
@@ -159,11 +238,15 @@ class AcpBackend:
             finally:
                 conn.close()
             text, tool_calls, inline = summarize(conn.updates)
+            tools_used = [
+                _match_allowed_mcp_tool(c, allowed_map) or c.get("title") or c.get("kind") or "tool"
+                for c in tool_calls
+            ]
             resp = Response(text=text, meta={
                 "backend": "acp", "model": self.spec.model, "stop_reason": result.get("stopReason"),
                 "client": " ".join(str(conn.agent_info[k]) for k in ("name", "version") if conn.agent_info.get(k)) or None,
                 "seconds": round(time.monotonic() - started, 1),
-                "tools_used": [c.get("title") or c.get("kind") or "tool" for c in tool_calls],
+                "tools_used": tools_used,
                 "tool_calls": [compact(c) for c in tool_calls], "permissions": conn.permissions,
             })
             usage = acp_usage(result, conn.updates)
@@ -172,8 +255,13 @@ class AcpBackend:
                              resolved_model=result.get("_nwb_resolved_model"), cost_usd_reported=None)
             if telemetry := result.get("_nwb_usage_command"):
                 resp.meta["usage_command"] = telemetry
-                if telemetry.get("usage"):
-                    resp.meta["tokens"] = tokens("acp", {**telemetry["usage"], **(usage or {})})
+                if t_usage := telemetry.get("usage"):
+                    # Authoritative /usage session totals take precedence over partial or last-turn protocol counters.
+                    if usage and usage.get("inputTokens") in (None, t_usage.get("inputTokens")):
+                        merged = {**{k: v for k, v in usage.items() if k != "totalTokens"}, **t_usage}
+                    else:
+                        merged = t_usage
+                    resp.meta["tokens"] = tokens("acp", merged)
                     resp.meta["tokens_source"] = "usage-command"
             occupancy = [u for u in conn.updates if u.get("sessionUpdate") == "usage_update"]
             if occupancy:
@@ -202,9 +290,20 @@ class AcpBackend:
             raise BackendError(f"model {self.spec.name}: agent does not accept image input")
         if auth := self.spec.options.get("auth"):
             conn.request("authenticate", {"methodId": auth}, 300)
-        session = conn.request("session/new", {"cwd": cwd, "mcpServers": []}, 120)
+        mcp_servers = [
+            {
+                "name": srv.name,
+                "command": srv.command[0],
+                "args": [*srv.command[1:], *srv.args],
+                "env": [{"name": k, "value": v} for k, v in sorted(srv.env.items())],
+            }
+            for srv in req.mcp_servers
+        ]
+        session = conn.request("session/new", {"cwd": cwd, "mcpServers": mcp_servers}, 120)
         sid = session["sessionId"]
-        session_config, resolved_model = self._configure(conn, sid, session)
+        session_config, resolved_model, mode_id = self._configure(
+            conn, sid, session, enforce_default_mode=bool(req.mcp_servers),
+        )
         usage_command = self.spec.options.get("usage_command")
         if usage_command:
             commands = [c for u in conn.updates if u.get("sessionUpdate") == "available_commands_update"
@@ -228,6 +327,11 @@ class AcpBackend:
                         resolved_model = option.get("currentValue")
             elif update.get("sessionUpdate") == "current_model_update":
                 resolved_model = update.get("currentModelId")
+        if mode_id is not None and session_config.get(mode_id) != "default":
+            raise BackendError(
+                f"model {self.spec.name}: ACP session left 'default' permission mode "
+                f"({mode_id}={session_config.get(mode_id)!r})"
+            )
         if usage_command:
             offset = len(conn.updates)
             telemetry = {"command": usage_command}
@@ -248,8 +352,23 @@ class AcpBackend:
             result = {**result, "_nwb_usage_command": telemetry}
         return {**result, "_nwb_session_config": session_config, "_nwb_resolved_model": resolved_model}
 
-    def _configure(self, conn: AcpConnection, sid: str, session: dict) -> tuple[dict, str | None]:
+    def _configure(self, conn: AcpConnection, sid: str, session: dict,
+                   *, enforce_default_mode: bool = False) -> tuple[dict, str | None, str | None]:
         wanted = dict(self.spec.options.get("config", {}))
+        mode_id: str | None = None
+        if enforce_default_mode:
+            mode_opt = next(
+                (o for o in (session.get("configOptions") or [])
+                 if o.get("id") == "mode" or o.get("category") == "mode"),
+                None,
+            )
+            if mode_opt is None or "default" not in option_values(mode_opt.get("options", [])):
+                raise BackendError(
+                    f"model {self.spec.name}: MCP agent mode requires an ACP 'mode' config option "
+                    "supporting 'default' permission gating"
+                )
+            mode_id = mode_opt["id"]
+            wanted[mode_id] = "default"
         effort = self.spec.options.get("effort", "default")
         source = self.spec.options.get("effort_source")
         if source == "model-id":
@@ -302,7 +421,7 @@ class AcpBackend:
         model_option = next((o for o in options if o.get("category") == "model" or o["id"] == "model"), None)
         if model_option:
             resolved_model = model_option.get("currentValue")
-        return current, resolved_model
+        return current, resolved_model, mode_id
 
 
 def acp_usage(result: dict, updates: list[dict]) -> dict | None:
@@ -341,9 +460,12 @@ def summarize(updates: list[dict]) -> tuple[str, list[dict], list[dict]]:
                 inline.append(content)
         elif kind in ("tool_call", "tool_call_update"):
             call = tools.setdefault(u.get("toolCallId"), {})
-            for key in ("title", "kind", "status", "rawInput", "rawOutput", "locations"):
+            for key in ("title", "kind", "status", "rawInput", "rawOutput", "locations", "server", "tool", "name"):
                 if u.get(key) is not None:
                     call[key] = u[key]
+            if isinstance(u.get("_meta"), dict):
+                prev_meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
+                call["_meta"] = {**prev_meta, **u["_meta"]}
             for c in u.get("content") or []:
                 inner = c.get("content") if c.get("type") == "content" else None
                 if inner and inner.get("type") == "image":

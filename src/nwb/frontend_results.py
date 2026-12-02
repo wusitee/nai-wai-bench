@@ -14,8 +14,19 @@ from pathlib import Path
 from nwb import __version__
 from nwb.bundle import _digest, _json_bytes
 from nwb.config import ModelSpec
-from nwb.frontend import KINDS, MEMORY, VIEWS, Corpus, is_memory, rendered_images, samples, summary
-from nwb.frontend_render import harness_id, render_current
+from nwb.frontend import (
+    KINDS,
+    MEMORY,
+    VIEWS,
+    Corpus,
+    is_blender,
+    is_memory,
+    render_current,
+    rendered_images,
+    samples,
+    summary,
+)
+from nwb.frontend_render import harness_id
 from nwb.results import METADATA, _file
 from nwb.util import read_json, write_bytes, write_json
 
@@ -104,8 +115,12 @@ def prepare(corpus: Corpus, run_dir: Path, models: dict[str, ModelSpec]) -> dict
             entry["file"] = names.get(entry["file"])
         files[f"{stem}/render.json"] = _json_bytes(render)
     labels = {m: _label(models, m, records) for m in sorted({r["model"] for r in records})}
-    files["summary.json"] = _json_bytes({**gates, "run": run_dir.name, "harness": harness_id(), "labels": labels,
-                                         "tasks": tasks})
+    extra_harness = {}
+    if any(is_blender(r["kind"]) for r in records):
+        from nwb.frontend_blender import blender_harness_id
+        extra_harness["harness_blender"] = blender_harness_id()
+    files["summary.json"] = _json_bytes({**gates, "run": run_dir.name, "harness": harness_id(), **extra_harness,
+                                         "labels": labels, "tasks": tasks})
     return files
 
 
@@ -145,7 +160,8 @@ def _validate(files: dict[str, bytes]) -> dict:
               f"{what} {name!r} is not a saved image")
 
     summary = json.loads(files["summary.json"])
-    check(isinstance(summary, dict) and all(isinstance(summary.get(k), str) for k in ("run", "corpus", "harness")),
+    check(isinstance(summary, dict) and all(isinstance(summary.get(k), str) for k in ("run", "corpus", "harness"))
+          and ("harness_blender" not in summary or isinstance(summary["harness_blender"], str)),
           "summary fields")
     tasks, labels = summary.get("tasks"), summary.get("labels")
     check(isinstance(tasks, dict) and isinstance(labels, dict), "tasks or labels")
@@ -174,7 +190,8 @@ def _validate(files: dict[str, bytes]) -> dict:
               f"sample {entry.get('sample')!r}")
         seen.add(stem)
         record = json.loads(files[entry["sample"]])
-        check(isinstance(record, dict) and isinstance(record.get("html"), (str, type(None))), f"record {stem}")
+        source_field = "script" if is_blender(entry["kind"]) else "html"
+        check(isinstance(record, dict) and isinstance(record.get(source_field), (str, type(None))), f"record {stem}")
         render = json.loads(files[f"{stem}/render.json"]) if f"{stem}/render.json" in files else None
         # Rendered samples pass exactly when they have no gate failures, as `frontend.summary` reports them.
         check((render is None) == (entry["status"] == "unrendered")

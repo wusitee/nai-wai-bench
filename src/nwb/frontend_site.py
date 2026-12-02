@@ -11,7 +11,7 @@ import shutil
 from html import escape as e
 from pathlib import Path
 
-from nwb.frontend import KINDS, MEMORY, REVISIONS, SOURCE, VIEWS
+from nwb.frontend import KINDS, MEMORY, REVISIONS, SOURCE, VIEWS, dimension, is_blender
 from nwb.lang import bi, bie
 from nwb.report import model_html
 from nwb.site import FRONTEND_NAME, _footer, _head, _header
@@ -46,11 +46,21 @@ border-radius:5px;color:var(--muted);font-size:12px}
 .fe-gates{color:var(--bad-ink);font-size:12px;word-break:break-word}
 .fe-table td.n,.fe-table th.n{text-align:center}
 """
-# Columns of a card: per dimension, the kinds from first page to revision.
-STAGES = {"gif": (("s1", "静态", "Still"), ("s2", "动画", "Animated"), ("s3", "修订", "Revision")),
-          "mem": (("mem", "初稿", "First page"), ("mem2", "修订", "Revision"))}
-DIMENSIONS = (("2d", "svg", "2D · SVG", "手写内联 SVG", "hand-written inline SVG"),
-              ("3d", "threejs", "3D · three.js", "代码生成几何体的 three.js 场景", "three.js scenes built in code"))
+# Columns of a card: per dimension, the kinds from initial build to optional revision.
+STAGES = {
+    "2d": {"gif": (("s1", "静态", "Still"), ("s2", "动画", "Animated"), ("s3", "修订", "Revision")),
+           "mem": (("mem", "初稿", "First page"), ("mem2", "修订", "Revision"))},
+    "3d": {"gif": (("s1", "静态", "Still"), ("s2", "动画", "Animated"), ("s3", "修订", "Revision")),
+           "mem": (("mem", "初稿", "First page"), ("mem2", "修订", "Revision"))},
+    "blender": {"gif": (("s1", "静态", "Still"), ("s2", "动画", "Animated")),
+                "mem": (("mem", "初稿", "From memory"),)},
+}
+DIMENSIONS = (
+    ("2d", "svg", "2D", "2D · SVG", "手写内联 SVG", "hand-written inline SVG"),
+    ("3d", "threejs", "3D", "3D · three.js", "代码生成几何体的 three.js 场景", "three.js scenes built in code"),
+    ("blender", "blender", "Blender", "3D · Blender", "用 Python 在 Blender 中迭代建模的 Cycles 3D 场景",
+     "Blender 3D scenes modeled iteratively in Python (Cycles)"),
+)
 VIEW_TEXT = {"side": ("侧面", "side"), "back": ("背面", "back"), "three_quarter": ("四分之三", "three-quarter"),
              "top": ("顶视", "top")}
 
@@ -141,12 +151,14 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             thumb, name = "<span class=fe-mem>?</span>", bi("凭记忆", "From memory")
         cards.append(f"<a class=fe-task href='{e(task_id, quote=True)}/'>{thumb}<div><b>{name}</b>{e(task['title'])}"
                      f"<br><span class=muted>{bi(f'{count} 个样本', f'{count} samples')}</span></div></a>")
+    blender_stamp = (f" · blender harness <code>{e(summary['harness_blender'])}</code>"
+                     if summary.get("harness_blender") else "")
     page = [head, _header("frontend", f"<a href='#tasks'>{bi('题目', 'Tasks')}</a><a href='#gates'>{bi('检查', 'Gates')}</a>"
                           + docs, True),
             "<div class='hero solo'><div>"
             f"<h1>{bi('前端复刻', 'Frontend rebuild')}</h1>{intro}"
             f"<span class=badge>{bi('实验', 'Experimental')}</span> <span class=stamp>run <code>{e(summary['run'])}</code> · "
-            f"corpus <code>{e(summary['corpus'])}</code> · harness <code>{e(summary['harness'])}</code></span>"
+            f"corpus <code>{e(summary['corpus'])}</code> · harness <code>{e(summary['harness'])}</code>{blender_stamp}</span>"
             f"</div></div>{note}",
             f"<h2 id=tasks>{bi('题目', 'Tasks')}</h2><div class=fe-tasks>{''.join(cards)}</div>",
             f"<h2 id=gates>{bi('脚本检查', 'Scripted gates')}</h2>"
@@ -160,7 +172,6 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
     for task_id, task in tasks.items():
         width, height = task["width"], task["height"]
         memory = task_id == MEMORY
-        stages = STAGES["mem" if memory else "gif"]
         ref_frames = task["frames"]
 
         def sample_figure(model: str, kind: str, rep: int, caption: tuple[str, str]) -> tuple[str, str]:
@@ -197,7 +208,8 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
                 main = f"<div class='fe-none bad' style='aspect-ratio:{width}/{height}'>{text}</div>"
             cell = (f"<figure class=fe-cell>{main}<figcaption>{mark} {label}<br>"
                     + " · ".join(e(f) for f in facts if f) + "</figcaption></figure>")
-            page_source = record.get("html") if isinstance(record.get("html"), str) else ""
+            source_key = "script" if is_blender(kind) else "html"
+            page_source = record.get(source_key) if isinstance(record.get(source_key), str) else ""
             source = write(stem, "source.txt", page_source.encode())
             detail = [f"<h4>{e(kind)} · {bie(caption)} · <a href='../{e(source, quote=True)}'>{bi('源码', 'source')}</a></h4>"]
             if entry["gates"]:
@@ -227,21 +239,24 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             return cell, "".join(detail)
 
         sections = []
-        for dim, anchor, heading, zh, en in DIMENSIONS:
+        present_nav = []
+        for dim, anchor, nav_label, heading, zh, en in DIMENSIONS:
+            dim_stages = STAGES[dim]["mem" if memory else "gif"]
             dim_cards = []
             for model in models:
                 reps = sorted({s["rep"] for s in summary["samples"]
-                               if s["model"] == model and s["task"] == task_id and s["kind"].startswith(dim)})
+                               if s["model"] == model and s["task"] == task_id and dimension(s["kind"]) == dim})
                 for rep in reps:
                     cells, details = zip(*(sample_figure(model, f"{dim}-{stage}", rep, (czh, cen))
-                                           for stage, czh, cen in stages))
+                                           for stage, czh, cen in dim_stages))
                     name = model_html(labels[model]) + (f" <span class=muted>r{rep}</span>" if len(reps) > 1 else "")
                     dim_cards.append(
-                        f"<div class=fe-card><h3>{name}</h3><div class=fe-row style='--cols:{len(stages)}'>{''.join(cells)}</div>"
+                        f"<div class=fe-card><h3>{name}</h3><div class=fe-row style='--cols:{len(dim_stages)}'>{''.join(cells)}</div>"
                         + (f"<details><summary>{bi('关键帧、视角与源码', 'Keyframes, views, source')}</summary>"
                            f"<p class=muted>{bi('关键帧左为参考、右为渲染。', 'Keyframes: reference left, render right.')}</p>"
                            f"{''.join(details)}</details>" if any(details) else "") + "</div>")
             if dim_cards:
+                present_nav.append((anchor, nav_label))
                 sections.append(f"<h2 id={anchor}>{e(heading)}</h2><p class=muted>{bie((zh, en))}</p>"
                                 f"<div class=fe-cards>{''.join(dim_cards)}</div>")
         if memory:
@@ -254,7 +269,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             reference = (f"<div class=fe-ref><figure>{_img(gif, width, height, task['title'], still=media(ref_frames[0]['file'], f'reference/{task_id}', '../'))}"
                          f"<figcaption>{bi('参考 GIF', 'reference GIF')} · {task['duration_ms']} ms · {width} × {height}</figcaption></figure>"
                          f"<div class=fe-strip>{strip}</div></div>")
-        links = "".join(f"<a href='#{a}'>{e(h.split(' ')[0])}</a>" for _, a, h, _, _ in DIMENSIONS) + docs
+        links = "".join(f"<a href='#{a}'>{e(nav)}</a>" for a, nav in present_nav) + docs
         page = [head, _header("frontend", links, True, up="../"),
                 f"<p class=muted><a href='../'>← {bi('前端复刻', 'Frontend rebuild')}</a></p>"
                 f"<h1>{bi('凭记忆', 'From memory') if memory else e(task_id)} <span class=muted>{e(task['title'])}</span></h1>{reference}",

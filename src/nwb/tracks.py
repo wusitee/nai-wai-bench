@@ -75,7 +75,20 @@ def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None
     if run_dir is not None:
         run_dirs[run_dir] = None
     for run_dir in run_dirs:
-        involved = {j.base.get("judge", j.base.get("model")): j.settings for j in todo if j.run_dir == run_dir}
+        by_model: dict[str, dict[str, dict]] = {}
+        for j in todo:
+            if j.run_dir != run_dir:
+                continue
+            name = j.base.get("judge", j.base.get("model"))
+            sid = j.base.get("settings_id") or ""
+            by_model.setdefault(name, {})[sid] = j.settings
+        involved: dict[str, dict] = {}
+        for name, configs in by_model.items():
+            if len(configs) == 1:
+                involved[name] = next(iter(configs.values()))
+            else:
+                for sid, cfg in configs.items():
+                    involved[f"{name}@{sid}" if sid else name] = cfg
         run_dir.mkdir(parents=True, exist_ok=True)
         with (run_dir / "collection.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({"time": utc_now(), "argv": sys.argv, **identity,

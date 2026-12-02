@@ -14,6 +14,8 @@ import sys
 PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
 model = "a"
 effort = "low"
+mode = "yolo"
+mcp_servers = []
 
 
 def send(obj):
@@ -26,10 +28,14 @@ def update(update):
 
 
 def config_options():
-    return [{"id": "model", "category": "model", "type": "select", "currentValue": model,
+    opts = [{"id": "model", "category": "model", "type": "select", "currentValue": model,
              "options": [{"group": "g", "options": [{"value": "a"}, {"value": "b"}]}]},
             {"id": "thinking", "category": "thought_level", "type": "select", "currentValue": effort,
              "options": [{"value": "low"}, {"value": "high"}]}]
+    if (mcp_servers or os.environ.get("FAKE_EXPOSE_MODE")) and not os.environ.get("FAKE_NO_MODE"):
+        opts.append({"id": "mode", "category": "mode", "type": "select", "currentValue": mode,
+                     "options": [{"value": "default"}, {"value": "yolo"}]})
+    return opts
 
 
 for line in sys.stdin:
@@ -39,18 +45,23 @@ for line in sys.stdin:
         send({"jsonrpc": "2.0", "id": rid, "result": {
             "protocolVersion": 1, "agentCapabilities": {"promptCapabilities": {"image": True}}}})
     elif method == "session/new":
+        mcp_servers = params.get("mcpServers") or []
         update({"sessionUpdate": "available_commands_update", "availableCommands": [
             {"name": "usage", "description": "Show session token usage"}]})
         send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": "s1", "configOptions": config_options()}})
     elif method == "session/set_config_option":
         if params["configId"] == "model":
             model = params["value"]
+        elif params["configId"] == "mode":
+            mode = params["value"]
         elif not os.environ.get("FAKE_IGNORE_EFFORT"):
             effort = params["value"]
         send({"jsonrpc": "2.0", "id": rid, "result": {"configOptions": config_options()}})
     elif method == "session/prompt":
         if params["prompt"] == [{"type": "text", "text": "/usage"}]:
+            custom_total = os.environ.get("FAKE_USAGE_SESSION_TOTAL")
             text = ("changed format" if os.environ.get("FAKE_USAGE_FORMAT") else
+                    f"Context: 30 / 1000 tokens (3%)\nSession total: {custom_total}" if custom_total else
                     "Context: 30 / 1000 tokens (3%)\nSession total: 20 input, 10 output")
             update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": text}})
             send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn"}})
@@ -60,6 +71,28 @@ for line in sys.stdin:
                 # A copied input in the output directory must not be collected as a generated image.
                 Path(f"copy-{i}.png").write_bytes(base64.b64decode(block["data"]))
         text = "".join(b.get("text", "") for b in params["prompt"])
+        if mcp_servers:
+            if os.environ.get("FAKE_ACP_META_TOOL"):
+                tc_upd = {"sessionUpdate": "tool_call", "toolCallId": "m1", "title": "Write Blender scene",
+                          "kind": "other", "status": "pending",
+                          "_meta": {"server": "nwb_blender", "tool": "write_scene"}}
+                tc_perm = {"toolCallId": "m1", "title": "Write Blender scene"}
+            else:
+                tc_upd = {"sessionUpdate": "tool_call", "toolCallId": "m1", "title": "mcp__nwb_blender__write_scene",
+                          "kind": "other", "status": "pending"}
+                tc_perm = {"toolCallId": "m1", "title": "mcp__nwb_blender__write_scene"}
+            update(tc_upd)
+            send({"jsonrpc": "2.0", "id": 901, "method": "session/request_permission", "params": {
+                "sessionId": "s1", "toolCall": tc_perm,
+                "options": [{"optionId": "yes", "name": "Allow", "kind": "allow_once"},
+                            {"optionId": "no", "name": "Reject", "kind": "reject_once"}]}})
+            mcp_dec = json.loads(sys.stdin.readline())["result"]["outcome"].get("optionId")
+            update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": json.dumps({
+                "mcp_servers": mcp_servers, "mcp_decision": mcp_dec, "mode": mode,
+            })}})
+            send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn",
+                                                          "usage": {"inputTokens": 20, "outputTokens": 10}}})
+            continue
         update({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "web_search", "kind": "fetch",
                 "status": "pending"})
         send({"jsonrpc": "2.0", "id": 900, "method": "session/request_permission", "params": {
