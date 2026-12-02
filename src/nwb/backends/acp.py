@@ -572,13 +572,15 @@ class AcpBackend:
                     baseline_pos = reply_pos
                 else:
                     with conn._state_lock:
-                        cfg_tail = list(conn.updates[offset:reply_pos])
-                    for update in cfg_tail:
+                        cfg_tail = list(enumerate(conn.updates[offset:reply_pos], start=offset))
+                    last_cfg_idx = None
+                    for idx, update in cfg_tail:
                         if update.get("sessionUpdate") == "config_option_update" and update.get("configOptions"):
                             reported = update.get("configOptions")
-                    if reported is not None:
+                            last_cfg_idx = idx
+                    if reported is not None and last_cfg_idx is not None:
                         options = reported
-                        baseline_pos = reply_pos
+                        baseline_pos = last_cfg_idx + 1
                 confirmed = next((o for o in options if isinstance(o, dict) and o.get("id") == opt["id"]), {})
                 if confirmed.get("currentValue") != value:
                     raise BackendError(f"agent did not confirm {cid}={value!r}")

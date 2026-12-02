@@ -63,8 +63,21 @@ for line in sys.stdin:
             model = params["value"]
             if os.environ.get("FAKE_STALE_MODE_ON_MODEL"):
                 update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
+            if os.environ.get("FAKE_EMPTY_REPLY_WITH_MODEL_CHANGE"):
+                mode = "default"
+                update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
+                model = "c"
+                update({"sessionUpdate": "current_model_update", "currentModelId": "c"})
+                send({"jsonrpc": "2.0", "id": rid, "result": {}})
+                continue
         elif params["configId"] == "mode":
             mode = params["value"]
+            if os.environ.get("FAKE_EMPTY_REPLY_WITH_MODE_FLIP"):
+                update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
+                mode = "yolo"
+                update({"sessionUpdate": "current_mode_update", "currentModeId": "yolo"})
+                send({"jsonrpc": "2.0", "id": rid, "result": {}})
+                continue
         elif not os.environ.get("FAKE_IGNORE_EFFORT"):
             effort = params["value"]
         if params["configId"] == "mode" and os.environ.get("FAKE_FLIP_MODE_AFTER_CONFIRM"):

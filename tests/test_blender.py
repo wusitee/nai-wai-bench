@@ -601,8 +601,14 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     assert g_conn.mode_violation and "left 'default' permission mode" in g_conn.mode_violation
     assert g_conn._proc.kill.called
 
-    # Leaving 'default' mode after confirmation, mid-prompt, or during /usage aborts and fails the session.
-    for env_flag in ("FAKE_FLIP_MODE_AFTER_CONFIRM", "FAKE_FLIP_MODE", "FAKE_FLIP_MODE_IN_USAGE"):
+    # Leaving 'default' mode after confirmation (including before an empty setter reply), mid-prompt, or
+    # during /usage aborts and fails the session.
+    for env_flag in (
+        "FAKE_EMPTY_REPLY_WITH_MODE_FLIP",
+        "FAKE_FLIP_MODE_AFTER_CONFIRM",
+        "FAKE_FLIP_MODE",
+        "FAKE_FLIP_MODE_IN_USAGE",
+    ):
         flipper = ModelSpec("flip-acp", "acp", "other", "b", frozenset({"vision"}), {
             "command": [sys.executable, str(fake_acp)],
             "usage_command": "/usage",
@@ -612,14 +618,18 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
         with pytest.raises(BackendError, match="left 'default' permission mode"):
             AcpBackend(flipper).run(Request(prompt="build", mcp_servers=[srv], allowed_tools=["nwb_blender.write_scene"]))
 
-    # Legacy session/set_model agents emitting current_model_update with an empty reply retain resolved_model.
-    legacy = ModelSpec("legacy-acp", "acp", "other", "b", frozenset({"vision"}), {
-        "command": [sys.executable, str(fake_acp)],
-        "env": {"FAKE_LEGACY_SET_MODEL": "1"},
-        "timeout": 30,
-    })
-    legacy_resp = AcpBackend(legacy).run(Request(prompt="build", mcp_servers=[srv], allowed_tools=["nwb_blender.write_scene"]))
-    assert legacy_resp.meta["resolved_model"] == "b"
+    # Legacy session/set_model and empty-reply config setters both preserve subsequent current_model_update.
+    for env_flag, expected_model in (
+        ("FAKE_LEGACY_SET_MODEL", "b"),
+        ("FAKE_EMPTY_REPLY_WITH_MODEL_CHANGE", "c"),
+    ):
+        m_spec = ModelSpec("model-acp", "acp", "other", "b", frozenset({"vision"}), {
+            "command": [sys.executable, str(fake_acp)],
+            "env": {env_flag: "1"},
+            "timeout": 30,
+        })
+        m_resp = AcpBackend(m_spec).run(Request(prompt="build", mcp_servers=[srv], allowed_tools=["nwb_blender.write_scene"]))
+        assert m_resp.meta["resolved_model"] == expected_model
 
     # ACP agent without a 'mode' permission-gating option fails closed in MCP agent mode.
     unguarded = ModelSpec("bad-acp", "acp", "other", "b", frozenset({"vision"}), {
