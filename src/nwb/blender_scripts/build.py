@@ -6,6 +6,7 @@ Usage (inside bwrap):
 """
 
 import json
+import shutil
 import sys
 import traceback
 from pathlib import Path
@@ -55,26 +56,32 @@ def main() -> int:
             pass
         else:
             tb = traceback.format_exc()
-            result_out.write_text(json.dumps({
-                "ok": False,
-                "error": f"{type(exc).__name__}: {exc}",
-                "traceback": tb[-4000:],
-            }, ensure_ascii=False), encoding="utf-8")
+            with open(result_out, "w", encoding="utf-8") as f:
+                json.dump({
+                    "ok": False,
+                    "error": f"{type(exc).__name__}: {str(exc)[:1000]}",
+                    "traceback": tb[-4000:],
+                }, f, ensure_ascii=False)
             return 0
 
     _clear_handlers()
     _disable_text_autorun()
 
-    # Keep any scene datablock clean and save to the expected location.
-    blend_out.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(blend_out), check_existing=False, copy=False)
-    result_out.write_text(json.dumps({
-        "ok": True,
-        "version": list(bpy.app.version),
-        "version_string": bpy.app.version_string,
-        "build_hash": bpy.app.build_hash.decode("utf-8", "replace")
-        if isinstance(bpy.app.build_hash, bytes) else str(bpy.app.build_hash),
-    }, ensure_ascii=False), encoding="utf-8")
+    # Save into bounded /tmp first (save_as_mainfile creates a sibling .blend@ file), then stream bytes
+    # directly into the pre-created bind-mounted host file without creating any files in /job/out.
+    tmp_blend = Path("/tmp/__nwb_scene.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_blend), check_existing=False, copy=False)
+    with open(tmp_blend, "rb") as src, open(blend_out, "wb") as dst:
+        shutil.copyfileobj(src, dst, 1024 * 1024)
+    tmp_blend.unlink(missing_ok=True)
+    with open(result_out, "w", encoding="utf-8") as f:
+        json.dump({
+            "ok": True,
+            "version": list(bpy.app.version),
+            "version_string": bpy.app.version_string,
+            "build_hash": bpy.app.build_hash.decode("utf-8", "replace")
+            if isinstance(bpy.app.build_hash, bytes) else str(bpy.app.build_hash),
+        }, f, ensure_ascii=False)
     return 0
 
 

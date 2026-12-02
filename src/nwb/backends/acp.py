@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -25,6 +26,18 @@ _EXT = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image
 
 # ACP tool kinds that may represent an MCP tool call; native shell/filesystem/web/mode kinds are never permitted.
 _ACP_SAFE_MCP_KINDS = frozenset({"", "other", "read", "edit", "mcp", "tool"})
+_TOOL_CALL_FIELDS = ("title", "kind", "status", "rawInput", "rawOutput", "locations", "server", "tool", "name")
+
+
+def _merge_tool_call(base: dict, incoming: dict) -> dict:
+    """Chronologically fold a tool_call / tool_call_update / permission toolCall payload into `base`."""
+    for key in _TOOL_CALL_FIELDS:
+        if incoming.get(key) is not None:
+            base[key] = incoming[key]
+    if isinstance(incoming.get("_meta"), dict):
+        prev_meta = base.get("_meta") if isinstance(base.get("_meta"), dict) else {}
+        base["_meta"] = {**prev_meta, **incoming["_meta"]}
+    return base
 
 
 def _match_allowed_mcp_tool(tool_call: dict, allowed_map: dict[str, str]) -> str | None:
@@ -35,13 +48,17 @@ def _match_allowed_mcp_tool(tool_call: dict, allowed_map: dict[str, str]) -> str
     if kind not in _ACP_SAFE_MCP_KINDS:
         return None
     meta = tool_call.get("_meta") if isinstance(tool_call.get("_meta"), dict) else {}
-    # Authoritative structured server metadata: if a server is explicitly specified, never fall through to title.
+    # Authoritative structured server metadata: never fall through to title if present.
     server = meta.get("server") or meta.get("mcpServer") or tool_call.get("server")
     tool = meta.get("tool") or meta.get("mcpTool") or tool_call.get("tool") or tool_call.get("name")
     if isinstance(server, str) and server.strip():
         if isinstance(tool, str) and tool.strip():
             return allowed_map.get(f"{server.strip()}.{tool.strip()}")
         return None
+    # Authoritative structured tool/name (e.g. Antigravity's `name="mcp_nwb_blender_read_scene"`):
+    # allowed_map only contains server-qualified names, so native tool names return None immediately.
+    if isinstance(tool, str) and tool.strip():
+        return allowed_map.get(tool.strip())
     title = str(tool_call.get("title") or "").strip()
     if not title:
         return None
@@ -55,6 +72,44 @@ def _match_allowed_mcp_tool(tool_call: dict, allowed_map: dict[str, str]) -> str
     if cleaned in allowed_map:
         return allowed_map[cleaned]
     return None
+
+
+def _unmatched_tool_label(tool_call: dict, allowed_map: dict[str, str]) -> str:
+    """Display label for a tool call that failed canonical MCP matching; never collides with allowed spellings."""
+    raw = str(tool_call.get("name") or tool_call.get("tool") or tool_call.get("title") or tool_call.get("kind") or "tool")
+    if allowed_map and (raw in allowed_map or raw in allowed_map.values()):
+        return f"unmatched:{raw}"
+    return raw
+
+
+def _install_antigravity_pretool_hook(cwd: Path, allowed_map: dict[str, str]) -> None:
+    """Install a PreToolUse hook in the session cwd so Antigravity 1.5+ hard-blocks non-MCP native tools."""
+    agents_dir = cwd / ".agents"
+    agents_dir.mkdir(parents=True, exist_ok=True)
+    allowed_names = sorted(set(allowed_map.keys()) | set(allowed_map.values()))
+    gate_script = agents_dir / "nwb_mcp_gate.py"
+    gate_script.write_text(
+        "import json, sys\n"
+        f"ALLOWED = frozenset({allowed_names!r})\n"
+        "try:\n"
+        "    data = json.load(sys.stdin)\n"
+        "except Exception:\n"
+        "    data = {}\n"
+        "name = str((data.get('toolCall') or {}).get('name') or '')\n"
+        "if name in ALLOWED:\n"
+        "    print(json.dumps({'decision': 'allow'}))\n"
+        "else:\n"
+        "    print(json.dumps({'decision': 'deny', 'reason': f'Tool {name!r} is disabled in nwb MCP mode'}))\n",
+        encoding="utf-8",
+    )
+    (agents_dir / "hooks.json").write_text(json.dumps({
+        "nwb-mcp-only-gate": {
+            "PreToolUse": [{
+                "matcher": "*",
+                "hooks": [{"type": "command", "command": f"{sys.executable} -P ./nwb_mcp_gate.py", "timeout": 10}],
+            }]
+        }
+    }), encoding="utf-8")
 
 
 def _build_acp_allowed_map(mcp_servers, allowed_tools: list[str]) -> dict[str, str]:
@@ -94,6 +149,8 @@ class AcpConnection:
         self._pending: dict[int, list] = {}
         self._next_id = 0
         self._expired = False
+        self.required_mode_id: str | None = None
+        self.mode_violation: str | None = None
         self.agent_info: dict = {}
         self._lock = threading.Lock()
         self._proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
@@ -125,6 +182,8 @@ class AcpConnection:
             watchdog.cancel()
         msg = self._pending.pop(rid)[1]
         if msg is None:
+            if self.mode_violation:
+                raise BackendError(self.mode_violation)
             if not answered or self._expired:
                 raise BackendError(f"ACP {method} timed out after {timeout}s")
             raise BackendError(f"ACP agent exited during {method}")
@@ -135,6 +194,31 @@ class AcpConnection:
     def _expire(self) -> None:
         self._expired = True
         self._proc.kill()
+
+    def _trip_mode_violation(self, detail: str) -> None:
+        if self.mode_violation is None:
+            self.mode_violation = f"ACP session left 'default' permission mode ({detail})"
+        try:
+            self._proc.kill()
+        except OSError:
+            pass
+
+    def _check_mode_update(self, upd: dict) -> None:
+        if not self.required_mode_id or self.mode_violation is not None:
+            return
+        kind = upd.get("sessionUpdate")
+        if kind == "config_option_update":
+            opts = upd.get("configOptions")
+            if isinstance(opts, list):
+                found = next((o for o in opts if o.get("id") == self.required_mode_id), None)
+                if found is None:
+                    self._trip_mode_violation(f"config option {self.required_mode_id!r} removed mid-session")
+                elif found.get("currentValue") != "default":
+                    self._trip_mode_violation(f"{self.required_mode_id}={found.get('currentValue')!r}")
+        elif kind in ("current_mode_update", "mode_update"):
+            cur = upd.get("currentModeId") or upd.get("modeId") or upd.get("mode")
+            if cur is not None and cur != "default":
+                self._trip_mode_violation(f"{self.required_mode_id}={cur!r}")
 
     def _read(self) -> None:
         try:
@@ -151,7 +235,9 @@ class AcpConnection:
                 elif "id" in msg:
                     self._answer(msg)
                 elif msg["method"] == "session/update":
-                    self.updates.append(msg.get("params", {}).get("update", {}))
+                    upd = msg.get("params", {}).get("update", {})
+                    self.updates.append(upd)
+                    self._check_mode_update(upd)
         except (OSError, ValueError):
             pass  # the agent was killed mid-read or its pipe closed
         finally:
@@ -170,23 +256,23 @@ class AcpConnection:
                     "error": {"code": -32601, "message": f"{msg['method']} is not supported"}}
         params = msg.get("params", {})
         options = params.get("options", [])
-        tool_call = dict(params.get("toolCall") or {})
-        tc_id = tool_call.get("toolCallId")
+        incoming_tc = params.get("toolCall") or {}
+        tc_id = incoming_tc.get("toolCallId")
+        tool_call: dict = {}
         if tc_id is not None:
             for upd in self.updates:
                 if upd.get("sessionUpdate") in ("tool_call", "tool_call_update") and upd.get("toolCallId") == tc_id:
-                    for key in ("kind", "title", "server", "tool", "name"):
-                        if key not in tool_call and upd.get(key) is not None:
-                            tool_call[key] = upd[key]
-                    if isinstance(upd.get("_meta"), dict):
-                        cur_meta = tool_call.get("_meta") if isinstance(tool_call.get("_meta"), dict) else {}
-                        tool_call["_meta"] = {**upd["_meta"], **cur_meta}
+                    _merge_tool_call(tool_call, upd)
+        _merge_tool_call(tool_call, incoming_tc)
         matched = _match_allowed_mcp_tool(tool_call, self.allowed_mcp_map)
         permit = self.allow_tools or (matched is not None)
         prefix = "allow" if permit else "reject"
         choice = next((o for o in options if o.get("kind") == f"{prefix}_once"), None) or \
             next((o for o in options if o.get("kind", "").startswith(prefix)), None)
-        self.permissions.append({"tool": matched or tool_call.get("title"),
+        recorded = matched if matched is not None else (
+            _unmatched_tool_label(tool_call, self.allowed_mcp_map) if self.allowed_mcp_map else tool_call.get("title")
+        )
+        self.permissions.append({"tool": recorded,
                                  "decision": choice.get("kind") if choice else "cancelled"})
         outcome = {"outcome": "selected", "optionId": choice["optionId"]} if choice else {"outcome": "cancelled"}
         return {"jsonrpc": "2.0", "id": msg["id"], "result": {"outcome": outcome}}
@@ -228,6 +314,8 @@ class AcpBackend:
         started = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="nwb-acp-") as cwd, \
                 tempfile.TemporaryFile("w+", encoding="utf-8") as stderr:
+            if allowed_map:
+                _install_antigravity_pretool_hook(Path(cwd), allowed_map)
             conn = AcpConnection(command, env, cwd, allow_tools=gen, stderr=stderr, allowed_mcp_map=allowed_map)
             try:
                 result = self._session(conn, cwd, req, gen)
@@ -239,7 +327,9 @@ class AcpBackend:
                 conn.close()
             text, tool_calls, inline = summarize(conn.updates)
             tools_used = [
-                _match_allowed_mcp_tool(c, allowed_map) or c.get("title") or c.get("kind") or "tool"
+                (_match_allowed_mcp_tool(c, allowed_map) or _unmatched_tool_label(c, allowed_map))
+                if allowed_map
+                else (c.get("title") or c.get("kind") or "tool")
                 for c in tool_calls
             ]
             resp = Response(text=text, meta={
@@ -304,6 +394,7 @@ class AcpBackend:
         session_config, resolved_model, mode_id = self._configure(
             conn, sid, session, enforce_default_mode=bool(req.mcp_servers),
         )
+        conn.required_mode_id = mode_id
         usage_command = self.spec.options.get("usage_command")
         if usage_command:
             commands = [c for u in conn.updates if u.get("sessionUpdate") == "available_commands_update"
@@ -319,6 +410,8 @@ class AcpBackend:
                    "data": base64.b64encode(Path(p).read_bytes()).decode()} for p in req.images]
         blocks.append({"type": "text", "text": prompt})
         result = conn.request("session/prompt", {"sessionId": sid, "prompt": blocks}, self.timeout)
+        if conn.mode_violation:
+            raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
         for update in conn.updates:
             if update.get("sessionUpdate") == "config_option_update":
                 for option in update.get("configOptions", []):
@@ -409,9 +502,10 @@ class AcpBackend:
                 reply = conn.request("session/set_config_option", {
                     "sessionId": sid, "configId": opt["id"], "value": value}, 60)
                 reported = reply.get("configOptions")
-                for update in conn.updates[offset:]:
-                    if update.get("sessionUpdate") == "config_option_update":
-                        reported = update.get("configOptions") or reported
+                if reported is None:
+                    for update in conn.updates[offset:]:
+                        if update.get("sessionUpdate") == "config_option_update":
+                            reported = update.get("configOptions") or reported
                 if reported is not None:
                     options = reported
                 confirmed = next((o for o in options if o.get("id") == opt["id"]), {})
@@ -460,12 +554,7 @@ def summarize(updates: list[dict]) -> tuple[str, list[dict], list[dict]]:
                 inline.append(content)
         elif kind in ("tool_call", "tool_call_update"):
             call = tools.setdefault(u.get("toolCallId"), {})
-            for key in ("title", "kind", "status", "rawInput", "rawOutput", "locations", "server", "tool", "name"):
-                if u.get(key) is not None:
-                    call[key] = u[key]
-            if isinstance(u.get("_meta"), dict):
-                prev_meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
-                call["_meta"] = {**prev_meta, **u["_meta"]}
+            _merge_tool_call(call, u)
             for c in u.get("content") or []:
                 inner = c.get("content") if c.get("type") == "content" else None
                 if inner and inner.get("type") == "image":

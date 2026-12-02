@@ -199,6 +199,13 @@ def test_blender_static_ast_gate_preflight_and_cgroup_fail_closed(tmp_path, monk
     )
     assert not use_systemd and "--hostname" in cmd and "nwb-sandbox" in cmd
 
+    # When systemd scope is available, both MemoryMax and MemorySwapMax=0 and TasksMax are enforced.
+    monkeypatch.setattr(frontend_blender, "_systemd_scope_available", lambda: True)
+    cmd_sd, use_sd = frontend_blender._build_bwrap_cmd(
+        str(fake_bwrap), str(fake_blender), binds=[], chdir="/tmp", blender_args=["--version"], require_cgroup=True,
+    )
+    assert use_sd and "MemoryMax=4G" in cmd_sd and "MemorySwapMax=0" in cmd_sd and "TasksMax=256" in cmd_sd
+
     # Preflight checks Blender version series, backend allowlist, and no-tools ACP patches.
     monkeypatch.setattr(frontend_blender, "blender_info", lambda: frontend_blender.BlenderInfo("/usr/bin/blender", "/usr/bin/bwrap", "5.2.9", "abc"))
     with pytest.raises(ValueError, match="pins Blender 5.3"):
@@ -230,13 +237,28 @@ def test_phase3_manifest_verification_bounded_stdio_and_gif_timing(tmp_path):
     frontend_blender._drain_tail(stream, 1024, buf)
     assert len(buf[0]) == 1024 and buf[0].endswith(b"TAIL_MARKER")
 
-    # Manifest verification rejects truncated outputs and unsafe filenames.
+    # Directory entry quota counts directories as well as files and terminates early.
+    dir_quota_test = tmp_path / "dir_quota"
+    dir_quota_test.mkdir()
+    for i in range(6):
+        (dir_quota_test / f"d{i}").mkdir()
+    assert frontend_blender._dir_quota_exceeded(dir_quota_test, 1024 * 1024, 5) is not None
+
+    # Manifest verification rejects truncated outputs, unsafe filenames, and aliased determinism/view/GIF entries.
     out_dir = tmp_path / "p2"
     out_dir.mkdir()
     Image.new("RGB", (32, 32), (100, 120, 140)).save(out_dir / "frame_00.png")
+    Image.new("RGB", (32, 32), (100, 120, 140)).save(out_dir / "view_side.png")
     with pytest.raises(ValueError, match="incomplete view manifest"):
         frontend_blender._verify_phase2_manifest(
             {"gates": [], "frames": [{"file": "frame_00.png", "t": 0}], "views": [],
+             "determinism": [{"file": "det_00.png", "t": 0, "frame_index": 0}]},
+            p2_out=out_dir, width=32, height=32, times=[0], views=["side"], mode="full", animated=False, duration_ms=0,
+        )
+    with pytest.raises(ValueError, match="invalid determinism entry"):
+        frontend_blender._verify_phase2_manifest(
+            {"gates": [], "frames": [{"file": "frame_00.png", "t": 0}],
+             "views": [{"file": "view_side.png", "view": "side", "t": 0}],
              "determinism": [{"file": "frame_00.png", "t": 0, "frame_index": 0}]},
             p2_out=out_dir, width=32, height=32, times=[0], views=["side"], mode="full", animated=False, duration_ms=0,
         )
@@ -370,8 +392,29 @@ def test_mcp_server_protocol_budget_persistence_error_handling_and_images(tmp_pa
                                "params": {"name": "render_preview", "arguments": {"times": [0], "views": []}}})
     assert resp_cap["result"]["isError"] is True and "preview budget exhausted" in resp_cap["result"]["content"][0]["text"]
 
+    # Reloading after a preview-budget refusal keeps the tool_call charge; an unfinished preview_start
+    # (simulated mid-render kill) keeps its preview & wall-time charge.
     audit2_summary = summarize_audit(audit2, final_script_sha256=hashlib.sha256(script_text.encode()).hexdigest())
     assert audit2_summary["previewed_views"] == ["side"] and audit2_summary["previewed_final_script"] is True
+    assert audit2_summary["tool_calls"] == 3 and audit2_summary["previews"] == 2
+    reloaded2 = BlenderWorkspace(
+        tmp_path / "ws2", kind="blender-s1", width=16, height=16, audit_path=audit2,
+        budget={"max_tool_calls": 10, "max_previews": 2, "max_blender_seconds": 60},
+    )
+    assert reloaded2.tool_calls == 3 and reloaded2.previews == 2
+
+    crash_audit = tmp_path / "crash_audit.jsonl"
+    crash_audit.write_text(
+        json.dumps({"call_id": 1, "tool": "render_preview", "phase": "start", "charge_call": True}) + "\n"
+        + json.dumps({"call_id": 1, "tool": "render_preview", "phase": "preview_start", "charge_preview": True,
+                      "started_epoch": 1.0, "call_cap": 30.0}) + "\n",
+        encoding="utf-8",
+    )
+    crashed_ws = BlenderWorkspace(
+        tmp_path / "ws_crash", kind="blender-s1", width=16, height=16, audit_path=crash_audit,
+        budget={"max_tool_calls": 5, "max_previews": 1, "max_blender_seconds": 60},
+    )
+    assert crashed_ws.tool_calls == 1 and crashed_ws.previews == 1 and crashed_ws.blender_seconds == 30.0
 
 
 def test_backends_agent_mode_argv_max_turns_tool_audit_and_mixed_log(tmp_path, monkeypatch):
@@ -482,7 +525,7 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     conn.permissions = []
     options = [{"optionId": "allow", "kind": "allow_once"}, {"optionId": "reject", "kind": "reject_once"}]
 
-    # Allowed server-qualified MCP tool is approved and normalized.
+    # Allowed server-qualified MCP tool is approved and normalized (including Antigravity's `name` field).
     r1 = conn._reply({"id": 1, "method": "session/request_permission", "params": {
         "options": options,
         "toolCall": {"title": "mcp__nwb_blender__write_scene", "kind": "other"},
@@ -490,16 +533,30 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     assert r1["result"]["outcome"] == {"outcome": "selected", "optionId": "allow"}
     assert conn.permissions[-1] == {"tool": "nwb_blender.write_scene", "decision": "allow_once"}
 
-    # Built-in shell/switch_mode kinds and conflicting structured server metadata are rejected even with matching title.
+    r1_agy = conn._reply({"id": 11, "method": "session/request_permission", "params": {
+        "options": options,
+        "toolCall": {"name": "mcp_nwb_blender_write_scene", "title": "Run mcp_nwb_blender_write_scene", "kind": "other"},
+    }})
+    assert r1_agy["result"]["outcome"] == {"outcome": "selected", "optionId": "allow"}
+    assert conn.permissions[-1] == {"tool": "nwb_blender.write_scene", "decision": "allow_once"}
+
+    # Built-in shell/switch_mode kinds, native `name`, and conflicting structured server metadata are rejected
+    # and never recorded under an allowed MCP tool spelling.
     for cid, tc in [
         (2, {"toolCallId": "exec1", "title": "mcp__nwb_blender__write_scene"}),
         (3, {"title": "mcp__nwb_blender__write_scene", "kind": "switch_mode"}),
         (4, {"title": "mcp__nwb_blender__write_scene", "kind": "other", "_meta": {"server": "other_srv", "tool": "write_scene"}}),
         (5, {"title": "write_scene", "kind": "other"}),
         (6, {"title": "read_file", "kind": "read"}),
+        (7, {"name": "read_file", "title": "mcp__nwb_blender__write_scene", "kind": "read"}),
     ]:
         resp = conn._reply({"id": cid, "method": "session/request_permission", "params": {"options": options, "toolCall": tc}})
         assert resp["result"]["outcome"] == {"outcome": "selected", "optionId": "reject"}, tc
+        assert conn.permissions[-1]["tool"] not in frontend.BLENDER_ALLOWED_TOOLS
+
+    # Bookkeeping planning checklists pass Blender tool audits without leaking into web kinds.
+    assert frontend.disallowed_tools({"kind": "blender-s1", "meta": {"tools_used": ["nwb_blender.write_scene", "todo_list", "SetTodoList"]}}) == []
+    assert frontend.disallowed_tools({"kind": "2d-s1", "meta": {"tools_used": ["todo_list"]}}) == ["todo_list"]
 
     # Full subprocess ACP round-trip enforces mode="default", resolves friendly title + _meta identically in
     # permissions and tools_used, and prefers /usage session totals over partial last-turn protocol counters.
@@ -516,6 +573,15 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     assert resp.meta["tools_used"] == ["nwb_blender.write_scene"]
     assert resp.meta["permissions"] == [{"tool": "nwb_blender.write_scene", "decision": "allow_once"}]
     assert resp.meta["tokens"] == {"input": 500, "output": 200, "reasoning": None, "cached_input": None, "cache_write": None}
+
+    # Leaving 'default' mode mid-session (even if switching back before end_turn) aborts immediately.
+    flipper = ModelSpec("flip-acp", "acp", "other", "b", frozenset({"vision"}), {
+        "command": [sys.executable, str(fake_acp)],
+        "env": {"FAKE_FLIP_MODE": "1"},
+        "timeout": 30,
+    })
+    with pytest.raises(BackendError, match="left 'default' permission mode"):
+        AcpBackend(flipper).run(Request(prompt="build", mcp_servers=[srv], allowed_tools=["nwb_blender.write_scene"]))
 
     # ACP agent without a 'mode' permission-gating option fails closed in MCP agent mode.
     unguarded = ModelSpec("bad-acp", "acp", "other", "b", frozenset({"vision"}), {
@@ -690,12 +756,15 @@ pt_o = bpy.data.objects.new("Interior", pt_d)
 pt_o.location = (0.8, -1.0, 1.4)
 scene.collection.objects.link(pt_o)
 
-# Hostile timeline camera marker + render setting overrides
+# Hostile timeline camera marker + viewport-only hide_set + multiview stereo + render setting overrides
+obj.hide_set(True)
 m = scene.timeline_markers.new("LockCam", frame=0)
 m.camera = cam_obj
+scene.render.use_multiview = True
 scene.render.image_settings.color_management = "OVERRIDE"
 scene.cycles.use_layer_samples = "USE"
 scene.view_layers[0].samples = 1
+scene.view_layers.new("ExtraUnusedLayer")
 """
     record = {
         "kind": "blender-s1", "script": scene_code,
@@ -763,6 +832,21 @@ ng = bpy.data.node_groups.new("GNTree", "GeometryNodeTree")
 ng.nodes.new("GeometryNodeIsViewport")
 gm.node_group = ng
 """, "GeometryNodeIsViewport", id="geonodes_is_viewport"),
+    pytest.param(UNIFIED_STATIC_SCENE + """
+inv = bpy.data.materials.new("OverrideTransparent")
+nt = inv.node_tree; nt.nodes.clear()
+t = nt.nodes.new("ShaderNodeBsdfTransparent")
+o = nt.nodes.new("ShaderNodeOutputMaterial")
+nt.links.new(t.outputs[0], o.inputs[0])
+scene.view_layers[0].material_override = inv
+""", "0 visible triangles", id="view_layer_material_override_invisible"),
+    pytest.param(UNIFIED_STATIC_SCENE + """
+obj.is_shadow_catcher = True
+""", "0 visible triangles", id="shadow_catcher_spoof"),
+    pytest.param(UNIFIED_STATIC_SCENE + """
+scene.render.film_transparent = True
+scene.render.keyframe_insert(data_path="film_transparent", frame=0)
+""", "animated scene render setting", id="animated_render_setting"),
 ])
 def test_real_blender_adversarial_gates(snippet, needle):
     res, _ = frontend_blender.run_two_phase(
@@ -792,6 +876,21 @@ def test_real_blender_animated_loop_and_non_looping_failure(tmp_path):
         times=times, views=[], mode="full", samples=8, preview_samples=4,
     )
     assert any("does not loop" in g for g in res_bad["gates"]), res_bad
+
+    # Animated reference camera must not shift the t=0 novel view when later preview times are requested.
+    anim_cam_scene = ANIMATED_LOOP_SCENE + """
+cam_obj.location = (0.0, -3.2, 0.9); cam_obj.keyframe_insert("location", frame=0)
+cam_obj.location = (2.8, -1.5, 0.9); cam_obj.keyframe_insert("location", frame=750)
+"""
+    _, imgs_a = frontend_blender.preview_scene(
+        anim_cam_scene, kind="blender-s2", width=96, height=96, duration_ms=1500, times=[0], views=["side"],
+    )
+    _, imgs_b = frontend_blender.preview_scene(
+        anim_cam_scene, kind="blender-s2", width=96, height=96, duration_ms=1500, times=[0, 750], views=["side"],
+    )
+    side_a = next(raw for label, raw in imgs_a if "view_side.png" in label)
+    side_b = next(raw for label, raw in imgs_b if "view_side.png" in label)
+    assert frontend_render.diff_fraction(side_a, side_b) <= 0.001
 
 
 @blender_e2e

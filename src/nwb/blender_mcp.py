@@ -147,13 +147,17 @@ class BlenderWorkspace:
         self.tool_calls = 0
         self.previews = 0
         self.blender_seconds = 0.0
+        self._next_call_id = 1
         self._preview_fn = preview_fn
         self._reload_budget_from_audit()
 
     def _reload_budget_from_audit(self) -> None:
-        """Rebuild budget counters from existing audit.jsonl so restarts never reset budgets."""
+        """Rebuild budget counters from audit.jsonl so restarts or mid-render kills never refund budget."""
         if not self.audit_path.is_file():
             return
+        calls: dict[int, dict] = {}
+        max_id = 0
+        legacy_id = 0
         for line in self.audit_path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
@@ -161,11 +165,38 @@ class BlenderWorkspace:
                 item = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if not item.get("budget_exhausted"):
-                self.tool_calls += 1
+            cid = item.get("call_id")
+            if isinstance(cid, int) and cid > 0:
+                max_id = max(max_id, cid)
+                rec = calls.setdefault(cid, {"charge_call": False, "charge_preview": False})
+            else:
+                legacy_id -= 1
+                rec = calls.setdefault(legacy_id, {"charge_call": not item.get("budget_exhausted"), "charge_preview": False})
+            if item.get("charge_call"):
+                rec["charge_call"] = True
+            if item.get("charge_preview"):
+                rec["charge_preview"] = True
+                rec["started_epoch"] = item.get("started_epoch")
+                rec["call_cap"] = item.get("call_cap")
             if item.get("tool") == "render_preview" and item.get("seconds") is not None:
+                rec["charge_preview"] = True
+                rec["seconds"] = float(item["seconds"])
+
+        now = time.time()
+        for rec in calls.values():
+            if rec["charge_call"]:
+                self.tool_calls += 1
+            if rec["charge_preview"]:
                 self.previews += 1
-                self.blender_seconds += float(item["seconds"])
+                if "seconds" in rec:
+                    self.blender_seconds += rec["seconds"]
+                else:
+                    # Process was killed mid-render before finalizing: charge elapsed wall time up to call_cap.
+                    cap = float(rec.get("call_cap") or (BUILD_TIMEOUT + PREVIEW_TIMEOUT))
+                    started = rec.get("started_epoch")
+                    elapsed = max(1.0, now - float(started)) if isinstance(started, (int, float)) else cap
+                    self.blender_seconds += min(cap, elapsed)
+        self._next_call_id = max_id + 1
 
     def budget_status(self) -> dict:
         return {
@@ -182,37 +213,44 @@ class BlenderWorkspace:
         self.audit_path.parent.mkdir(parents=True, exist_ok=True)
         with self.audit_path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            stream.flush()
 
     def call_tool(self, name: str, arguments: dict | None) -> tuple[list[dict], bool]:
-        """Dispatch one MCP tool call, catching internal errors as `isError` instead of crashing stdio."""
+        """Dispatch one MCP tool call, persisting budget charges before execution and catching errors cleanly."""
         args = arguments if isinstance(arguments, dict) else {}
+        call_id = self._next_call_id
+        self._next_call_id += 1
         if self.tool_calls >= self.max_tool_calls:
             msg = f"tool call budget exhausted ({self.max_tool_calls} max tool calls)"
-            self._log(name, {"ok": False, "error": msg, "budget_exhausted": True})
+            self._log(name, {
+                "call_id": call_id, "phase": "end", "charge_call": False,
+                "ok": False, "error": msg, "budget_exhausted": True,
+            })
             return [{"type": "text", "text": json.dumps({"error": msg, "budget": self.budget_status()})}], True
 
         self.tool_calls += 1
+        self._log(name, {"call_id": call_id, "phase": "start", "charge_call": True})
         try:
             if name == "read_scene":
-                return self._read_scene()
+                return self._read_scene(call_id)
             if name == "write_scene":
-                return self._write_scene(args)
+                return self._write_scene(args, call_id)
             if name == "edit_scene":
-                return self._edit_scene(args)
+                return self._edit_scene(args, call_id)
             if name == "render_preview":
-                return self._render_preview(args)
+                return self._render_preview(args, call_id)
             msg = f"unknown tool: {name!r}"
-            self._log(name, {"ok": False, "error": msg})
+            self._log(name, {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
             return [{"type": "text", "text": json.dumps({"error": msg})}], True
         except Exception as exc:
             msg = f"{type(exc).__name__}: {exc}"
-            self._log(name, {"ok": False, "error": msg[:500]})
+            self._log(name, {"call_id": call_id, "phase": "end", "ok": False, "error": msg[:500]})
             return [{"type": "text", "text": json.dumps({"error": msg[:1000], "budget": self.budget_status()})}], True
 
-    def _read_scene(self) -> tuple[list[dict], bool]:
+    def _read_scene(self, call_id: int) -> tuple[list[dict], bool]:
         if not self.scene_path.is_file():
             payload = {"exists": False, "content": "", "lines": 0, "bytes": 0, "budget": self.budget_status()}
-            self._log("read_scene", {"ok": True, "exists": False})
+            self._log("read_scene", {"call_id": call_id, "phase": "end", "ok": True, "exists": False})
             return [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}], False
         text = self.scene_path.read_text(encoding="utf-8")
         numbered = "\n".join(f"{i}: {line}" for i, line in enumerate(text.splitlines(), 1))
@@ -224,19 +262,19 @@ class BlenderWorkspace:
             "budget": self.budget_status(),
             "content": numbered,
         }
-        self._log("read_scene", {"ok": True, "bytes": payload["bytes"]})
+        self._log("read_scene", {"call_id": call_id, "phase": "end", "ok": True, "bytes": payload["bytes"]})
         return [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}], False
 
-    def _write_scene(self, args: dict) -> tuple[list[dict], bool]:
+    def _write_scene(self, args: dict, call_id: int) -> tuple[list[dict], bool]:
         code = args.get("code")
         if not isinstance(code, str):
             msg = "write_scene requires string argument 'code'"
-            self._log("write_scene", {"ok": False, "error": msg})
+            self._log("write_scene", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
             return [{"type": "text", "text": json.dumps({"error": msg})}], True
         size = len(code.encode("utf-8"))
         if size > MAX_KB * 1024:
             msg = f"scene.py exceeds {MAX_KB} KB limit ({size} bytes)"
-            self._log("write_scene", {"ok": False, "error": msg, "bytes": size})
+            self._log("write_scene", {"call_id": call_id, "phase": "end", "ok": False, "error": msg, "bytes": size})
             return [{"type": "text", "text": json.dumps({"error": msg, "bytes": size, "budget": self.budget_status()})}], True
         self.scene_path.write_text(code, encoding="utf-8")
         gates = static_gates_blender(code, self.kind)
@@ -247,39 +285,39 @@ class BlenderWorkspace:
             "static_gates": gates,
             "budget": self.budget_status(),
         }
-        self._log("write_scene", {"ok": not gates, "bytes": size, "static_gates": gates})
+        self._log("write_scene", {"call_id": call_id, "phase": "end", "ok": not gates, "bytes": size, "static_gates": gates})
         return [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}], False
 
-    def _edit_scene(self, args: dict) -> tuple[list[dict], bool]:
+    def _edit_scene(self, args: dict, call_id: int) -> tuple[list[dict], bool]:
         old = args.get("old_string")
         new = args.get("new_string")
         if not isinstance(old, str) or not isinstance(new, str):
             msg = "edit_scene requires string arguments 'old_string' and 'new_string'"
-            self._log("edit_scene", {"ok": False, "error": msg})
+            self._log("edit_scene", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
             return [{"type": "text", "text": json.dumps({"error": msg})}], True
         if not old:
             msg = "edit_scene requires non-empty 'old_string'"
-            self._log("edit_scene", {"ok": False, "error": msg})
+            self._log("edit_scene", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
             return [{"type": "text", "text": json.dumps({"error": msg})}], True
         if not self.scene_path.is_file():
             msg = "scene.py does not exist yet; call write_scene first"
-            self._log("edit_scene", {"ok": False, "error": msg})
+            self._log("edit_scene", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
             return [{"type": "text", "text": json.dumps({"error": msg, "budget": self.budget_status()})}], True
         current = self.scene_path.read_text(encoding="utf-8")
         count = current.count(old)
         if count == 0:
             msg = "old_string not found in scene.py"
-            self._log("edit_scene", {"ok": False, "error": msg})
+            self._log("edit_scene", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
             return [{"type": "text", "text": json.dumps({"error": msg, "budget": self.budget_status()})}], True
         if count > 1:
             msg = f"old_string matched {count} times in scene.py; provide more surrounding context"
-            self._log("edit_scene", {"ok": False, "error": msg})
+            self._log("edit_scene", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
             return [{"type": "text", "text": json.dumps({"error": msg, "budget": self.budget_status()})}], True
         updated = current.replace(old, new, 1)
         size = len(updated.encode("utf-8"))
         if size > MAX_KB * 1024:
             msg = f"edited scene.py exceeds {MAX_KB} KB limit ({size} bytes)"
-            self._log("edit_scene", {"ok": False, "error": msg, "bytes": size})
+            self._log("edit_scene", {"call_id": call_id, "phase": "end", "ok": False, "error": msg, "bytes": size})
             return [{"type": "text", "text": json.dumps({"error": msg, "bytes": size, "budget": self.budget_status()})}], True
         self.scene_path.write_text(updated, encoding="utf-8")
         gates = static_gates_blender(updated, self.kind)
@@ -290,22 +328,22 @@ class BlenderWorkspace:
             "static_gates": gates,
             "budget": self.budget_status(),
         }
-        self._log("edit_scene", {"ok": not gates, "bytes": size, "static_gates": gates})
+        self._log("edit_scene", {"call_id": call_id, "phase": "end", "ok": not gates, "bytes": size, "static_gates": gates})
         return [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}], False
 
-    def _render_preview(self, args: dict) -> tuple[list[dict], bool]:
+    def _render_preview(self, args: dict, call_id: int) -> tuple[list[dict], bool]:
         if self.previews >= self.max_previews:
             msg = f"preview budget exhausted ({self.max_previews} max previews)"
-            self._log("render_preview", {"ok": False, "error": msg, "budget_exhausted": True})
+            self._log("render_preview", {"call_id": call_id, "phase": "end", "ok": False, "error": msg, "budget_exhausted": True})
             return [{"type": "text", "text": json.dumps({"error": msg, "budget": self.budget_status()})}], True
         remaining = self.max_blender_seconds - self.blender_seconds
         if remaining <= 0.5:
             msg = f"Blender render time budget exhausted ({self.max_blender_seconds:.0f}s max wall time)"
-            self._log("render_preview", {"ok": False, "error": msg, "budget_exhausted": True})
+            self._log("render_preview", {"call_id": call_id, "phase": "end", "ok": False, "error": msg, "budget_exhausted": True})
             return [{"type": "text", "text": json.dumps({"error": msg, "budget": self.budget_status()})}], True
         if not self.scene_path.is_file():
             msg = "scene.py does not exist yet; call write_scene first"
-            self._log("render_preview", {"ok": False, "error": msg})
+            self._log("render_preview", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
             return [{"type": "text", "text": json.dumps({"error": msg, "budget": self.budget_status()})}], True
 
         code = self.scene_path.read_text(encoding="utf-8")
@@ -313,7 +351,7 @@ class BlenderWorkspace:
         static = static_gates_blender(code, self.kind)
         if static:
             payload = {"gates": static, "rendered": [], "budget": self.budget_status()}
-            self._log("render_preview", {"ok": False, "static_gates": static, "script_sha256": script_sha})
+            self._log("render_preview", {"call_id": call_id, "phase": "end", "ok": False, "static_gates": static, "script_sha256": script_sha})
             return [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}], True
 
         animated = self.kind.split("-")[1] == "s2"
@@ -325,7 +363,7 @@ class BlenderWorkspace:
                 isinstance(t, (int, float)) and not isinstance(t, bool) for t in raw_times
             ):
                 msg = "'times' must be a list of numbers (ms)"
-                self._log("render_preview", {"ok": False, "error": msg})
+                self._log("render_preview", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
                 return [{"type": "text", "text": json.dumps({"error": msg})}], True
             if not animated:
                 times = [0]
@@ -341,13 +379,23 @@ class BlenderWorkspace:
         else:
             if not isinstance(raw_views, list) or any(v not in VIEWS for v in raw_views):
                 msg = f"'views' must be a list drawn from {list(VIEWS)}"
-                self._log("render_preview", {"ok": False, "error": msg})
+                self._log("render_preview", {"call_id": call_id, "phase": "end", "ok": False, "error": msg})
                 return [{"type": "text", "text": json.dumps({"error": msg})}], True
             views = list(dict.fromkeys(raw_views))
 
-        # Bound total wall time across Phase 1 + Phase 2 to both the per-preview cap and remaining budget.
+        # Reserve preview slot & wall-time start on disk BEFORE running Blender so mid-render kills cannot refund.
         call_cap = min(float(BUILD_TIMEOUT + PREVIEW_TIMEOUT), remaining)
         self.previews += 1
+        self._log("render_preview", {
+            "call_id": call_id,
+            "phase": "preview_start",
+            "charge_preview": True,
+            "started_epoch": time.time(),
+            "call_cap": round(call_cap, 2),
+            "script_sha256": script_sha,
+            "times": times,
+            "views": views,
+        })
         started = time.monotonic()
         result: dict | None = None
         images: list[tuple[str, bytes]] = []
@@ -377,6 +425,8 @@ class BlenderWorkspace:
             rendered_views = [v["view"] for v in (result or {}).get("views", []) if isinstance(v, dict) and v.get("view")]
             rendered_frames = len((result or {}).get("frames", []))
             self._log("render_preview", {
+                "call_id": call_id,
+                "phase": "end",
                 "ok": err_text is None and not (result or {}).get("gates", []),
                 "script_sha256": script_sha,
                 "times": times,
@@ -484,7 +534,7 @@ def serve_stdio(workspace: BlenderWorkspace, stdin=None, stdout=None) -> int:
 
 
 def summarize_audit(audit_path: Path, *, final_script_sha256: str | None = None) -> dict:
-    """Read audit.jsonl into a compact summary for sample `meta`, including previewed views."""
+    """Read audit.jsonl into a compact summary for sample `meta`, collapsing start/end rows per call_id."""
     summary = {
         "tool_calls": 0,
         "previews": 0,
@@ -496,6 +546,8 @@ def summarize_audit(audit_path: Path, *, final_script_sha256: str | None = None)
     }
     if not audit_path.is_file():
         return summary
+    calls: dict[int, dict] = {}
+    legacy_id = 0
     views_seen: set[str] = set()
     for line in audit_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -504,18 +556,35 @@ def summarize_audit(audit_path: Path, *, final_script_sha256: str | None = None)
             item = json.loads(line)
         except json.JSONDecodeError:
             continue
-        tool = item.get("tool", "unknown")
-        summary["tool_calls"] += 1
-        summary["tools"][tool] = summary["tools"].get(tool, 0) + 1
-        if tool == "render_preview" and item.get("seconds") is not None:
-            summary["previews"] += 1
-            summary["blender_seconds"] = round(summary["blender_seconds"] + float(item["seconds"]), 2)
+        cid = item.get("call_id")
+        if isinstance(cid, int) and cid > 0:
+            rec = calls.setdefault(cid, {"tool": item.get("tool", "unknown"), "preview": False})
+        else:
+            legacy_id -= 1
+            rec = calls.setdefault(legacy_id, {"tool": item.get("tool", "unknown"), "preview": False})
+        if item.get("tool"):
+            rec["tool"] = item["tool"]
+        if item.get("charge_preview"):
+            rec["preview"] = True
+            rec.setdefault("call_cap", item.get("call_cap"))
+        if item.get("seconds") is not None and rec["tool"] == "render_preview":
+            rec["preview"] = True
+            rec["seconds"] = float(item["seconds"])
             for v in item.get("rendered_views") or ():
                 views_seen.add(str(v))
             if final_script_sha256 and item.get("script_sha256") == final_script_sha256 and item.get("images", 0) > 0:
                 summary["previewed_final_script"] = True
         if item.get("budget_exhausted"):
             summary["budget_exhausted"] = True
+
+    for rec in calls.values():
+        tool = rec["tool"]
+        summary["tool_calls"] += 1
+        summary["tools"][tool] = summary["tools"].get(tool, 0) + 1
+        if rec["preview"]:
+            summary["previews"] += 1
+            if "seconds" in rec:
+                summary["blender_seconds"] = round(summary["blender_seconds"] + rec["seconds"], 2)
     summary["previewed_views"] = sorted(views_seen)
     return summary
 

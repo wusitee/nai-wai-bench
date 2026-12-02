@@ -146,6 +146,8 @@ def _enforce_frame_render_settings(scene, width: int, height: int, samples: int,
     scene.render.use_border = False
     scene.render.use_crop_to_border = False
     scene.render.use_simplify = False
+    if hasattr(scene.render, "use_multiview"):
+        scene.render.use_multiview = False
     if hasattr(scene.render, "use_single_layer"):
         scene.render.use_single_layer = True
     scene.render.resolution_x = int(width)
@@ -161,7 +163,11 @@ def _enforce_frame_render_settings(scene, width: int, height: int, samples: int,
         img_settings.color_management = "FOLLOW_SCENE"
     scene.render.use_file_extension = False
 
+    # Background mode renders every enabled view layer even with use_single_layer=True; disable extras.
     vl = bpy.context.view_layer
+    for other_vl in scene.view_layers:
+        if hasattr(other_vl, "use"):
+            other_vl.use = (other_vl == vl)
     if hasattr(vl, "samples"):
         vl.samples = 0
     vl_cycles = getattr(vl, "cycles", None)
@@ -215,6 +221,37 @@ def _iter_all_anim_datablocks():
             nt = getattr(item, "node_tree", None)
             if nt is not None and getattr(nt, "animation_data", None) is not None:
                 yield f"{attr}:{item.name}.node_tree", nt.animation_data
+
+
+_FORBIDDEN_SCENE_ANIM_PREFIXES = (
+    "render.",
+    "cycles.",
+    "view_settings.",
+    "display_settings.",
+)
+
+
+def _iter_action_fcurves(action):
+    if action is None:
+        return
+    if hasattr(action, "fcurves"):
+        for fc in action.fcurves:
+            yield fc
+    if hasattr(action, "layers"):
+        for layer in action.layers:
+            for strip in getattr(layer, "strips", ()):
+                for bag in getattr(strip, "channelbags", ()):
+                    for fc in getattr(bag, "fcurves", ()):
+                        yield fc
+
+
+def _iter_anim_fcurves(anim):
+    if anim is None:
+        return
+    yield from _iter_action_fcurves(getattr(anim, "action", None))
+    for track in getattr(anim, "nla_tracks", ()):
+        for strip in getattr(track, "strips", ()):
+            yield from _iter_action_fcurves(getattr(strip, "action", None))
 
 
 def check_data_gates(scene) -> list[str]:
@@ -307,6 +344,12 @@ def check_data_gates(scene) -> list[str]:
                 continue
             if drv.type == "SCRIPTED" and not drv.is_simple_expression:
                 problems.append(f"non-simple Python driver on {label}: {drv.expression[:80]!r}")
+            if label.startswith("scenes:") and fc.data_path.startswith(_FORBIDDEN_SCENE_ANIM_PREFIXES):
+                problems.append(f"driven scene render setting '{fc.data_path}' on {label} is forbidden")
+        if label.startswith("scenes:"):
+            for fc in _iter_anim_fcurves(anim):
+                if fc.data_path.startswith(_FORBIDDEN_SCENE_ANIM_PREFIXES):
+                    problems.append(f"animated scene render setting '{fc.data_path}' on {label} is forbidden")
 
     for label, nt in _iter_all_node_trees():
         for node in nt.nodes:
@@ -396,7 +439,12 @@ def _collect_render_visible_in_layer(lc, parent_hidden: bool = False) -> tuple[s
     if not hidden:
         vis_cols.add(lc.collection)
         for obj in lc.collection.objects:
-            if not obj.hide_render and getattr(obj, "visible_camera", True) and not getattr(obj, "is_holdout", False):
+            if (
+                not obj.hide_render
+                and getattr(obj, "visible_camera", True)
+                and not getattr(obj, "is_holdout", False)
+                and not getattr(obj, "is_shadow_catcher", False)
+            ):
                 vis_objs.add(obj)
     for child in lc.children:
         c_cols, c_objs = _collect_render_visible_in_layer(child, hidden)
@@ -437,9 +485,21 @@ class _RenderEquivalentSync:
         self.camera_only = camera_only
         self._saved_obj: list[tuple] = []
         self._saved_col: list[tuple] = []
+        self._saved_lc: list[tuple] = []
         self._saved_mod: list[tuple] = []
         self._saved_curve: list[tuple] = []
         self._saved_simplify: bool = False
+
+    def _sync_layer_collections(self, lc) -> None:
+        self._saved_lc.append((lc, lc.hide_viewport))
+        lc.hide_viewport = (
+            lc.exclude
+            or lc.collection.hide_render
+            or getattr(lc, "indirect_only", False)
+            or getattr(lc, "holdout", False)
+        )
+        for child in lc.children:
+            self._sync_layer_collections(child)
 
     def __enter__(self):
         self._saved_simplify = self.scene.render.use_simplify
@@ -447,11 +507,18 @@ class _RenderEquivalentSync:
         for col in bpy.data.collections:
             self._saved_col.append((col, col.hide_viewport))
             col.hide_viewport = col.hide_render
+        self._sync_layer_collections(self.view_layer.layer_collection)
         for obj in bpy.data.objects:
             prev_inst = getattr(obj, "show_instancer_for_viewport", True)
-            self._saved_obj.append((obj, obj.hide_viewport, prev_inst))
+            prev_vl_hide = None
+            try:
+                prev_vl_hide = obj.hide_get(view_layer=self.view_layer)
+                obj.hide_set(False, view_layer=self.view_layer)
+            except RuntimeError:
+                prev_vl_hide = None
+            self._saved_obj.append((obj, obj.hide_viewport, prev_inst, prev_vl_hide))
             hidden = obj.hide_render or (self.camera_only and not getattr(obj, "visible_camera", True))
-            if getattr(obj, "is_holdout", False):
+            if getattr(obj, "is_holdout", False) or (self.camera_only and getattr(obj, "is_shadow_catcher", False)):
                 hidden = True
             obj.hide_viewport = hidden
             if hasattr(obj, "show_instancer_for_viewport") and hasattr(obj, "show_instancer_for_render"):
@@ -478,26 +545,39 @@ class _RenderEquivalentSync:
             mod.show_viewport = sv
             if levels is not None:
                 mod.levels = levels
+        for lc, hv in self._saved_lc:
+            lc.hide_viewport = hv
         for col, hv in self._saved_col:
             col.hide_viewport = hv
-        for obj, hv, prev_inst in self._saved_obj:
+        for obj, hv, prev_inst, prev_vl_hide in self._saved_obj:
             obj.hide_viewport = hv
+            if prev_vl_hide is not None:
+                try:
+                    obj.hide_set(prev_vl_hide, view_layer=self.view_layer)
+                except RuntimeError:
+                    pass
             if hasattr(obj, "show_instancer_for_viewport"):
                 obj.show_instancer_for_viewport = prev_inst
 
 
-def _visible_mesh_world_coords(eval_obj, mesh, matrix_world) -> tuple[int, np.ndarray]:
+def _visible_mesh_world_coords(eval_obj, mesh, matrix_world, *, material_override=None) -> tuple[int, np.ndarray]:
     """Return `(visible_triangle_count, Nx3 world coordinates)` using vectorized numpy extraction,
-    respecting object-linked material slots and skipping invisible materials and zero-area triangles."""
+    respecting ViewLayer.material_override, object-linked material slots, invisible materials,
+    and zero-area triangles."""
     mesh.calc_loop_triangles()
     n_tris = len(mesh.loop_triangles)
     n_verts = len(mesh.vertices)
     if n_tris == 0 or n_verts == 0:
         return 0, np.empty((0, 3), dtype=np.float64)
 
-    # Read effective material slots on the object (covers both DATA-linked and OBJECT-linked overrides).
-    mats = [slot.material for slot in eval_obj.material_slots]
-    invis = {i for i, m in enumerate(mats) if _material_is_invisible(m)}
+    if material_override is not None:
+        if _material_is_invisible(material_override):
+            return 0, np.empty((0, 3), dtype=np.float64)
+        invis: set[int] = set()
+    else:
+        # Read effective material slots on the object (covers both DATA-linked and OBJECT-linked overrides).
+        mats = [slot.material for slot in eval_obj.material_slots]
+        invis = {i for i, m in enumerate(mats) if _material_is_invisible(m)}
 
     tri_verts = np.empty(n_tris * 3, dtype=np.int32)
     mesh.loop_triangles.foreach_get("vertices", tri_verts)
@@ -561,7 +641,9 @@ def inspect_characters(scene) -> tuple[list[str], dict, dict]:
         depsgraph = bpy.context.evaluated_depsgraph_get()
         depsgraph.update()
         ref_cam_eval = scene.camera.evaluated_get(depsgraph)
+        ref_cam_pos_t0 = ref_cam_eval.matrix_world.translation.copy()
         cam_inv = np.array(ref_cam_eval.matrix_world.inverted(), dtype=np.float64)
+        layer_mat_override = getattr(view_layer, "material_override", None)
 
         char_specs = []
         for child_lc in child_lcs:
@@ -590,7 +672,11 @@ def inspect_characters(scene) -> tuple[list[str], dict, dict]:
                         continue
                 if inst.object.type not in ("MESH", "CURVE", "SURFACE", "META", "FONT"):
                     continue
-                if not getattr(inst.object, "visible_camera", True) or getattr(inst.object, "is_holdout", False):
+                if (
+                    not getattr(inst.object, "visible_camera", True)
+                    or getattr(inst.object, "is_holdout", False)
+                    or getattr(inst.object, "is_shadow_catcher", False)
+                ):
                     continue
 
                 mesh = None
@@ -598,7 +684,9 @@ def inspect_characters(scene) -> tuple[list[str], dict, dict]:
                     mesh = inst.object.to_mesh()
                     if mesh is None or len(mesh.vertices) == 0:
                         continue
-                    tris, pts = _visible_mesh_world_coords(inst.object, mesh, inst.matrix_world)
+                    tris, pts = _visible_mesh_world_coords(
+                        inst.object, mesh, inst.matrix_world, material_override=layer_mat_override,
+                    )
                     if tris == 0 or pts.shape[0] == 0:
                         continue
                     tri_total += tris
@@ -669,6 +757,7 @@ def inspect_characters(scene) -> tuple[list[str], dict, dict]:
         "world_pts": all_pts,
         "char_objects": all_char_objects,
         "char_centers": per_char_centers,
+        "ref_cam_pos": ref_cam_pos_t0,
     }
     return problems, {"characters": char_info_list}, geom
 
@@ -699,8 +788,8 @@ def render_novel_view(
         return []
     view_layer = bpy.context.view_layer
     center, radius = _bounding_sphere(pts)
-    ref_cam = scene.camera
-    ref_pos = ref_cam.matrix_world.translation.copy()
+    # Reuse the evaluated reference camera position captured at t=0 so animated cameras do not shift novel views.
+    ref_pos = geom["ref_cam_pos"].copy() if geom.get("ref_cam_pos") is not None else scene.camera.matrix_world.translation.copy()
     front = ref_pos - center
     front.z = 0.0
     if front.length_squared < 1e-12:
@@ -792,7 +881,7 @@ def render_novel_view(
         if scene.camera != cam_obj:
             raise RuntimeError("scene.camera was overridden before novel view render")
         scene.render.filepath = str(out_path)
-        bpy.ops.render.render(write_still=True)
+        bpy.ops.render.render(write_still=True, layer=view_layer.name)
         return [o.name for o, _ in hidden][:50]
     finally:
         for m, m_cam in saved_markers:
@@ -810,7 +899,7 @@ def _render_at(scene, t_ms: float, out_path: Path, width: int, height: int, samp
     seek_ms(scene, t_ms)
     _enforce_frame_render_settings(scene, width, height, samples, oidn, use_gpu)
     scene.render.filepath = str(out_path)
-    bpy.ops.render.render(write_still=True)
+    bpy.ops.render.render(write_still=True, layer=bpy.context.view_layer.name)
 
 
 def _gif_schedule(duration_ms: int, fps: int) -> list[tuple[float, int]]:

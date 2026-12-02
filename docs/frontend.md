@@ -174,17 +174,21 @@ stage.
 
 ### Agentic MCP workflow
 
-Supported official CLI harnesses (`claude`, `codex`, and `acp` such as Antigravity) run with built-in shell,
-file, and web tools disabled and only the `nwb_blender` stdio MCP server (`nwb.blender_mcp`) attached. ACP
-harnesses must advertise and confirm a `mode = "default"` permission-gating session option so built-in tools
-cannot run silently; ACP entries with `no-tools` patches and unsupported backends (`pi`, `openai`) fail at
-preflight before any model calls. The server wraps a per-sample workspace and exposes four tools under
-server-side budgets (`max_tool_calls`, `max_previews`, `max_blender_seconds`) persisted in and reloaded from
-`audit.jsonl` (which also records `previewed_views` and `previewed_final_script`):
+Supported official CLI harnesses (`claude`, `codex`, and `acp` such as Antigravity and Kimi) attach only
+the `nwb_blender` stdio MCP server (`nwb.blender_mcp`). Claude Code and Codex disable built-in shell,
+file, and web tools via CLI flags. ACP harnesses must advertise and confirm a `mode = "default"`
+permission-gating session option (and are aborted immediately if the mode changes or disappears
+mid-session); Antigravity 1.5+ also loads a per-session `PreToolUse` hook that denies every non-MCP tool
+before execution, while ACP agents that auto-approve built-in read tools (such as Kimi) have those calls
+recorded and failed by the post-run tool audit. ACP entries with `no-tools` patches and unsupported
+backends (`pi`, `openai`) fail at preflight before any model calls. The server wraps a per-sample
+workspace and exposes four tools under server-side budgets (`max_tool_calls`, `max_previews`,
+`max_blender_seconds`) reserved prior to execution in and reloaded from `audit.jsonl` (which also records
+`previewed_views` and `previewed_final_script`):
 
 - `read_scene` — read `scene.py` with line numbers and remaining budget;
-- `write_scene(code)` — replace `scene.py` (at most 256 KB) and return fast advisory static AST gate results;
-- `edit_scene(old_string, new_string)` — single-occurrence edit with advisory static checks;
+- `write_scene(code)` — replace `scene.py` (at most 256 KB) and return static AST gate results;
+- `edit_scene(old_string, new_string)` — single-occurrence edit with static AST gate results;
 - `render_preview(times, views)` — run the exact two-phase sandboxed Blender harness at low preview samples,
   returning automated gate results, per-character 3D geometry and camera-framing stats, and the rendered PNGs
   as MCP `ImageContent` blocks.
@@ -193,49 +197,58 @@ Workspace `scene.py` is the sole graded artifact (markdown code blocks in the fi
 Claude Code hits `max_turns` (`50`), its `scene.py`, usage, and audit are preserved with
 `stop_reason = "max_turns"`. For `blender-s2`, the workspace is pre-populated with the same model's
 `blender-s1` `scene.py` (recorded in `depends_on`) rather than embedding the script in the prompt. Any tool
-call outside `nwb_blender` fails the sample and taints dependent stages. Static AST checks are advisory
-feedback; security and grading isolation are enforced by the two-phase sandbox and Phase 2 checks.
+call outside `nwb_blender` (other than pure in-memory planning checklists such as `todo_list` /
+`SetTodoList`) fails the sample and taints dependent stages. Static AST checks are enforced as
+`static_gates` (and returned immediately by `write_scene`/`edit_scene`), while OS/security isolation is
+enforced by the two-phase sandbox and Phase 2 checks.
 
 ### Scene contract and two-phase sandbox
 
 Both `nwb frontend render` and every agent `render_preview` run Blender inside a fail-closed bubblewrap
 (`bwrap`) sandbox (`--unshare-all`, `--hostname nwb-sandbox`, `--die-with-parent`, `--new-session`,
 `--clearenv`, minimal read-only `/usr` and Blender shared-library mounts, bounded 256 MB `--tmpfs /tmp`,
-cgroup `MemoryMax=4G` and `TasksMax=256` via `systemd-run --user`, `RLIMIT_FSIZE`, `RLIMIT_CORE=0`, CPU
-thread cap, bounded host stdio tail readers, writable directory size/file-count quotas, and hard timeout
-with process-group SIGKILL). If `blender`, `bwrap`, or a working user cgroup scope is missing (unless
-explicitly bypassed with `NWB_BLENDER_ALLOW_NO_CGROUP=1`), Blender stages fail at preflight without an
-unsandboxed fallback.
+cgroup `MemoryMax=4G`, `MemorySwapMax=0`, and `TasksMax=256` via `systemd-run --user`, `RLIMIT_FSIZE`,
+`RLIMIT_CORE=0`, CPU thread cap, bounded host stdio tail readers, bounded directory entry/byte quotas,
+and hard timeout with process-group SIGKILL). If `blender`, `bwrap`, or a working user cgroup scope is
+missing (unless explicitly bypassed with `NWB_BLENDER_ALLOW_NO_CGROUP=1`), Blender stages fail at preflight
+without an unsandboxed fallback.
 
-1. **Phase 1 (build, CPU-only sandbox):** mounts `scene.py` read-only and runs it via `blender_scripts/build.py`
-   on an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (`1 frame = 1 ms`),
-   clears `bpy.app.handlers`, disables text auto-run, and saves `scene.blend`.
-2. **Phase 2 (render and gates):** opens `scene.blend` read-only in a fresh sandbox with `--disable-autoexec`
-   and runs only trusted `blender_scripts/render.py`. Forces deterministic Cycles settings (`seed = 0`,
-   `use_animated_seed = False`, `use_adaptive_sampling = False`, `shading_system = False`, `use_layer_samples = 'IGNORE'`,
-   `time_limit = 0`, OpenImageDenoise when available, `sRGB` display device, `Standard` view transform,
+1. **Phase 1 (build, CPU-only sandbox):** mounts `scene.py` read-only and binds only two pre-created
+   writable output files (`scene.blend` and `build_result.json`) inside a read-only `/job/out` directory
+   so untrusted code cannot allocate host files or directories. Runs `blender_scripts/build.py` on an
+   empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (`1 frame = 1 ms`),
+   clears `bpy.app.handlers`, disables text auto-run, and streams `scene.blend` out from bounded `/tmp`.
+2. **Phase 2 (render and gates):** opens `scene.blend` read-only in a fresh sandbox with
+   `--disable-autoexec` and `--disable-depsgraph-on-file-load` so data gates run before any scene
+   evaluation, running only trusted `blender_scripts/render.py`. Forces deterministic single-view,
+   single-layer Cycles settings (`seed = 0`, `use_animated_seed = False`, `use_adaptive_sampling = False`,
+   `shading_system = False`, `use_layer_samples = 'IGNORE'`, `use_multiview = False`, `time_limit = 0`,
+   OpenImageDenoise when available, `sRGB` display device, `Standard` view transform,
    `image_settings.color_management = 'FOLLOW_SCENE'`, no compositing, sequencer, stamp, or motion blur)
-   before and after every frame seek. By default (`NWB_BLENDER_DEVICE=auto`), Phase 2 mounts only narrow GPU
-   device paths (`/dev/nvidia*`, `/dev/nvidia-caps/*`, `/dev/dri/renderD*`, `/opt/cuda`, `/sys/module/nvidia*`,
-   PCI sysfs), verifies Cycles GPU (`OPTIX`, then `CUDA`) with a tiny trusted render, and falls back to `CPU` (including retrying
-   once on CPU if a GPU render fails); set `NWB_BLENDER_DEVICE=cpu|cuda|optix` to pin a backend.
+   before and after every frame seek. By default (`NWB_BLENDER_DEVICE=auto`), Phase 2 mounts only narrow
+   NVIDIA compute nodes and sysfs metadata (`/dev/nvidiactl`, `/dev/nvidia-uvm`, `/dev/nvidia[0-9]*`,
+   `/dev/nvidia-caps/*`, `/opt/cuda`, `/sys/module/nvidia*`, PCI sysfs), verifies Cycles GPU (`OPTIX`,
+   then `CUDA`) with a tiny trusted render, and falls back to `CPU` (including retrying once on CPU if a
+   GPU render crashes or times out); set `NWB_BLENDER_DEVICE=cpu|cuda|optix` to pin a backend.
    Data-level gates run before any evaluation or rendering and reject external/packed/>64 px images, linked
    libraries, movieclips, sounds, cache files, file-backed volumes, non-builtin fonts, Grease Pencil, camera
-   background images, image Empties, non-simple Python drivers, `ShaderNodeScript`, external
-   `ShaderNodeTexIES`, `GeometryNodeImport*`, `GeometryNodeIsViewport`, `GeometryNodeSimulation*`,
-   `GeometryNodeBake`, Geometry Nodes bake caches, physics/particle simulations, and cached simulation
-   modifiers. At `t = 0`, each named child collection under `Characters` must have render-visible 3D geometry
-   (evaluated with render-equivalent modifiers, object-linked material slots, and instancer visibility)
-   meeting minimum triangle count, camera-space `depth / width >= 0.3`, and PCA minimum thickness `>= 0.10`
-   (single-mesh sculpts are allowed). Z-up novel views (`side`, `back`, `three_quarter`, `top`, FOV 35°) clear
-   timeline camera markers around renders and hide occluding non-character geometry via iterative
-   `scene.ray_cast`. Animated scenes evaluate keyframes, reverse-order determinism repeats, unwrapped `t + D`
-   loop frames, and 12 fps preview GIF frames whose centisecond delays sum to `duration_ms`.
-3. **Phase 3 (parent verification):** verifies exact expected manifest structure, strict filenames, and
-   regular non-symlink PNGs of exact `W × H`, computes `determinism_diff`, `loop_diff`, and `motion_diff` in
-   Pillow, writes `preview.gif` and `render.json` keyed on `script_sha256` and `blender_harness_id()`. Local
-   `scene.blend` stays under `runs/<run>/frontend/` for inspection; `nwb frontend sync` publishes only
-   `scene.py` (in the sample record), `render.json`, and WebP renders.
+   background images, image Empties, non-simple Python drivers, animated/driven scene render/Cycles/color
+   settings, `ShaderNodeScript`, external `ShaderNodeTexIES`, `GeometryNodeImport*`, `GeometryNodeIsViewport`,
+   `GeometryNodeSimulation*`, `GeometryNodeBake`, Geometry Nodes bake caches, physics/particle simulations,
+   and cached simulation modifiers. At `t = 0`, each named child collection under `Characters` must have
+   render-visible 3D geometry (evaluated with render-equivalent visibility, modifiers, `ViewLayer.material_override`,
+   object-linked material slots, shadow-catcher exclusion, and instancer visibility) meeting minimum triangle
+   count, camera-space `depth / width >= 0.3`, and PCA minimum thickness `>= 0.10` (single-mesh sculpts are
+   allowed). Z-up novel views (`side`, `back`, `three_quarter`, `top`, FOV 35°) reuse the `t = 0` reference
+   camera transform, clear timeline camera markers around renders, and hide occluding non-character geometry
+   via iterative `scene.ray_cast`. Animated scenes evaluate keyframes, reverse-order determinism repeats,
+   unwrapped `t + D` loop frames, and 12 fps preview GIF frames whose centisecond delays sum to `duration_ms`.
+3. **Phase 3 (parent verification):** enforces bounded metadata JSON parsing, verifies exact expected
+   manifest filenames, finite timestamps, indices, GIF frame schedule, and regular non-symlink PNGs of exact
+   `W × H`, computes `determinism_diff`, `loop_diff`, and `motion_diff` in Pillow, writes `preview.gif` and
+   `render.json` keyed on `script_sha256` and `blender_harness_id()`. Local `scene.blend` stays under
+   `runs/<run>/frontend/` for inspection; `nwb frontend sync` publishes only `scene.py` (in the sample
+   record), `render.json`, and WebP renders.
 
 ## Rendering and gates
 

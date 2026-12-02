@@ -53,6 +53,9 @@ BLENDER_ALLOWED_TOOLS = frozenset({
     *(f"nwb_blender.{t}" for t in ("read_scene", "write_scene", "edit_scene", "render_preview")),
     *(f"mcp__nwb_blender__{t}" for t in ("read_scene", "write_scene", "edit_scene", "render_preview")),
 })
+# Pure in-memory checklist/planning tools built into Codex (`update_plan` -> `todo_list`) and Kimi
+# (`SetTodoList`/`TodoList`) that provide no external I/O or information and cannot be disabled per-call.
+BLENDER_BOOKKEEPING_TOOLS = frozenset({"todo_list", "SetTodoList", "TodoList"})
 
 
 @dataclass(frozen=True)
@@ -621,11 +624,12 @@ def tool_use(record: dict) -> list[str]:
 
 def disallowed_tools(record: dict) -> list[str]:
     """Tools that violate the kind's policy: any tool for web kinds; any tool outside `nwb_blender` MCP
-    (or any rejected permission) for Blender kinds."""
+    (excluding pure in-memory planning checklists) or any rejected permission for Blender kinds."""
     if not is_blender(record.get("kind", "")):
         return tool_use(record)
     meta = record.get("meta") or {}
-    bad = [t for t in meta.get("tools_used", []) if t not in BLENDER_ALLOWED_TOOLS]
+    permitted = BLENDER_ALLOWED_TOOLS | BLENDER_BOOKKEEPING_TOOLS
+    bad = [t for t in meta.get("tools_used", []) if t not in permitted]
     for p in meta.get("permissions", []):
         name = p.get("tool") or "tool"
         decision = str(p.get("decision") or "")

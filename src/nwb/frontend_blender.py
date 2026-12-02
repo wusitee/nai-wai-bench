@@ -17,6 +17,7 @@ import glob
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import resource
@@ -56,6 +57,7 @@ MAX_FILE_BYTES = 256 * 1024 * 1024
 MAX_JOB_DIR_BYTES = 384 * 1024 * 1024
 MAX_JOB_DIR_FILES = 256
 MAX_BLEND_BYTES = 256 * 1024 * 1024
+MAX_META_JSON_BYTES = 1024 * 1024
 MAX_STDIO_TAIL = 65536
 BLENDER_THREADS = min(8, os.cpu_count() or 4)
 MIN_DEPTH_RATIO = 0.3
@@ -273,13 +275,14 @@ def _discover_opt_mounts(blender_exe: str) -> tuple[str, ...]:
 
 @functools.cache
 def _systemd_scope_available() -> bool:
-    """Check whether `systemd-run --user --scope -p MemoryMax=... -p TasksMax=...` works on this host."""
+    """Check whether `systemd-run --user --scope` with MemoryMax, MemorySwapMax=0, and TasksMax works."""
     if shutil.which("systemd-run") is None:
         return False
     try:
         res = subprocess.run(
             ["systemd-run", "--user", "--scope", "--quiet",
-             "-p", f"MemoryMax={MEMORY_MAX}", "-p", f"TasksMax={TASKS_MAX}", "--", "true"],
+             "-p", f"MemoryMax={MEMORY_MAX}", "-p", "MemorySwapMax=0", "-p", f"TasksMax={TASKS_MAX}",
+             "--", "true"],
             capture_output=True, text=True, timeout=10,
         )
         return res.returncode == 0
@@ -298,12 +301,17 @@ def _sandbox_host_env(use_systemd: bool) -> dict[str, str]:
 
 
 def _gpu_device_binds() -> list[str]:
-    """Minimal NVIDIA/DRI render-node and PCI sysfs mounts for trusted Phase 2 GPU rendering only."""
+    """Minimal NVIDIA compute nodes and PCI/module sysfs mounts for trusted Phase 2 GPU rendering only."""
     args: list[str] = []
-    for pattern in ("/dev/nvidia*", "/dev/nvidia-caps/*", "/dev/dri/renderD*"):
-        for path in sorted(glob.glob(pattern)):
-            if os.path.exists(path) and not os.path.isdir(path):
-                args += ["--dev-bind", path, path]
+    candidates = [
+        "/dev/nvidiactl",
+        "/dev/nvidia-uvm",
+        *sorted(glob.glob("/dev/nvidia[0-9]*")),
+        *sorted(glob.glob("/dev/nvidia-caps/*")),
+    ]
+    for path in candidates:
+        if os.path.exists(path) and not os.path.isdir(path):
+            args += ["--dev-bind", path, path]
     if args:
         if os.path.isdir("/opt/cuda"):
             args += ["--ro-bind", "/opt/cuda", "/opt/cuda"]
@@ -392,6 +400,7 @@ def _build_bwrap_cmd(
         cmd = [
             "systemd-run", "--user", "--scope", "--quiet",
             "-p", f"MemoryMax={MEMORY_MAX}",
+            "-p", "MemorySwapMax=0",
             "-p", f"TasksMax={TASKS_MAX}",
             "--", *cmd,
         ]
@@ -426,22 +435,32 @@ def _drain_tail(stream, limit: int, out: list[bytes]) -> None:
             pass
 
 
-def _dir_quota_exceeded(watch_dir: Path, max_bytes: int, max_files: int) -> str | None:
+def _dir_quota_exceeded(watch_dir: Path, max_bytes: int, max_entries: int) -> str | None:
+    """Bounded O(max_entries) traversal counting all directory entries (files, dirs, symlinks) and bytes."""
     total_bytes = 0
-    total_files = 0
+    total_entries = 0
+    stack = [str(watch_dir)]
     try:
-        for root, _dirs, files in os.walk(watch_dir):
-            for fname in files:
-                total_files += 1
-                if total_files > max_files:
-                    return f"writable sandbox directory exceeded {max_files} files"
-                try:
-                    st = os.lstat(os.path.join(root, fname))
-                    total_bytes += st.st_size
-                except OSError:
-                    continue
-                if total_bytes > max_bytes:
-                    return f"writable sandbox directory exceeded {max_bytes // (1024 * 1024)} MB"
+        while stack:
+            cur = stack.pop()
+            try:
+                with os.scandir(cur) as it:
+                    for entry in it:
+                        total_entries += 1
+                        if total_entries > max_entries:
+                            return f"writable sandbox directory exceeded {max_entries} entries"
+                        try:
+                            st = entry.stat(follow_symlinks=False)
+                        except OSError:
+                            continue
+                        if entry.is_dir(follow_symlinks=False):
+                            stack.append(entry.path)
+                        else:
+                            total_bytes += st.st_size
+                            if total_bytes > max_bytes:
+                                return f"writable sandbox directory exceeded {max_bytes // (1024 * 1024)} MB"
+            except OSError:
+                continue
     except OSError:
         return None
     return None
@@ -514,11 +533,13 @@ def _run_sandboxed(
     return rc, stdout, stderr, timed_out, quota_err
 
 
-def _probe_cycles_device(bwrap_exe: str, blender_exe: str, req: str) -> tuple[str, tuple[str, ...]]:
+def _probe_cycles_device(
+    bwrap_exe: str, blender_exe: str, req: str, *, timeout: float = 45.0,
+) -> tuple[str, tuple[str, ...]]:
     """Verify Cycles OPTIX/CUDA GPU rendering with a tiny trusted render inside the Phase 2 bwrap sandbox."""
     if req == "cpu":
         return "CPU", ()
-    if not glob.glob("/dev/nvidia*"):
+    if not glob.glob("/dev/nvidia[0-9]*"):
         if req != "auto":
             raise ValueError(f"NWB_BLENDER_DEVICE={req!r} requested, but no /dev/nvidia* devices exist")
         return "CPU", ()
@@ -555,7 +576,7 @@ def _probe_cycles_device(bwrap_exe: str, blender_exe: str, req: str) -> tuple[st
         allow_gpu=True,
         require_cgroup=False,
     )
-    rc, stdout, stderr, timed_out, _ = _run_sandboxed(cmd, timeout=45, use_systemd=use_systemd)
+    rc, stdout, stderr, timed_out, _ = _run_sandboxed(cmd, timeout=max(0.5, float(timeout)), use_systemd=use_systemd)
     if not timed_out and rc == 0:
         for line in stdout.splitlines():
             if line.startswith("NWB_DEVICE:"):
@@ -571,15 +592,34 @@ def _probe_cycles_device(bwrap_exe: str, blender_exe: str, req: str) -> tuple[st
     return "CPU", ()
 
 
-@functools.cache
-def _blender_info_for(req: str, blender_override: str | None = None, bwrap_override: str | None = None) -> BlenderInfo:
+_BLENDER_INFO_CACHE: dict[tuple[str, str | None, str | None], BlenderInfo] = {}
+
+
+def _blender_info_for(
+    req: str,
+    blender_override: str | None = None,
+    bwrap_override: str | None = None,
+    *,
+    deadline: float | None = None,
+) -> BlenderInfo:
     """Verify `blender` and `bwrap` are installed and run `blender --version` inside the sandbox."""
+    key = (req, blender_override, bwrap_override)
+    if key in _BLENDER_INFO_CACHE:
+        return _BLENDER_INFO_CACHE[key]
     bwrap_exe = bwrap_override or shutil.which("bwrap")
     if not bwrap_exe:
         raise ValueError("Blender tasks require bubblewrap (`bwrap`) on PATH; unsandboxed execution is refused")
     blender_exe = blender_override or shutil.which("blender")
     if not blender_exe:
         raise ValueError("Blender tasks require `blender` on PATH")
+
+    def _cap(default_sec: float) -> float:
+        if deadline is None:
+            return default_sec
+        rem = deadline - time.monotonic()
+        if rem <= 0.5:
+            raise TimeoutError("render budget exhausted during Blender discovery")
+        return min(default_sec, rem)
 
     cmd, use_systemd = _build_bwrap_cmd(
         bwrap_exe,
@@ -589,8 +629,10 @@ def _blender_info_for(req: str, blender_override: str | None = None, bwrap_overr
         blender_args=["--version"],
         require_cgroup=True,
     )
-    rc, stdout, stderr, timed_out, _ = _run_sandboxed(cmd, timeout=30, use_systemd=use_systemd)
-    if timed_out or rc != 0:
+    rc, stdout, stderr, timed_out, _ = _run_sandboxed(cmd, timeout=_cap(30.0), use_systemd=use_systemd)
+    if timed_out:
+        raise TimeoutError("sandboxed blender --version timed out")
+    if rc != 0:
         detail = (stderr or stdout).strip()[-600:]
         raise ValueError(f"sandboxed blender --version failed (exit {rc}): {detail}")
 
@@ -600,8 +642,13 @@ def _blender_info_for(req: str, blender_override: str | None = None, bwrap_overr
         raise ValueError(f"could not parse Blender version from: {stdout[:300]!r}")
     version_string = ver_match.group(1)
     build_hash = hash_match.group(1) if hash_match else "unknown"
-    compute_device, gpu_devices = _probe_cycles_device(bwrap_exe, blender_exe, req)
-    return BlenderInfo(blender_exe, bwrap_exe, version_string, build_hash, compute_device, gpu_devices)
+    compute_device, gpu_devices = _probe_cycles_device(bwrap_exe, blender_exe, req, timeout=_cap(45.0))
+    info = BlenderInfo(blender_exe, bwrap_exe, version_string, build_hash, compute_device, gpu_devices)
+    _BLENDER_INFO_CACHE[key] = info
+    return info
+
+
+_blender_info_for.cache_clear = _BLENDER_INFO_CACHE.clear
 
 
 def blender_info(
@@ -609,8 +656,9 @@ def blender_info(
     device: str | None = None,
     blender_exe: str | None = None,
     bwrap_exe: str | None = None,
+    deadline: float | None = None,
 ) -> BlenderInfo:
-    return _blender_info_for(requested_device(device), blender_exe, bwrap_exe)
+    return _blender_info_for(requested_device(device), blender_exe, bwrap_exe, deadline=deadline)
 
 
 def blender_harness_id() -> str:
@@ -708,6 +756,26 @@ def _trim_tail(text: str, limit: int = 2000) -> str:
     return text[-limit:] if len(text) > limit else text
 
 
+def _is_finite_num(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+
+
+def _expected_gif_schedule(duration_ms: int, fps: int) -> list[tuple[float, int]]:
+    """Exact expected `(timestamp_ms, delay_ms)` schedule matching `render.py:_gif_schedule`."""
+    total_cs = max(1, round(duration_ms / 10.0))
+    count = max(1, round(duration_ms * fps / 1000.0))
+    edges = [round(k * total_cs / count) for k in range(count + 1)]
+    schedule: list[tuple[float, int]] = []
+    for k in range(count):
+        delay_cs = max(1, edges[k + 1] - edges[k])
+        schedule.append((edges[k] * 10.0, delay_cs * 10))
+    diff_ms = sum(d for _, d in schedule) - total_cs * 10
+    if diff_ms != 0 and schedule[-1][1] - diff_ms >= 10:
+        t_last, d_last = schedule[-1]
+        schedule[-1] = (t_last, d_last - diff_ms)
+    return schedule
+
+
 def _verify_phase2_manifest(
     phase2: object,
     *,
@@ -775,11 +843,17 @@ def _verify_phase2_manifest(
             raise ValueError(f"incomplete frame manifest: got {[e['file'] for e, _ in verified_frames]}, expected {expected_frame_files}")
         for (entry, _), expected_t in zip(verified_frames, times):
             got_t = entry.get("t")
-            if not isinstance(got_t, (int, float)) or isinstance(got_t, bool) or abs(float(got_t) - float(expected_t)) > 1e-6:
+            if not _is_finite_num(got_t) or abs(float(got_t) - float(expected_t)) > 1e-6:
                 raise ValueError(f"frame {entry['file']} timestamp mismatch: got {got_t!r}, expected {expected_t!r}")
 
+        expected_view_files = [f"view_{v}.png" for v in views]
         if [e["view"] for e, _ in verified_views] != list(views):
             raise ValueError(f"incomplete view manifest: got {[e['view'] for e, _ in verified_views]}, expected {list(views)}")
+        if [e["file"] for e, _ in verified_views] != expected_view_files:
+            raise ValueError(f"view filename mismatch: got {[e['file'] for e, _ in verified_views]}, expected {expected_view_files}")
+        for entry, _ in verified_views:
+            if not _is_finite_num(entry.get("t")) or abs(float(entry["t"])) > 1e-6:
+                raise ValueError(f"view {entry['view']} timestamp must be 0, got {entry.get('t')!r}")
 
         det_entries = phase2.get("determinism")
         expected_det_indices = (
@@ -788,10 +862,17 @@ def _verify_phase2_manifest(
         if not isinstance(det_entries, list) or len(det_entries) != len(expected_det_indices):
             raise ValueError(f"incomplete determinism manifest: expected {len(expected_det_indices)} entries")
         det_diffs: dict[float, float] = {}
-        for entry, expected_idx in zip(det_entries, expected_det_indices):
-            if not isinstance(entry, dict) or entry.get("frame_index") != expected_idx:
-                raise ValueError(f"invalid determinism entry: {entry!r}")
-            raw = _verify_png(p2_out, entry["file"], width, height)
+        for ri, (entry, expected_idx) in enumerate(zip(det_entries, expected_det_indices)):
+            expected_file = f"det_{ri:02d}.png"
+            if (
+                not isinstance(entry, dict)
+                or entry.get("frame_index") != expected_idx
+                or entry.get("file") != expected_file
+                or not _is_finite_num(entry.get("t"))
+                or abs(float(entry["t"]) - float(times[expected_idx])) > 1e-6
+            ):
+                raise ValueError(f"invalid determinism entry at {ri}: {entry!r}")
+            raw = _verify_png(p2_out, expected_file, width, height)
             det_diffs[times[expected_idx]] = diff_fraction(verified_frames[expected_idx][1], raw)
         checks["determinism_diff"] = max(det_diffs.values())
         if checks["determinism_diff"] > DETERMINISM_LIMIT:
@@ -804,9 +885,18 @@ def _verify_phase2_manifest(
                 raise ValueError(f"incomplete loop manifest: expected {len(times)} entries")
             loop_diffs: dict[float, float] = {}
             for i, entry in enumerate(loop_entries):
-                if not isinstance(entry, dict) or entry.get("frame_index") != i:
+                expected_file = f"loop_{i:02d}.png"
+                if (
+                    not isinstance(entry, dict)
+                    or entry.get("frame_index") != i
+                    or entry.get("file") != expected_file
+                    or not _is_finite_num(entry.get("t"))
+                    or abs(float(entry["t"]) - float(times[i])) > 1e-6
+                    or not _is_finite_num(entry.get("t_wrapped"))
+                    or abs(float(entry["t_wrapped"]) - float(times[i] + duration_ms)) > 1e-6
+                ):
                     raise ValueError(f"invalid loop entry at {i}: {entry!r}")
-                raw = _verify_png(p2_out, entry["file"], width, height)
+                raw = _verify_png(p2_out, expected_file, width, height)
                 loop_diffs[times[i]] = diff_fraction(verified_frames[i][1], raw)
             checks["loop_diff"] = max(loop_diffs.values())
             if checks["loop_diff"] > LOOP_LIMIT:
@@ -822,14 +912,26 @@ def _verify_phase2_manifest(
                     gates.append("static animation: no keyframe differs from t=0")
 
             raw_gif = phase2.get("gif_frames")
-            if not isinstance(raw_gif, list) or not raw_gif:
-                raise ValueError("incomplete animated manifest: missing gif_frames")
-            for entry in raw_gif:
-                if not isinstance(entry, dict):
-                    raise ValueError(f"malformed gif_frames entry: {entry!r}")
-                raw = _verify_png(p2_out, entry["file"], width, height)
-                delay = int(entry.get("duration_ms") or round(1000 / PREVIEW_FPS))
-                gif_frames.append((raw, max(10, delay)))
+            expected_sched = _expected_gif_schedule(duration_ms, PREVIEW_FPS)
+            if not isinstance(raw_gif, list) or len(raw_gif) != len(expected_sched):
+                raise ValueError(
+                    f"incomplete animated manifest: expected {len(expected_sched)} gif_frames, got "
+                    f"{len(raw_gif) if isinstance(raw_gif, list) else type(raw_gif).__name__}"
+                )
+            for k, (entry, (exp_t, exp_delay)) in enumerate(zip(raw_gif, expected_sched)):
+                expected_file = f"gif_{k:03d}.png"
+                if (
+                    not isinstance(entry, dict)
+                    or entry.get("file") != expected_file
+                    or not _is_finite_num(entry.get("t"))
+                    or abs(float(entry["t"]) - round(exp_t, 2)) > 1.0
+                    or not isinstance(entry.get("duration_ms"), int)
+                    or isinstance(entry.get("duration_ms"), bool)
+                    or entry["duration_ms"] != exp_delay
+                ):
+                    raise ValueError(f"malformed gif_frames entry at {k}: {entry!r}")
+                raw = _verify_png(p2_out, expected_file, width, height)
+                gif_frames.append((raw, exp_delay))
     elif mode == "preview" and animated and len(verified_frames) > 1:
         # Helpful preview diagnostics for animated scenes (motion & any t vs t + D pair requested).
         by_t = {round(float(e["t"]), 3): raw for e, raw in verified_frames if isinstance(e.get("t"), (int, float))}
@@ -867,23 +969,42 @@ def run_two_phase(
     out_dir: Path | None = None,
 ) -> tuple[dict, list[tuple[str, bytes]]]:
     """Execute Phase 1 (build), Phase 2 (render & scene gates), and Phase 3 (parent verification)."""
-    info = blender_info(device=device, blender_exe=blender_exe, bwrap_exe=bwrap_exe)
+    deadline = (time.monotonic() + max(0.0, float(max_total_seconds))) if max_total_seconds is not None else None
     req_dev = requested_device(device)
-    mode_tag = f"blender-cycles-{info.compute_device.lower()}"
     animated = kind.split("-")[1] == "s2"
     gates: list[str] = static_gates_blender(script, kind)
     if gates:
         return {
-            "gates": gates, "mode": mode_tag, "frames": [], "views": [],
-            "blender": {"version": info.version_string, "build_hash": info.build_hash, "device": info.compute_device},
+            "gates": gates, "mode": f"blender-cycles-{req_dev}", "frames": [], "views": [],
         }, []
 
-    deadline = (time.monotonic() + max(1.0, float(max_total_seconds))) if max_total_seconds is not None else None
+    if deadline is not None and deadline - time.monotonic() <= 0.5:
+        return {
+            "gates": ["render budget exhausted before starting Blender"],
+            "mode": f"blender-cycles-{req_dev}", "frames": [], "views": [],
+        }, []
+
+    try:
+        info = blender_info(device=device, blender_exe=blender_exe, bwrap_exe=bwrap_exe, deadline=deadline)
+    except TimeoutError as exc:
+        return {
+            "gates": [str(exc)],
+            "mode": f"blender-cycles-{req_dev}", "frames": [], "views": [],
+        }, []
+
+    mode_tag = f"blender-cycles-{info.compute_device.lower()}"
 
     def _remaining(default_cap: float) -> float:
         if deadline is None:
             return default_cap
         return max(0.5, min(default_cap, deadline - time.monotonic()))
+
+    if deadline is not None and deadline - time.monotonic() <= 0.5:
+        return {
+            "gates": ["render budget exhausted before build phase"],
+            "mode": mode_tag, "frames": [], "views": [],
+            "blender": {"version": info.version_string, "build_hash": info.build_hash, "device": info.compute_device},
+        }, []
 
     with (
         tempfile.TemporaryDirectory(prefix="nwb-bl-p1in-") as p1in_str,
@@ -896,19 +1017,30 @@ def run_two_phase(
         p2_in = Path(p2in_str)
         p2_out = Path(p2out_str)
 
-        # --- Phase 1: untrusted scene.py (read-only /job/in) -> /job/out/scene.blend (CPU-only sandbox) ---
+        # --- Phase 1: untrusted scene.py (read-only /job/in, read-only /job/out dir with ONLY 2 pre-created
+        # writable output files so untrusted code can create ZERO host files/dirs/inodes) ---
         (p1_in / "scene.py").write_text(script, encoding="utf-8")
         write_json(p1_in / "build_job.json", {
             "script": "/job/in/scene.py",
             "blend_out": "/job/out/scene.blend",
             "result_out": "/job/out/build_result.json",
         })
+        p1_blend_file = p1_out / "scene.blend"
+        p1_res_file = p1_out / "build_result.json"
+        p1_blend_file.write_bytes(b"")
+        p1_res_file.write_bytes(b"")
+
         p1_timeout = _remaining(BUILD_TIMEOUT)
         p1_cmd, p1_systemd = _build_bwrap_cmd(
             info.bwrap,
             info.executable,
-            binds=[(str(p1_in), "/job/in", False), (str(p1_out), "/job/out", True)],
-            chdir="/job/out",
+            binds=[
+                (str(p1_in), "/job/in", False),
+                (str(p1_out), "/job/out", False),
+                (str(p1_blend_file), "/job/out/scene.blend", True),
+                (str(p1_res_file), "/job/out/build_result.json", True),
+            ],
+            chdir="/tmp",
             allow_gpu=False,
             blender_args=[
                 "-b", "--factory-startup", "--offline-mode", "--disable-autoexec",
@@ -933,16 +1065,34 @@ def run_two_phase(
             }, []
 
         build_res = None
-        if (p1_out / "build_result.json").is_file() and not (p1_out / "build_result.json").is_symlink():
-            try:
-                parsed = read_json(p1_out / "build_result.json")
-                if isinstance(parsed, dict):
+        build_meta_err: str | None = None
+        try:
+            checked_res = _verify_regular_file(p1_out, "build_result.json", max_bytes=MAX_META_JSON_BYTES)
+            parsed = json.loads(checked_res.read_text(encoding="utf-8"))
+            if not isinstance(parsed, dict) or not isinstance(parsed.get("ok"), bool):
+                build_meta_err = "malformed build_result.json"
+            else:
+                err_val = parsed.get("error")
+                tb_val = parsed.get("traceback")
+                if (err_val is not None and not isinstance(err_val, str)) or (
+                    tb_val is not None and not isinstance(tb_val, str)
+                ):
+                    build_meta_err = "invalid field types in build_result.json"
+                else:
                     build_res = parsed
-            except ValueError:
-                build_res = None
+        except (ValueError, OSError, RecursionError) as exc:
+            build_meta_err = str(exc)
 
         if rc1 != 0 or not build_res or not build_res.get("ok"):
-            err_msg = (build_res or {}).get("error") or _trim_tail(err1 or out1, 600) or f"build exited {rc1}"
+            if rc1 in (-9, 137) and not build_res:
+                err_msg = f"build exceeded memory limit ({MEMORY_MAX})"
+            else:
+                err_msg = (
+                    (build_res or {}).get("error")
+                    or _trim_tail(err1 or out1, 600)
+                    or build_meta_err
+                    or f"build exited {rc1}"
+                )
             result = {
                 "gates": [f"build failed: {err_msg[:300]}"],
                 "mode": mode_tag, "frames": [], "views": [],
@@ -950,7 +1100,7 @@ def run_two_phase(
                 "blender": {"version": info.version_string, "build_hash": info.build_hash, "device": info.compute_device},
             }
             if build_res and build_res.get("traceback"):
-                result["traceback"] = str(build_res["traceback"])[-2500:]
+                result["traceback"] = build_res["traceback"][-2500:]
             elif err1.strip():
                 result["stderr_tail"] = _trim_tail(err1, 2000)
             return result, []
@@ -971,7 +1121,8 @@ def run_two_phase(
                 "blender": {"version": info.version_string, "build_hash": info.build_hash, "device": info.compute_device},
             }, []
 
-        # --- Phase 2: fresh sandbox, read-only scene.blend, trusted render.py only ---
+        # --- Phase 2: fresh sandbox, read-only scene.blend (--disable-depsgraph-on-file-load so data gates
+        # run before any scene evaluation), trusted render.py only ---
         shutil.copyfile(blend_path, p2_in / "scene.blend")
 
         def _exec_phase2(run_device: str, run_out: Path) -> tuple[int, str, str, bool, str | None, float]:
@@ -999,6 +1150,7 @@ def run_two_phase(
                 allow_gpu=(run_device != "CPU"),
                 blender_args=[
                     "-b", "--factory-startup", "--offline-mode", "--disable-autoexec",
+                    "--disable-depsgraph-on-file-load",
                     "--python-exit-code", "1", "-t", str(BLENDER_THREADS),
                     "/job/in/scene.blend",
                     "--python", "/harness/render.py", "--", "/job/in/render_job.json",
@@ -1008,8 +1160,14 @@ def run_two_phase(
             return rc, out, err, to, qe, p2_t
 
         rc2, out2, err2, timed_out2, quota2, p2_timeout = _exec_phase2(info.compute_device, p2_out)
-        # Under `auto`, if a GPU Phase 2 crashes (e.g., driver/VRAM fault), retry once cleanly on CPU.
-        if req_dev == "auto" and info.compute_device != "CPU" and (rc2 != 0 and not timed_out2 and quota2 is None):
+        # Under `auto`, if a GPU Phase 2 crashes or times out, retry once cleanly on CPU (if budget remains).
+        if (
+            req_dev == "auto"
+            and info.compute_device != "CPU"
+            and quota2 is None
+            and (rc2 != 0 or timed_out2)
+            and (deadline is None or deadline - time.monotonic() > 2.0)
+        ):
             for child in p2_out.iterdir():
                 if child.is_dir():
                     shutil.rmtree(child, ignore_errors=True)
@@ -1029,6 +1187,12 @@ def run_two_phase(
                 "mode": mode_tag, "frames": [], "views": [],
                 "blender": {"version": info.version_string, "build_hash": info.build_hash, "device": info.compute_device},
             }, []
+        if rc2 in (-9, 137):
+            return {
+                "gates": [f"render exceeded memory limit ({MEMORY_MAX})"],
+                "mode": mode_tag, "frames": [], "views": [],
+                "blender": {"version": info.version_string, "build_hash": info.build_hash, "device": info.compute_device},
+            }, []
         if rc2 != 0:
             detail = _trim_tail(err2 or out2, 600) or f"render exited {rc2}"
             if mode == "full":
@@ -1043,7 +1207,7 @@ def run_two_phase(
             }, []
 
         try:
-            res_path = _verify_regular_file(p2_out, "render_result.json", max_bytes=16 * 1024 * 1024)
+            res_path = _verify_regular_file(p2_out, "render_result.json", max_bytes=MAX_META_JSON_BYTES)
             phase2 = read_json(res_path)
             gates, verified_frames, verified_views, checks, gif_frames, preview_images = _verify_phase2_manifest(
                 phase2,

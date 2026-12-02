@@ -72,6 +72,14 @@ for line in sys.stdin:
                 Path(f"copy-{i}.png").write_bytes(base64.b64decode(block["data"]))
         text = "".join(b.get("text", "") for b in params["prompt"])
         if mcp_servers:
+            if os.environ.get("FAKE_FLIP_MODE"):
+                # Switch away from default and back again mid-prompt; client must abort on first departure.
+                update({"sessionUpdate": "config_option_update", "configOptions": [
+                    {"id": "mode", "category": "mode", "currentValue": "yolo"},
+                ]})
+                update({"sessionUpdate": "config_option_update", "configOptions": [
+                    {"id": "mode", "category": "mode", "currentValue": "default"},
+                ]})
             if os.environ.get("FAKE_ACP_META_TOOL"):
                 tc_upd = {"sessionUpdate": "tool_call", "toolCallId": "m1", "title": "Write Blender scene",
                           "kind": "other", "status": "pending",
