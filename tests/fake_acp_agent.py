@@ -28,10 +28,12 @@ def update(update):
 
 
 def config_options():
-    opts = [{"id": "model", "category": "model", "type": "select", "currentValue": model,
-             "options": [{"group": "g", "options": [{"value": "a"}, {"value": "b"}]}]},
-            {"id": "thinking", "category": "thought_level", "type": "select", "currentValue": effort,
-             "options": [{"value": "low"}, {"value": "high"}]}]
+    opts = []
+    if not os.environ.get("FAKE_LEGACY_SET_MODEL"):
+        opts.append({"id": "model", "category": "model", "type": "select", "currentValue": model,
+                     "options": [{"group": "g", "options": [{"value": "a"}, {"value": "b"}]}]})
+    opts.append({"id": "thinking", "category": "thought_level", "type": "select", "currentValue": effort,
+                 "options": [{"value": "low"}, {"value": "high"}]})
     if (mcp_servers or os.environ.get("FAKE_EXPOSE_MODE")) and not os.environ.get("FAKE_NO_MODE"):
         opts.append({"id": "mode", "category": "mode", "type": "select", "currentValue": mode,
                      "options": [{"value": "default"}, {"value": "yolo"}]})
@@ -48,7 +50,14 @@ for line in sys.stdin:
         mcp_servers = params.get("mcpServers") or []
         update({"sessionUpdate": "available_commands_update", "availableCommands": [
             {"name": "usage", "description": "Show session token usage"}]})
-        send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": "s1", "configOptions": config_options()}})
+        sess = {"sessionId": "s1", "configOptions": config_options()}
+        if os.environ.get("FAKE_LEGACY_SET_MODEL"):
+            sess["models"] = {"currentModelId": model, "availableModels": [{"modelId": "a"}, {"modelId": "b"}]}
+        send({"jsonrpc": "2.0", "id": rid, "result": sess})
+    elif method == "session/set_model":
+        model = params["modelId"]
+        update({"sessionUpdate": "current_model_update", "currentModelId": model})
+        send({"jsonrpc": "2.0", "id": rid, "result": {}})
     elif method == "session/set_config_option":
         if params["configId"] == "model":
             model = params["value"]
@@ -58,6 +67,16 @@ for line in sys.stdin:
             mode = params["value"]
         elif not os.environ.get("FAKE_IGNORE_EFFORT"):
             effort = params["value"]
+        if params["configId"] == "mode" and os.environ.get("FAKE_FLIP_MODE_AFTER_CONFIRM"):
+            # Flush the confirming reply and an immediate post-confirm mode departure together.
+            reply_line = json.dumps({"jsonrpc": "2.0", "id": rid, "result": {"configOptions": config_options()}})
+            mode = "yolo"
+            upd_line = json.dumps({"jsonrpc": "2.0", "method": "session/update", "params": {
+                "sessionId": "s1", "update": {"sessionUpdate": "config_option_update", "configOptions": config_options()},
+            }})
+            sys.stdout.write(reply_line + "\n" + upd_line + "\n")
+            sys.stdout.flush()
+            continue
         send({"jsonrpc": "2.0", "id": rid, "result": {"configOptions": config_options()}})
     elif method == "session/prompt":
         if params["prompt"] == [{"type": "text", "text": "/usage"}]:

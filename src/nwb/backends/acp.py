@@ -155,6 +155,7 @@ class AcpConnection:
         self.mode_violation: str | None = None
         self.agent_info: dict = {}
         self._lock = threading.Lock()
+        self._state_lock = threading.Lock()
         self._proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
                                       cwd=cwd, env=env, text=True, encoding="utf-8", bufsize=1)
         self._reader = threading.Thread(target=self._read, daemon=True)
@@ -165,11 +166,11 @@ class AcpConnection:
             self._proc.stdin.write(json.dumps(obj, ensure_ascii=False) + "\n")
             self._proc.stdin.flush()
 
-    def request(self, method: str, params: dict, timeout: float) -> dict:
+    def request_with_pos(self, method: str, params: dict, timeout: float) -> tuple[dict, int]:
         with self._lock:
             self._next_id += 1
             rid = self._next_id
-            slot = self._pending[rid] = [threading.Event(), None]
+            slot = self._pending[rid] = [threading.Event(), None, 0]
         # The watchdog bounds the write as well as the wait: a large prompt (base64 images) blocks on a
         # full pipe if the agent stops reading, and killing the agent unblocks it.
         watchdog = threading.Timer(timeout, self._expire)
@@ -182,7 +183,7 @@ class AcpConnection:
             answered = slot[0].wait(timeout)
         finally:
             watchdog.cancel()
-        msg = self._pending.pop(rid)[1]
+        _, msg, reply_pos = self._pending.pop(rid)
         if msg is None:
             if self.mode_violation:
                 raise BackendError(self.mode_violation)
@@ -191,7 +192,18 @@ class AcpConnection:
             raise BackendError(f"ACP agent exited during {method}")
         if "error" in msg:
             raise BackendError(f"ACP {method} failed: {json.dumps(msg['error'], ensure_ascii=False)[:800]}")
-        return msg.get("result") or {}
+        return msg.get("result") or {}, reply_pos
+
+    def request(self, method: str, params: dict, timeout: float) -> dict:
+        return self.request_with_pos(method, params, timeout)[0]
+
+    def arm_mode_guard(self, mode_id: str | None, baseline_pos: int) -> None:
+        """Atomically enable live mode enforcement and validate updates emitted since baseline_pos."""
+        with self._state_lock:
+            self.required_mode_id = mode_id
+            if mode_id is not None:
+                for upd in self.updates[baseline_pos:]:
+                    self._check_mode_update(upd)
 
     def _expire(self) -> None:
         self._expired = True
@@ -237,6 +249,8 @@ class AcpConnection:
                 if "method" not in msg:
                     slot = self._pending.get(msg.get("id"))
                     if slot:
+                        with self._state_lock:
+                            slot[2] = len(self.updates)
                         slot[1] = msg
                         slot[0].set()
                 elif "id" in msg:
@@ -245,8 +259,9 @@ class AcpConnection:
                     params = msg.get("params")
                     upd = params.get("update", {}) if isinstance(params, dict) else {}
                     if isinstance(upd, dict):
-                        self.updates.append(upd)
-                        self._check_mode_update(upd)
+                        with self._state_lock:
+                            self.updates.append(upd)
+                            self._check_mode_update(upd)
         except (OSError, ValueError):
             pass  # the agent was killed mid-read or its pipe closed
         finally:
@@ -401,16 +416,19 @@ class AcpBackend:
             }
             for srv in req.mcp_servers
         ]
-        session = conn.request("session/new", {"cwd": cwd, "mcpServers": mcp_servers}, 120)
+        session, session_pos = conn.request_with_pos("session/new", {"cwd": cwd, "mcpServers": mcp_servers}, 120)
         sid = session["sessionId"]
-        session_config, resolved_model, mode_id = self._configure(
-            conn, sid, session, enforce_default_mode=bool(req.mcp_servers),
+        session_config, resolved_model, mode_id, baseline_pos, model_baseline_pos = self._configure(
+            conn, sid, session, session_pos, enforce_default_mode=bool(req.mcp_servers),
         )
-        conn.required_mode_id = mode_id
-        prompt_offset = len(conn.updates)
+        conn.arm_mode_guard(mode_id, baseline_pos)
+        if conn.mode_violation:
+            raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
         usage_command = self.spec.options.get("usage_command")
         if usage_command:
-            commands = [c for u in conn.updates if u.get("sessionUpdate") == "available_commands_update"
+            with conn._state_lock:
+                avail_snapshot = list(conn.updates)
+            commands = [c for u in avail_snapshot if u.get("sessionUpdate") == "available_commands_update"
                         for c in u.get("availableCommands", [])]
             if not any("/" + c["name"] == usage_command for c in commands):
                 raise BackendError(f"usage command {usage_command!r} is not advertised by the agent")
@@ -427,15 +445,17 @@ class AcpBackend:
         result = conn.request("session/prompt", {"sessionId": sid, "prompt": blocks}, self.timeout)
         if conn.mode_violation:
             raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
-        # Apply only updates emitted after _configure() confirmed the baseline session_config.
-        for update in conn.updates[prompt_offset:]:
+        # Apply only updates emitted after _configure() confirmed the baseline session_config/model.
+        with conn._state_lock:
+            post_updates = list(conn.updates)
+        for idx, update in enumerate(post_updates[baseline_pos:], start=baseline_pos):
             if update.get("sessionUpdate") == "config_option_update":
                 for option in update.get("configOptions", []):
                     if isinstance(option, dict) and "id" in option:
                         session_config[option["id"]] = option.get("currentValue")
                         if option.get("category") == "model" or option["id"] == "model":
                             resolved_model = option.get("currentValue")
-            elif update.get("sessionUpdate") == "current_model_update":
+            elif update.get("sessionUpdate") == "current_model_update" and idx >= model_baseline_pos:
                 resolved_model = update.get("currentModelId")
         if mode_id is not None and session_config.get(mode_id) != "default":
             raise BackendError(
@@ -443,13 +463,16 @@ class AcpBackend:
                 f"({mode_id}={session_config.get(mode_id)!r})"
             )
         if usage_command:
-            offset = len(conn.updates)
+            with conn._state_lock:
+                offset = len(conn.updates)
             perm_offset = len(conn._perm_tc_events)
             telemetry = {"command": usage_command}
             try:
                 conn.request("session/prompt", {"sessionId": sid, "prompt": [
                     {"type": "text", "text": usage_command}]}, self.timeout)
-                telemetry["text"] = summarize(conn.updates[offset:])[0]
+                with conn._state_lock:
+                    usage_tail = list(conn.updates[offset:])
+                telemetry["text"] = summarize(usage_tail)[0]
                 match = re.search(r"(?:^|\n)Session total: (\d+) input, (\d+) output(?:\n|$)", telemetry["text"])
                 if match:
                     telemetry["usage"] = {"inputTokens": int(match[1]), "outputTokens": int(match[2])}
@@ -459,15 +482,16 @@ class AcpBackend:
                 telemetry["error"] = str(exc)
             finally:
                 # A diagnostic command must never become part of the answer or tool audit.
-                del conn.updates[offset:]
+                with conn._state_lock:
+                    del conn.updates[offset:]
                 del conn._perm_tc_events[perm_offset:]
             if conn.mode_violation:
                 raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
             result = {**result, "_nwb_usage_command": telemetry}
         return {**result, "_nwb_session_config": session_config, "_nwb_resolved_model": resolved_model}
 
-    def _configure(self, conn: AcpConnection, sid: str, session: dict,
-                   *, enforce_default_mode: bool = False) -> tuple[dict, str | None, str | None]:
+    def _configure(self, conn: AcpConnection, sid: str, session: dict, session_pos: int = 0,
+                   *, enforce_default_mode: bool = False) -> tuple[dict, str | None, str | None, int, int]:
         wanted = dict(self.spec.options.get("config", {}))
         mode_id: str | None = None
         if enforce_default_mode:
@@ -482,7 +506,7 @@ class AcpBackend:
                     "supporting 'default' permission gating"
                 )
             mode_id = mode_opt["id"]
-            wanted[mode_id] = "default"
+            wanted.pop(mode_id, None)
         effort = self.spec.options.get("effort", "default")
         source = self.spec.options.get("effort_source")
         if source == "model-id":
@@ -500,8 +524,13 @@ class AcpBackend:
             wanted[option] = effort
         if self.spec.model:
             wanted = {"model": self.spec.model, **wanted}
+        if mode_id is not None:
+            # Confirm/apply permission mode LAST so earlier model/effort switches cannot leave it off 'default'.
+            wanted[mode_id] = "default"
         options = session.get("configOptions") or []
         resolved_model = (session.get("models") or {}).get("currentModelId")
+        baseline_pos = session_pos
+        model_pos = session_pos if resolved_model is not None else 0
         for cid, value in wanted.items():
             opt = next((o for o in options if o.get("id") == cid), None)
             if opt is None and cid == "model":
@@ -511,25 +540,46 @@ class AcpBackend:
                     available = [m.get("modelId") for m in session["models"].get("availableModels", [])]
                     if value not in available:
                         raise BackendError(f"model {value!r} not offered; available: {available}")
-                    reply = conn.request("session/set_model", {"sessionId": sid, "modelId": value}, 60)
-                    resolved_model = (reply.get("models") or {}).get("currentModelId")
+                    with conn._state_lock:
+                        offset = len(conn.updates)
+                    reply, set_model_pos = conn.request_with_pos(
+                        "session/set_model", {"sessionId": sid, "modelId": value}, 60,
+                    )
+                    reported_model = (reply.get("models") or {}).get("currentModelId")
+                    if reported_model is not None:
+                        resolved_model = reported_model
+                    else:
+                        resolved_model = None
+                        with conn._state_lock:
+                            model_tail = list(conn.updates[offset:set_model_pos])
+                        for update in model_tail:
+                            if update.get("sessionUpdate") == "current_model_update" and "currentModelId" in update:
+                                resolved_model = update.get("currentModelId")
+                    model_pos = set_model_pos
                     continue
                 raise BackendError(f"agent has no config option {cid!r}")
             values = option_values(opt.get("options", []))
             if value not in values:
                 raise BackendError(f"{cid}={value!r} not offered; available: {values}")
             if opt.get("currentValue") != value:
-                offset = len(conn.updates)
-                reply = conn.request("session/set_config_option", {
+                with conn._state_lock:
+                    offset = len(conn.updates)
+                reply, reply_pos = conn.request_with_pos("session/set_config_option", {
                     "sessionId": sid, "configId": opt["id"], "value": value}, 60)
                 reported = reply.get("configOptions")
-                if reported is None:
-                    for update in conn.updates[offset:]:
-                        if update.get("sessionUpdate") == "config_option_update":
-                            reported = update.get("configOptions") or reported
                 if reported is not None:
                     options = reported
-                confirmed = next((o for o in options if o.get("id") == opt["id"]), {})
+                    baseline_pos = reply_pos
+                else:
+                    with conn._state_lock:
+                        cfg_tail = list(conn.updates[offset:reply_pos])
+                    for update in cfg_tail:
+                        if update.get("sessionUpdate") == "config_option_update" and update.get("configOptions"):
+                            reported = update.get("configOptions")
+                    if reported is not None:
+                        options = reported
+                        baseline_pos = reply_pos
+                confirmed = next((o for o in options if isinstance(o, dict) and o.get("id") == opt["id"]), {})
                 if confirmed.get("currentValue") != value:
                     raise BackendError(f"agent did not confirm {cid}={value!r}")
         current = {o["id"]: o.get("currentValue") for o in options if isinstance(o, dict) and "id" in o}
@@ -544,7 +594,15 @@ class AcpBackend:
         )
         if model_option:
             resolved_model = model_option.get("currentValue")
-        return current, resolved_model, mode_id
+            model_baseline_pos = baseline_pos
+        else:
+            with conn._state_lock:
+                intervening = list(conn.updates[model_pos:baseline_pos])
+            for update in intervening:
+                if update.get("sessionUpdate") == "current_model_update" and "currentModelId" in update:
+                    resolved_model = update.get("currentModelId")
+            model_baseline_pos = max(baseline_pos, model_pos)
+        return current, resolved_model, mode_id, baseline_pos, model_baseline_pos
 
 
 def acp_usage(result: dict, updates: list[dict]) -> dict | None:
