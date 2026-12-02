@@ -139,8 +139,21 @@ class CodexBackend:
                 raise BackendError(f"codex timed out after {self.timeout}s") from e
         events = parse_events(proc.stdout)
         thread_id = next((e.get("thread_id") for e in events if e.get("type") == "thread.started"), None)
-        failures = [e for e in events if e.get("type") in ("turn.failed", "error")]
-        if proc.returncode != 0 or failures or not thread_id:
+        last_completed = max((i for i, e in enumerate(events) if e.get("type") == "turn.completed"), default=-1)
+        # Codex CLI emits transient `{"type": "error", "message": "Reconnecting... N/5 (...)"}` notices
+        # mid-stream; ignore them only when they precede a successful `turn.completed` and zero exit.
+        failures = [
+            e for i, e in enumerate(events)
+            if e.get("type") == "turn.failed" or (
+                e.get("type") == "error" and not (
+                    proc.returncode == 0
+                    and i < last_completed
+                    and isinstance(e.get("message"), str)
+                    and e["message"].startswith("Reconnecting...")
+                )
+            )
+        ]
+        if proc.returncode != 0 or failures or not thread_id or last_completed < 0:
             detail = json.dumps(failures[-1], ensure_ascii=False) if failures else proc.stderr.strip()[-800:]
             raise BackendError(f"codex exited {proc.returncode}: {detail}")
 
@@ -150,7 +163,7 @@ class CodexBackend:
             "backend": "codex", "model": self.spec.model, "client": cli_version("codex"), "thread_id": thread_id,
             "seconds": round(time.monotonic() - started, 1),
             "tools_used": [_item_tool_name(i) for i in items if i.get("type") not in ("agent_message", "reasoning")],
-            "usage": next((e.get("usage") for e in events if e.get("type") == "turn.completed"), None),
+            "usage": events[last_completed].get("usage"),
         }
         meta.update(tokens=tokens("codex", meta["usage"]), resolved_model=None, cost_usd_reported=None)
         resp = Response(text=messages[-1] if messages else "", meta=meta)

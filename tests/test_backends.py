@@ -406,3 +406,38 @@ def test_codex_legacy_effort_and_generation_excludes_input_copies(tmp_path):
     (generated / "output.png").write_bytes(b"output")
     files = backend._collect_images("s", tmp_path / "out", [source])
     assert [p.read_bytes() for p in files] == [b"output"]
+
+
+def test_codex_ignores_recovered_reconnect_errors_but_fails_real_errors(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr("nwb.backends.codex.cli_version", lambda _: "test")
+    spec = ModelSpec("x", "codex", "openai", "gpt-6.2-astra", frozenset({"text"}), {"effort": "xhigh"})
+
+    def fake_run(events, rc=0):
+        monkeypatch.setattr("nwb.backends.subprocess.run", lambda command, **kwargs: SimpleNamespace(
+            stdout="\n".join(json.dumps(e) for e in events), stderr="", returncode=rc))
+
+    # Transient Reconnecting... notice before a clean turn.completed succeeds.
+    fake_run([
+        {"type": "thread.started", "thread_id": "t1"},
+        {"type": "error", "message": "Reconnecting... 2/5 (Selected model is at capacity.)"},
+        {"type": "item.completed", "item": {"type": "agent_message", "text": "Done"}},
+        {"type": "turn.completed", "usage": {"input_tokens": 50, "cached_input_tokens": 10, "output_tokens": 20}},
+    ])
+    resp = CodexBackend(spec).run(Request("hello"))
+    assert resp.text == "Done" and resp.meta["tokens"]["output"] == 20
+
+    # Unrecovered reconnect, post-completion error, non-reconnect error, or turn.failed still fail.
+    for bad_events in (
+        [{"type": "thread.started", "thread_id": "t1"}, {"type": "error", "message": "Reconnecting... 5/5"}],
+        [{"type": "thread.started", "thread_id": "t1"}, {"type": "turn.completed", "usage": {}},
+         {"type": "error", "message": "Reconnecting... 1/5"}],
+        [{"type": "thread.started", "thread_id": "t1"}, {"type": "error", "message": "fatal stream error"},
+         {"type": "turn.completed", "usage": {}}],
+        [{"type": "thread.started", "thread_id": "t1"}, {"type": "turn.failed", "error": {"message": "cap"}},
+         {"type": "turn.completed", "usage": {}}],
+    ):
+        fake_run(bad_events)
+        with pytest.raises(BackendError, match="codex exited 0"):
+            CodexBackend(spec).run(Request("hello"))
