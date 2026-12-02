@@ -250,16 +250,34 @@ def static_gates_blender(script: str | None, kind: str = "blender-s1") -> list[s
     return failures
 
 
-def _discover_opt_mounts(blender_exe: str) -> tuple[str, ...]:
+_OPT_MOUNTS_CACHE: dict[str, tuple[str, ...]] = {}
+_SYSTEMD_SCOPE_CACHE: dict[str, bool] = {}
+
+
+def _deadline_timeout(default_sec: float, deadline: float | None, phase: str) -> float:
+    if deadline is None:
+        return default_sec
+    rem = deadline - time.monotonic()
+    if rem <= 0.5:
+        raise TimeoutError(f"render budget exhausted during {phase}")
+    return min(default_sec, rem)
+
+
+def _discover_opt_mounts(blender_exe: str, *, deadline: float | None = None) -> tuple[str, ...]:
     """Discover minimal read-only `/opt/<subdir>` paths needed by Blender (e.g. ROCm/oneAPI libs on Arch
     or `/opt/blender` tarball installs). Never mounts `/home`, `/tmp`, `/var`, `/etc`, or the repo."""
-    mounts: set[str] = set()
     resolved = Path(blender_exe).resolve()
+    key = str(resolved)
+    if key in _OPT_MOUNTS_CACHE:
+        return _OPT_MOUNTS_CACHE[key]
+    mounts: set[str] = set()
     parts = resolved.parts
     if len(parts) >= 3 and parts[1] == "opt":
         mounts.add(f"/opt/{parts[2]}")
+    probe_timeout = _deadline_timeout(15.0, deadline, "mount discovery")
+    timed_out = False
     try:
-        out = subprocess.run(["ldd", str(resolved)], capture_output=True, text=True, timeout=15)
+        out = subprocess.run(["ldd", str(resolved)], capture_output=True, text=True, timeout=probe_timeout)
         for line in out.stdout.splitlines():
             m = re.search(r"=>\s+(/\S+)", line)
             if not m:
@@ -268,26 +286,47 @@ def _discover_opt_mounts(blender_exe: str) -> tuple[str, ...]:
             lparts = lib_path.parts
             if len(lparts) >= 3 and lparts[1] == "opt":
                 mounts.add(f"/opt/{lparts[2]}")
-    except (OSError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        if deadline is not None:
+            raise TimeoutError("render budget exhausted during mount discovery") from exc
+    except OSError:
         pass
-    return tuple(sorted(p for p in mounts if os.path.isdir(p)))
+    result = tuple(sorted(p for p in mounts if os.path.isdir(p)))
+    if not timed_out:
+        _OPT_MOUNTS_CACHE[key] = result
+    return result
 
 
-@functools.cache
-def _systemd_scope_available() -> bool:
-    """Check whether `systemd-run --user --scope` with MemoryMax, MemorySwapMax=0, and TasksMax works."""
+def _systemd_scope_available(*, deadline: float | None = None) -> bool:
+    """Check whether `systemd-run --user --scope` with MemoryMax, MemorySwapMax=0, OOMPolicy=kill, and TasksMax works."""
+    if "ok" in _SYSTEMD_SCOPE_CACHE:
+        return _SYSTEMD_SCOPE_CACHE["ok"]
     if shutil.which("systemd-run") is None:
+        _SYSTEMD_SCOPE_CACHE["ok"] = False
         return False
+    probe_timeout = _deadline_timeout(10.0, deadline, "cgroup check")
     try:
         res = subprocess.run(
             ["systemd-run", "--user", "--scope", "--quiet",
-             "-p", f"MemoryMax={MEMORY_MAX}", "-p", "MemorySwapMax=0", "-p", f"TasksMax={TASKS_MAX}",
+             "-p", f"MemoryMax={MEMORY_MAX}", "-p", "MemorySwapMax=0",
+             "-p", "OOMPolicy=kill", "-p", f"TasksMax={TASKS_MAX}",
              "--", "true"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=probe_timeout,
         )
-        return res.returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
+        ok = res.returncode == 0
+        _SYSTEMD_SCOPE_CACHE["ok"] = ok
+        return ok
+    except subprocess.TimeoutExpired as exc:
+        if deadline is not None:
+            raise TimeoutError("render budget exhausted during cgroup check") from exc
         return False
+    except OSError:
+        _SYSTEMD_SCOPE_CACHE["ok"] = False
+        return False
+
+
+_systemd_scope_available.cache_clear = _SYSTEMD_SCOPE_CACHE.clear
 
 
 def _sandbox_host_env(use_systemd: bool) -> dict[str, str]:
@@ -337,6 +376,7 @@ def _build_bwrap_cmd(
     allow_gpu: bool = False,
     require_cgroup: bool = True,
     use_systemd: bool | None = None,
+    deadline: float | None = None,
 ) -> tuple[list[str], bool]:
     """Construct a fail-closed bubblewrap command line wrapping Blender.
 
@@ -349,7 +389,7 @@ def _build_bwrap_cmd(
         raise ValueError("blender executable not found")
 
     if use_systemd is None:
-        use_systemd = _systemd_scope_available()
+        use_systemd = _systemd_scope_available(deadline=deadline) if deadline is not None else _systemd_scope_available()
     if require_cgroup and not use_systemd and os.environ.get("NWB_BLENDER_ALLOW_NO_CGROUP") != "1":
         raise ValueError(
             "systemd-run --user --scope (for cgroup MemoryMax/TasksMax enforcement) is unavailable; "
@@ -367,7 +407,8 @@ def _build_bwrap_cmd(
 
     cmd += ["--ro-bind-try", "/etc/ld.so.cache", "/etc/ld.so.cache"]
 
-    for opt_dir in _discover_opt_mounts(resolved_blender):
+    opt_mounts = _discover_opt_mounts(resolved_blender, deadline=deadline) if deadline is not None else _discover_opt_mounts(resolved_blender)
+    for opt_dir in opt_mounts:
         cmd += ["--ro-bind", opt_dir, opt_dir]
 
     cmd += [
@@ -401,6 +442,7 @@ def _build_bwrap_cmd(
             "systemd-run", "--user", "--scope", "--quiet",
             "-p", f"MemoryMax={MEMORY_MAX}",
             "-p", "MemorySwapMax=0",
+            "-p", "OOMPolicy=kill",
             "-p", f"TasksMax={TASKS_MAX}",
             "--", *cmd,
         ]
@@ -534,15 +576,15 @@ def _run_sandboxed(
 
 
 def _probe_cycles_device(
-    bwrap_exe: str, blender_exe: str, req: str, *, timeout: float = 45.0,
-) -> tuple[str, tuple[str, ...]]:
+    bwrap_exe: str, blender_exe: str, req: str, *, deadline: float | None = None,
+) -> tuple[str, tuple[str, ...], bool]:
     """Verify Cycles OPTIX/CUDA GPU rendering with a tiny trusted render inside the Phase 2 bwrap sandbox."""
     if req == "cpu":
-        return "CPU", ()
+        return "CPU", (), False
     if not glob.glob("/dev/nvidia[0-9]*"):
         if req != "auto":
             raise ValueError(f"NWB_BLENDER_DEVICE={req!r} requested, but no /dev/nvidia* devices exist")
-        return "CPU", ()
+        return "CPU", (), False
     probe_expr = (
         "import bpy, json\n"
         "s = bpy.context.scene\n"
@@ -575,21 +617,23 @@ def _probe_cycles_device(
         blender_args=["-b", "--factory-startup", "--offline-mode", "--disable-autoexec", "--python-expr", probe_expr],
         allow_gpu=True,
         require_cgroup=False,
+        deadline=deadline,
     )
-    rc, stdout, stderr, timed_out, _ = _run_sandboxed(cmd, timeout=max(0.5, float(timeout)), use_systemd=use_systemd)
+    probe_timeout = _deadline_timeout(45.0, deadline, "Cycles GPU probe")
+    rc, stdout, stderr, timed_out, _ = _run_sandboxed(cmd, timeout=probe_timeout, use_systemd=use_systemd)
     if not timed_out and rc == 0:
         for line in stdout.splitlines():
             if line.startswith("NWB_DEVICE:"):
                 backend, devs = json.loads(line.removeprefix("NWB_DEVICE:"))
                 if backend != "CPU":
-                    return str(backend), tuple(str(d) for d in devs)
+                    return str(backend), tuple(str(d) for d in devs), False
     if req != "auto":
         detail = (stderr or stdout).strip()[-400:]
         raise ValueError(
             f"NWB_BLENDER_DEVICE={req!r} requested, but a trusted Cycles {req.upper()} render failed"
             + (f": {detail}" if detail else "")
         )
-    return "CPU", ()
+    return "CPU", (), timed_out
 
 
 _BLENDER_INFO_CACHE: dict[tuple[str, str | None, str | None], BlenderInfo] = {}
@@ -613,14 +657,6 @@ def _blender_info_for(
     if not blender_exe:
         raise ValueError("Blender tasks require `blender` on PATH")
 
-    def _cap(default_sec: float) -> float:
-        if deadline is None:
-            return default_sec
-        rem = deadline - time.monotonic()
-        if rem <= 0.5:
-            raise TimeoutError("render budget exhausted during Blender discovery")
-        return min(default_sec, rem)
-
     cmd, use_systemd = _build_bwrap_cmd(
         bwrap_exe,
         blender_exe,
@@ -628,8 +664,10 @@ def _blender_info_for(
         chdir="/tmp",
         blender_args=["--version"],
         require_cgroup=True,
+        deadline=deadline,
     )
-    rc, stdout, stderr, timed_out, _ = _run_sandboxed(cmd, timeout=_cap(30.0), use_systemd=use_systemd)
+    ver_timeout = _deadline_timeout(30.0, deadline, "Blender discovery")
+    rc, stdout, stderr, timed_out, _ = _run_sandboxed(cmd, timeout=ver_timeout, use_systemd=use_systemd)
     if timed_out:
         raise TimeoutError("sandboxed blender --version timed out")
     if rc != 0:
@@ -642,9 +680,13 @@ def _blender_info_for(
         raise ValueError(f"could not parse Blender version from: {stdout[:300]!r}")
     version_string = ver_match.group(1)
     build_hash = hash_match.group(1) if hash_match else "unknown"
-    compute_device, gpu_devices = _probe_cycles_device(bwrap_exe, blender_exe, req, timeout=_cap(45.0))
+    compute_device, gpu_devices, probe_timed_out = _probe_cycles_device(
+        bwrap_exe, blender_exe, req, deadline=deadline,
+    )
     info = BlenderInfo(blender_exe, bwrap_exe, version_string, build_hash, compute_device, gpu_devices)
-    _BLENDER_INFO_CACHE[key] = info
+    # Never poison the cache with a CPU fallback caused only by a shortened deadline on the GPU probe.
+    if not (probe_timed_out and deadline is not None):
+        _BLENDER_INFO_CACHE[key] = info
     return info
 
 
@@ -994,11 +1036,6 @@ def run_two_phase(
 
     mode_tag = f"blender-cycles-{info.compute_device.lower()}"
 
-    def _remaining(default_cap: float) -> float:
-        if deadline is None:
-            return default_cap
-        return max(0.5, min(default_cap, deadline - time.monotonic()))
-
     if deadline is not None and deadline - time.monotonic() <= 0.5:
         return {
             "gates": ["render budget exhausted before build phase"],
@@ -1030,24 +1067,32 @@ def run_two_phase(
         p1_blend_file.write_bytes(b"")
         p1_res_file.write_bytes(b"")
 
-        p1_timeout = _remaining(BUILD_TIMEOUT)
-        p1_cmd, p1_systemd = _build_bwrap_cmd(
-            info.bwrap,
-            info.executable,
-            binds=[
-                (str(p1_in), "/job/in", False),
-                (str(p1_out), "/job/out", False),
-                (str(p1_blend_file), "/job/out/scene.blend", True),
-                (str(p1_res_file), "/job/out/build_result.json", True),
-            ],
-            chdir="/tmp",
-            allow_gpu=False,
-            blender_args=[
-                "-b", "--factory-startup", "--offline-mode", "--disable-autoexec",
-                "--python-exit-code", "1", "-t", str(BLENDER_THREADS),
-                "--python", "/harness/build.py", "--", "/job/in/build_job.json",
-            ],
-        )
+        try:
+            p1_cmd, p1_systemd = _build_bwrap_cmd(
+                info.bwrap,
+                info.executable,
+                binds=[
+                    (str(p1_in), "/job/in", False),
+                    (str(p1_out), "/job/out", False),
+                    (str(p1_blend_file), "/job/out/scene.blend", True),
+                    (str(p1_res_file), "/job/out/build_result.json", True),
+                ],
+                chdir="/tmp",
+                allow_gpu=False,
+                deadline=deadline,
+                blender_args=[
+                    "-b", "--factory-startup", "--offline-mode", "--disable-autoexec",
+                    "--python-exit-code", "1", "-t", str(BLENDER_THREADS),
+                    "--python", "/harness/build.py", "--", "/job/in/build_job.json",
+                ],
+            )
+            p1_timeout = _deadline_timeout(BUILD_TIMEOUT, deadline, "build setup")
+        except TimeoutError as exc:
+            return {
+                "gates": [str(exc)],
+                "mode": mode_tag, "frames": [], "views": [],
+                "blender": {"version": info.version_string, "build_hash": info.build_hash, "device": info.compute_device},
+            }, []
         rc1, out1, err1, timed_out1, quota1 = _run_sandboxed(
             p1_cmd, timeout=p1_timeout, use_systemd=p1_systemd, watch_dir=p1_out
         )
@@ -1141,13 +1186,13 @@ def run_two_phase(
                 "preview_fps": PREVIEW_FPS,
                 "device": run_device.lower(),
             })
-            p2_t = _remaining(render_timeout)
             p2_cmd, p2_systemd = _build_bwrap_cmd(
                 info.bwrap,
                 info.executable,
                 binds=[(str(p2_in), "/job/in", False), (str(run_out), "/job/out", True)],
                 chdir="/job/out",
                 allow_gpu=(run_device != "CPU"),
+                deadline=deadline,
                 blender_args=[
                     "-b", "--factory-startup", "--offline-mode", "--disable-autoexec",
                     "--disable-depsgraph-on-file-load",
@@ -1156,24 +1201,32 @@ def run_two_phase(
                     "--python", "/harness/render.py", "--", "/job/in/render_job.json",
                 ],
             )
+            p2_t = _deadline_timeout(render_timeout, deadline, "render setup")
             rc, out, err, to, qe = _run_sandboxed(p2_cmd, timeout=p2_t, use_systemd=p2_systemd, watch_dir=run_out)
             return rc, out, err, to, qe, p2_t
 
-        rc2, out2, err2, timed_out2, quota2, p2_timeout = _exec_phase2(info.compute_device, p2_out)
-        # Under `auto`, if a GPU Phase 2 crashes or times out, retry once cleanly on CPU (if budget remains).
-        if (
-            req_dev == "auto"
-            and info.compute_device != "CPU"
-            and quota2 is None
-            and (rc2 != 0 or timed_out2)
-            and (deadline is None or deadline - time.monotonic() > 2.0)
-        ):
-            for child in p2_out.iterdir():
-                if child.is_dir():
-                    shutil.rmtree(child, ignore_errors=True)
-                else:
-                    child.unlink(missing_ok=True)
-            rc2, out2, err2, timed_out2, quota2, p2_timeout = _exec_phase2("CPU", p2_out)
+        try:
+            rc2, out2, err2, timed_out2, quota2, p2_timeout = _exec_phase2(info.compute_device, p2_out)
+            # Under `auto`, if a GPU Phase 2 crashes or times out, retry once cleanly on CPU (if budget remains).
+            if (
+                req_dev == "auto"
+                and info.compute_device != "CPU"
+                and quota2 is None
+                and (rc2 != 0 or timed_out2)
+                and (deadline is None or deadline - time.monotonic() > 2.0)
+            ):
+                for child in p2_out.iterdir():
+                    if child.is_dir():
+                        shutil.rmtree(child, ignore_errors=True)
+                    else:
+                        child.unlink(missing_ok=True)
+                rc2, out2, err2, timed_out2, quota2, p2_timeout = _exec_phase2("CPU", p2_out)
+        except TimeoutError as exc:
+            return {
+                "gates": [str(exc)],
+                "mode": mode_tag, "frames": [], "views": [],
+                "blender": {"version": info.version_string, "build_hash": info.build_hash, "device": info.compute_device},
+            }, []
 
         if quota2 is not None:
             return {

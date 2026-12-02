@@ -207,7 +207,7 @@ enforced by the two-phase sandbox and Phase 2 checks.
 Both `nwb frontend render` and every agent `render_preview` run Blender inside a fail-closed bubblewrap
 (`bwrap`) sandbox (`--unshare-all`, `--hostname nwb-sandbox`, `--die-with-parent`, `--new-session`,
 `--clearenv`, minimal read-only `/usr` and Blender shared-library mounts, bounded 256 MB `--tmpfs /tmp`,
-cgroup `MemoryMax=4G`, `MemorySwapMax=0`, and `TasksMax=256` via `systemd-run --user`, `RLIMIT_FSIZE`,
+cgroup `MemoryMax=4G`, `MemorySwapMax=0`, `OOMPolicy=kill`, and `TasksMax=256` via `systemd-run --user`, `RLIMIT_FSIZE`,
 `RLIMIT_CORE=0`, CPU thread cap, bounded host stdio tail readers, bounded directory entry/byte quotas,
 and hard timeout with process-group SIGKILL). If `blender`, `bwrap`, or a working user cgroup scope is
 missing (unless explicitly bypassed with `NWB_BLENDER_ALLOW_NO_CGROUP=1`), Blender stages fail at preflight

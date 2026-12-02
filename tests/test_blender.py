@@ -181,13 +181,18 @@ def test_blender_static_ast_gate_preflight_and_cgroup_fail_closed(tmp_path, monk
         frontend_blender.blender_info()
     frontend_blender._blender_info_for.cache_clear()
 
-    # Fail-closed when systemd user cgroup is unavailable unless NWB_BLENDER_ALLOW_NO_CGROUP=1.
+    # Setup probes obey the absolute deadline instead of ignoring it with fixed timeouts.
     fake_bwrap = tmp_path / "bwrap"
     fake_blender = tmp_path / "blender"
     fake_bwrap.write_text("", encoding="utf-8")
     fake_blender.write_text("", encoding="utf-8")
-    monkeypatch.setattr(frontend_blender, "_systemd_scope_available", lambda: False)
-    monkeypatch.setattr(frontend_blender, "_discover_opt_mounts", lambda _: ())
+    frontend_blender._OPT_MOUNTS_CACHE.clear()
+    with pytest.raises(TimeoutError, match="mount discovery"):
+        frontend_blender._discover_opt_mounts(str(fake_blender), deadline=0.0)
+
+    # Fail-closed when systemd user cgroup is unavailable unless NWB_BLENDER_ALLOW_NO_CGROUP=1.
+    monkeypatch.setattr(frontend_blender, "_systemd_scope_available", lambda **kw: False)
+    monkeypatch.setattr(frontend_blender, "_discover_opt_mounts", lambda *a, **kw: ())
     monkeypatch.delenv("NWB_BLENDER_ALLOW_NO_CGROUP", raising=False)
     with pytest.raises(ValueError, match="cgroup"):
         frontend_blender._build_bwrap_cmd(
@@ -199,12 +204,12 @@ def test_blender_static_ast_gate_preflight_and_cgroup_fail_closed(tmp_path, monk
     )
     assert not use_systemd and "--hostname" in cmd and "nwb-sandbox" in cmd
 
-    # When systemd scope is available, both MemoryMax and MemorySwapMax=0 and TasksMax are enforced.
-    monkeypatch.setattr(frontend_blender, "_systemd_scope_available", lambda: True)
+    # When systemd scope is available, MemoryMax, MemorySwapMax=0, OOMPolicy=kill, and TasksMax are enforced.
+    monkeypatch.setattr(frontend_blender, "_systemd_scope_available", lambda **kw: True)
     cmd_sd, use_sd = frontend_blender._build_bwrap_cmd(
         str(fake_bwrap), str(fake_blender), binds=[], chdir="/tmp", blender_args=["--version"], require_cgroup=True,
     )
-    assert use_sd and "MemoryMax=4G" in cmd_sd and "MemorySwapMax=0" in cmd_sd and "TasksMax=256" in cmd_sd
+    assert use_sd and "MemoryMax=4G" in cmd_sd and "MemorySwapMax=0" in cmd_sd and "OOMPolicy=kill" in cmd_sd and "TasksMax=256" in cmd_sd
 
     # Preflight checks Blender version series, backend allowlist, and no-tools ACP patches.
     monkeypatch.setattr(frontend_blender, "blender_info", lambda: frontend_blender.BlenderInfo("/usr/bin/blender", "/usr/bin/bwrap", "5.2.9", "abc"))
@@ -558,13 +563,17 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     assert frontend.disallowed_tools({"kind": "blender-s1", "meta": {"tools_used": ["nwb_blender.write_scene", "todo_list", "SetTodoList"]}}) == []
     assert frontend.disallowed_tools({"kind": "2d-s1", "meta": {"tools_used": ["todo_list"]}}) == ["todo_list"]
 
-    # Full subprocess ACP round-trip enforces mode="default", resolves friendly title + _meta identically in
-    # permissions and tools_used, and prefers /usage session totals over partial last-turn protocol counters.
+    # Full subprocess ACP round-trip enforces mode="default" (ignoring stale pre-configure yolo updates),
+    # propagates qualified identity from request_permission into tools_used, and prefers /usage totals.
     fake_acp = Path(__file__).with_name("fake_acp_agent.py")
     spec = ModelSpec("agy", "acp", "google", "b", frozenset({"vision"}), {
         "command": [sys.executable, str(fake_acp)],
         "usage_command": "/usage",
-        "env": {"FAKE_ACP_META_TOOL": "1", "FAKE_USAGE_SESSION_TOTAL": "500 input, 200 output"},
+        "env": {
+            "FAKE_STALE_MODE_ON_MODEL": "1",
+            "FAKE_ACP_PERM_META_ONLY": "1",
+            "FAKE_USAGE_SESSION_TOTAL": "500 input, 200 output",
+        },
         "timeout": 30,
     })
     resp = AcpBackend(spec).run(Request(prompt="build", mcp_servers=[srv], allowed_tools=["nwb_blender.write_scene"]))
@@ -574,14 +583,16 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     assert resp.meta["permissions"] == [{"tool": "nwb_blender.write_scene", "decision": "allow_once"}]
     assert resp.meta["tokens"] == {"input": 500, "output": 200, "reasoning": None, "cached_input": None, "cache_write": None}
 
-    # Leaving 'default' mode mid-session (even if switching back before end_turn) aborts immediately.
-    flipper = ModelSpec("flip-acp", "acp", "other", "b", frozenset({"vision"}), {
-        "command": [sys.executable, str(fake_acp)],
-        "env": {"FAKE_FLIP_MODE": "1"},
-        "timeout": 30,
-    })
-    with pytest.raises(BackendError, match="left 'default' permission mode"):
-        AcpBackend(flipper).run(Request(prompt="build", mcp_servers=[srv], allowed_tools=["nwb_blender.write_scene"]))
+    # Leaving 'default' mode mid-session (or during /usage diagnostic prompt) aborts and fails the session.
+    for env_flag in ("FAKE_FLIP_MODE", "FAKE_FLIP_MODE_IN_USAGE"):
+        flipper = ModelSpec("flip-acp", "acp", "other", "b", frozenset({"vision"}), {
+            "command": [sys.executable, str(fake_acp)],
+            "usage_command": "/usage",
+            "env": {env_flag: "1"},
+            "timeout": 30,
+        })
+        with pytest.raises(BackendError, match="left 'default' permission mode"):
+            AcpBackend(flipper).run(Request(prompt="build", mcp_servers=[srv], allowed_tools=["nwb_blender.write_scene"]))
 
     # ACP agent without a 'mode' permission-gating option fails closed in MCP agent mode.
     unguarded = ModelSpec("bad-acp", "acp", "other", "b", frozenset({"vision"}), {

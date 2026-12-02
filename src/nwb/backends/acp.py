@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -106,7 +107,7 @@ def _install_antigravity_pretool_hook(cwd: Path, allowed_map: dict[str, str]) ->
         "nwb-mcp-only-gate": {
             "PreToolUse": [{
                 "matcher": "*",
-                "hooks": [{"type": "command", "command": f"{sys.executable} -P ./nwb_mcp_gate.py", "timeout": 10}],
+                "hooks": [{"type": "command", "command": f"{shlex.quote(sys.executable)} -P ./nwb_mcp_gate.py", "timeout": 10}],
             }]
         }
     }), encoding="utf-8")
@@ -146,6 +147,7 @@ class AcpConnection:
         self.allowed_mcp_map = allowed_mcp_map or {}
         self.updates: list[dict] = []
         self.permissions: list[dict] = []
+        self._perm_tc_events: list[tuple[int, dict]] = []
         self._pending: dict[int, list] = {}
         self._next_id = 0
         self._expired = False
@@ -203,14 +205,17 @@ class AcpConnection:
         except OSError:
             pass
 
-    def _check_mode_update(self, upd: dict) -> None:
-        if not self.required_mode_id or self.mode_violation is not None:
+    def _check_mode_update(self, upd: object) -> None:
+        if not self.required_mode_id or self.mode_violation is not None or not isinstance(upd, dict):
             return
         kind = upd.get("sessionUpdate")
         if kind == "config_option_update":
             opts = upd.get("configOptions")
             if isinstance(opts, list):
-                found = next((o for o in opts if o.get("id") == self.required_mode_id), None)
+                found = next(
+                    (o for o in opts if isinstance(o, dict) and o.get("id") == self.required_mode_id),
+                    None,
+                )
                 if found is None:
                     self._trip_mode_violation(f"config option {self.required_mode_id!r} removed mid-session")
                 elif found.get("currentValue") != "default":
@@ -227,6 +232,8 @@ class AcpConnection:
                     msg = json.loads(line)
                 except json.JSONDecodeError:
                     continue
+                if not isinstance(msg, dict):
+                    continue
                 if "method" not in msg:
                     slot = self._pending.get(msg.get("id"))
                     if slot:
@@ -235,9 +242,11 @@ class AcpConnection:
                 elif "id" in msg:
                     self._answer(msg)
                 elif msg["method"] == "session/update":
-                    upd = msg.get("params", {}).get("update", {})
-                    self.updates.append(upd)
-                    self._check_mode_update(upd)
+                    params = msg.get("params")
+                    upd = params.get("update", {}) if isinstance(params, dict) else {}
+                    if isinstance(upd, dict):
+                        self.updates.append(upd)
+                        self._check_mode_update(upd)
         except (OSError, ValueError):
             pass  # the agent was killed mid-read or its pipe closed
         finally:
@@ -256,13 +265,16 @@ class AcpConnection:
                     "error": {"code": -32601, "message": f"{msg['method']} is not supported"}}
         params = msg.get("params", {})
         options = params.get("options", [])
-        incoming_tc = params.get("toolCall") or {}
+        incoming_tc = params.get("toolCall") if isinstance(params.get("toolCall"), dict) else {}
         tc_id = incoming_tc.get("toolCallId")
+        perm_events = getattr(self, "_perm_tc_events", [])
         tool_call: dict = {}
         if tc_id is not None:
-            for upd in self.updates:
-                if upd.get("sessionUpdate") in ("tool_call", "tool_call_update") and upd.get("toolCallId") == tc_id:
-                    _merge_tool_call(tool_call, upd)
+            for ev in _chronological_tool_events(self.updates, perm_events):
+                if ev.get("toolCallId") == tc_id:
+                    _merge_tool_call(tool_call, ev)
+            if isinstance(perm_events, list):
+                perm_events.append((len(self.updates), dict(incoming_tc)))
         _merge_tool_call(tool_call, incoming_tc)
         matched = _match_allowed_mcp_tool(tool_call, self.allowed_mcp_map)
         permit = self.allow_tools or (matched is not None)
@@ -325,7 +337,7 @@ class AcpBackend:
                 raise BackendError(f"{e}{' | stderr: ' + tail if tail else ''}") from e
             finally:
                 conn.close()
-            text, tool_calls, inline = summarize(conn.updates)
+            text, tool_calls, inline = summarize(conn.updates, conn._perm_tc_events)
             tools_used = [
                 (_match_allowed_mcp_tool(c, allowed_map) or _unmatched_tool_label(c, allowed_map))
                 if allowed_map
@@ -395,6 +407,7 @@ class AcpBackend:
             conn, sid, session, enforce_default_mode=bool(req.mcp_servers),
         )
         conn.required_mode_id = mode_id
+        prompt_offset = len(conn.updates)
         usage_command = self.spec.options.get("usage_command")
         if usage_command:
             commands = [c for u in conn.updates if u.get("sessionUpdate") == "available_commands_update"
@@ -409,15 +422,19 @@ class AcpBackend:
         blocks = [{"type": "image", "mimeType": media_type(Path(p)),
                    "data": base64.b64encode(Path(p).read_bytes()).decode()} for p in req.images]
         blocks.append({"type": "text", "text": prompt})
+        if conn.mode_violation:
+            raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
         result = conn.request("session/prompt", {"sessionId": sid, "prompt": blocks}, self.timeout)
         if conn.mode_violation:
             raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
-        for update in conn.updates:
+        # Apply only updates emitted after _configure() confirmed the baseline session_config.
+        for update in conn.updates[prompt_offset:]:
             if update.get("sessionUpdate") == "config_option_update":
                 for option in update.get("configOptions", []):
-                    session_config[option["id"]] = option.get("currentValue")
-                    if option.get("category") == "model" or option["id"] == "model":
-                        resolved_model = option.get("currentValue")
+                    if isinstance(option, dict) and "id" in option:
+                        session_config[option["id"]] = option.get("currentValue")
+                        if option.get("category") == "model" or option["id"] == "model":
+                            resolved_model = option.get("currentValue")
             elif update.get("sessionUpdate") == "current_model_update":
                 resolved_model = update.get("currentModelId")
         if mode_id is not None and session_config.get(mode_id) != "default":
@@ -427,6 +444,7 @@ class AcpBackend:
             )
         if usage_command:
             offset = len(conn.updates)
+            perm_offset = len(conn._perm_tc_events)
             telemetry = {"command": usage_command}
             try:
                 conn.request("session/prompt", {"sessionId": sid, "prompt": [
@@ -442,6 +460,9 @@ class AcpBackend:
             finally:
                 # A diagnostic command must never become part of the answer or tool audit.
                 del conn.updates[offset:]
+                del conn._perm_tc_events[perm_offset:]
+            if conn.mode_violation:
+                raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
             result = {**result, "_nwb_usage_command": telemetry}
         return {**result, "_nwb_session_config": session_config, "_nwb_resolved_model": resolved_model}
 
@@ -511,8 +532,16 @@ class AcpBackend:
                 confirmed = next((o for o in options if o.get("id") == opt["id"]), {})
                 if confirmed.get("currentValue") != value:
                     raise BackendError(f"agent did not confirm {cid}={value!r}")
-        current = {o["id"]: o.get("currentValue") for o in options}
-        model_option = next((o for o in options if o.get("category") == "model" or o["id"] == "model"), None)
+        current = {o["id"]: o.get("currentValue") for o in options if isinstance(o, dict) and "id" in o}
+        if mode_id is not None and current.get(mode_id) != "default":
+            raise BackendError(
+                f"model {self.spec.name}: ACP session did not stay in 'default' permission mode "
+                f"({mode_id}={current.get(mode_id)!r})"
+            )
+        model_option = next(
+            (o for o in options if isinstance(o, dict) and (o.get("category") == "model" or o.get("id") == "model")),
+            None,
+        )
         if model_option:
             resolved_model = model_option.get("currentValue")
         return current, resolved_model, mode_id
@@ -541,8 +570,22 @@ def option_values(options: list) -> list:
     return values
 
 
-def summarize(updates: list[dict]) -> tuple[str, list[dict], list[dict]]:
-    """Fold session/update notifications into reply text, tool calls, and inline image blocks."""
+def _chronological_tool_events(updates: list[dict], perm_events: list[tuple[int, dict]] | None = None):
+    """Yield tool_call / tool_call_update / permission toolCall payloads in exact arrival order."""
+    by_pos: dict[int, list[dict]] = {}
+    for pos, tc in (perm_events or ()):
+        by_pos.setdefault(pos, []).append(tc)
+    for idx, u in enumerate(updates):
+        for tc in by_pos.get(idx, ()):
+            yield tc
+        if isinstance(u, dict) and u.get("sessionUpdate") in ("tool_call", "tool_call_update"):
+            yield u
+    for pos in sorted(p for p in by_pos if p >= len(updates)):
+        yield from by_pos[pos]
+
+
+def summarize(updates: list[dict], perm_events: list[tuple[int, dict]] | None = None) -> tuple[str, list[dict], list[dict]]:
+    """Fold session/update notifications (and permission payloads) into reply text, tool calls, and inline images."""
     text, tools, inline = [], {}, []
     for u in updates:
         kind = u.get("sessionUpdate")
@@ -553,12 +596,13 @@ def summarize(updates: list[dict]) -> tuple[str, list[dict], list[dict]]:
             elif content.get("type") == "image":
                 inline.append(content)
         elif kind in ("tool_call", "tool_call_update"):
-            call = tools.setdefault(u.get("toolCallId"), {})
-            _merge_tool_call(call, u)
             for c in u.get("content") or []:
                 inner = c.get("content") if c.get("type") == "content" else None
                 if inner and inner.get("type") == "image":
                     inline.append(inner)
+    for ev in _chronological_tool_events(updates, perm_events):
+        call = tools.setdefault(ev.get("toolCallId"), {})
+        _merge_tool_call(call, ev)
     return "".join(text), list(tools.values()), inline
 
 

@@ -52,6 +52,8 @@ for line in sys.stdin:
     elif method == "session/set_config_option":
         if params["configId"] == "model":
             model = params["value"]
+            if os.environ.get("FAKE_STALE_MODE_ON_MODEL"):
+                update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
         elif params["configId"] == "mode":
             mode = params["value"]
         elif not os.environ.get("FAKE_IGNORE_EFFORT"):
@@ -59,6 +61,8 @@ for line in sys.stdin:
         send({"jsonrpc": "2.0", "id": rid, "result": {"configOptions": config_options()}})
     elif method == "session/prompt":
         if params["prompt"] == [{"type": "text", "text": "/usage"}]:
+            if os.environ.get("FAKE_FLIP_MODE_IN_USAGE"):
+                update({"sessionUpdate": "current_mode_update", "currentModeId": "yolo"})
             custom_total = os.environ.get("FAKE_USAGE_SESSION_TOTAL")
             text = ("changed format" if os.environ.get("FAKE_USAGE_FORMAT") else
                     f"Context: 30 / 1000 tokens (3%)\nSession total: {custom_total}" if custom_total else
@@ -80,7 +84,13 @@ for line in sys.stdin:
                 update({"sessionUpdate": "config_option_update", "configOptions": [
                     {"id": "mode", "category": "mode", "currentValue": "default"},
                 ]})
-            if os.environ.get("FAKE_ACP_META_TOOL"):
+            if os.environ.get("FAKE_ACP_PERM_META_ONLY"):
+                # Notification only has friendly title; qualified identity arrives only in request_permission.
+                tc_upd = {"sessionUpdate": "tool_call", "toolCallId": "m1", "title": "Write Blender scene",
+                          "kind": "other", "status": "pending"}
+                tc_perm = {"toolCallId": "m1", "title": "Write Blender scene",
+                           "_meta": {"server": "nwb_blender", "tool": "write_scene"}}
+            elif os.environ.get("FAKE_ACP_META_TOOL"):
                 tc_upd = {"sessionUpdate": "tool_call", "toolCallId": "m1", "title": "Write Blender scene",
                           "kind": "other", "status": "pending",
                           "_meta": {"server": "nwb_blender", "tool": "write_scene"}}
