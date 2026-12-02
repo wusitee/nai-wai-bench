@@ -4,7 +4,7 @@ Model-authored Blender Python (`scene.py`) is untrusted. Both Phase 1 (building 
 `scene.py`) and Phase 2 (loading `scene.blend` with `--disable-autoexec`, running data/3D gates, and
 rendering Cycles frames) execute inside a fail-closed bubblewrap (`bwrap`) sandbox with minimal
 read-only runtime mounts, `--unshare-all`, `--hostname nwb-sandbox`, `--clearenv`, bounded `--tmpfs`,
-cgroup `MemoryMax=4G` and `TasksMax=256` via `systemd-run --user`, `RLIMIT_FSIZE`, `RLIMIT_CORE=0`,
+cgroup `MemoryMax=8G` and `TasksMax=256` via `systemd-run --user`, `RLIMIT_FSIZE`, `RLIMIT_CORE=0`,
 CPU thread cap, bounded host stdio tail readers, writable-dir size watchdog, and hard timeout with
 process-group SIGKILL. Phase 3 runs in the parent process to strictly verify the expected manifest,
 regular non-symlink PNGs of exact `W x H`, pixel diffs in Pillow, `preview.gif`, and `render.json`.
@@ -50,7 +50,7 @@ FINAL_SAMPLES = 32
 PREVIEW_GIF_SAMPLES = 8
 AGENT_PREVIEW_SAMPLES = 12
 PREVIEW_FPS = 12
-MEMORY_MAX = "4G"
+MEMORY_MAX = "8G"
 TASKS_MAX = 256
 TMPFS_BYTES = 256 * 1024 * 1024
 MAX_FILE_BYTES = 256 * 1024 * 1024

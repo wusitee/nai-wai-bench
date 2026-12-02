@@ -209,7 +209,7 @@ def test_blender_static_ast_gate_preflight_and_cgroup_fail_closed(tmp_path, monk
     cmd_sd, use_sd = frontend_blender._build_bwrap_cmd(
         str(fake_bwrap), str(fake_blender), binds=[], chdir="/tmp", blender_args=["--version"], require_cgroup=True,
     )
-    assert use_sd and "MemoryMax=4G" in cmd_sd and "MemorySwapMax=0" in cmd_sd and "OOMPolicy=kill" in cmd_sd and "TasksMax=256" in cmd_sd
+    assert use_sd and "MemoryMax=8G" in cmd_sd and "MemorySwapMax=0" in cmd_sd and "OOMPolicy=kill" in cmd_sd and "TasksMax=256" in cmd_sd
 
     # Preflight checks Blender version series, backend allowlist, and no-tools ACP patches.
     monkeypatch.setattr(frontend_blender, "blender_info", lambda: frontend_blender.BlenderInfo("/usr/bin/blender", "/usr/bin/bwrap", "5.2.9", "abc"))
