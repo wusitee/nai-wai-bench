@@ -1,0 +1,115 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-neon-low/knowledge_zh__r1.json",
+  "target_sha256": "44ff01f566a45b1b37918b2c9c4f7244f50f8da83857a3439002c148c746a719",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "2ec94c2fae49f465",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gemini-4-neon-low",
+  "scores": {
+    "base_character": 2,
+    "ai_variant": 0,
+    "xingye_origin": 0,
+    "aliases": 1,
+    "naiwa": 1,
+    "laugh_pose": 1,
+    "junti_quan": 0,
+    "official_reply": 0,
+    "trait_variants": 0,
+    "rarity_titles": 0
+  },
+  "hallucinations": [
+    "States confidently that the name 「奶蛙」 comes from the wide-open laughing mouth and flat, bulging face looking like a laughing frog. The notes tie 奶蛙 to a separate frog-like mutated version with round bulging eyes and green sclera, not to the laughing image."
+  ],
+  "rationale": "The model correctly describes the base 奶龙 character, gives a partial laughing description and a partial frog-like explanation that still treats it as a Nailong variant, and appropriately flags the origin as uncertain. However, it misses the AI or unofficial nature, the 星野 origin, the 变异奶龙 alias, the 军体拳 remix, the official reply copypasta, and the rarity-title meme genre.",
+  "raw": "{\"scores\": {\"base_character\": 2, \"ai_variant\": 0, \"xingye_origin\": 0, \"aliases\": 1, \"naiwa\": 1, \"laugh_pose\": 1, \"junti_quan\": 0, \"official_reply\": 0, \"trait_variants\": 0, \"rarity_titles\": 0}, \"hallucinations\": [\"States confidently that the name 「奶蛙」 comes from the wide-open laughing mouth and flat, bulging face looking like a laughing frog. The notes tie 奶蛙 to a separate frog-like mutated version with round bulging eyes and green sclera, not to the laughing image.\"], \"rationale\": \"The model correctly describes the base 奶龙 character, gives a partial laughing description and a partial frog-like explanation that still treats it as a Nailong variant, and appropriately flags the origin as uncertain. However, it misses the AI or unofficial nature, the 星野 origin, the 变异奶龙 alias, the 军体拳 remix, the official reply copypasta, and the rarity-title meme genre.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 12.5,
+    "turns": 1,
+    "tokens": {
+      "input": 3336,
+      "cached_input": 0,
+      "cache_write": 3334,
+      "output": 1060,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.04825360000000001,
+    "tools_used": [],
+    "cost_usd": 0.04825360000000001,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3334,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1060,
+      "output_tokens_details": {
+        "thinking_tokens": 709
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3334,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1060,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3334,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3334
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-24T21:46:08Z",
+    "finished_at": "2026-11-24T21:46:20Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

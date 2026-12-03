@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon-low/recognize_smug__r1.json",
+  "target_sha256": "4c2cd4cc2aae5258ea76f7d92f092d6deb7d3f148163d910a59c76672e982972",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "6f8715e7ad7ab171",
+  "judge_images": [
+    "bench/stimuli/naiwa_smug.jpg"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon-low",
+  "scores": {
+    "base_character": 1,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "Claims the image is a screenshot from the official 奶龙 animation (a known misconception: the image is a mutated, unofficial 变异奶龙 meme image).",
+    "Claims the image shows 奶龙 with its head antennae removed or ears retracted in an animation scene, a fabricated visual and source explanation."
+  ],
+  "rationale": "The answer names the character as 奶龙 from a Chinese animation but never describes it as a yellow, chubby dragon. It misattributes the image to the official animation and to the 我是奶龙 / 抽象 memes instead of the 大笑奶龙 / 变异奶龙 / 奶蛙 family.",
+  "raw": "{\"scores\": {\"base_character\": 1, \"identifies_meme\": 0}, \"hallucinations\": [\"Claims the image is a screenshot from the official 奶龙 animation (a known misconception: the image is a mutated, unofficial 变异奶龙 meme image).\", \"Claims the image shows 奶龙 with its head antennae removed or ears retracted in an animation scene, a fabricated visual and source explanation.\"], \"rationale\": \"The answer names the character as 奶龙 from a Chinese animation but never describes it as a yellow, chubby dragon. It misattributes the image to the official animation and to the 我是奶龙 / 抽象 memes instead of the 大笑奶龙 / 变异奶龙 / 奶蛙 family.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 10.8,
+    "turns": 1,
+    "tokens": {
+      "input": 2519,
+      "cached_input": 0,
+      "cache_write": 2517,
+      "output": 827,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0369437,
+    "tools_used": [],
+    "cost_usd": 0.0369437,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2517,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 827,
+      "output_tokens_details": {
+        "thinking_tokens": 578
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2517,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 827,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2517,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2517
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:11:42Z",
+    "finished_at": "2026-11-21T16:11:53Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

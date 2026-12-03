@@ -1,0 +1,96 @@
+{
+  "settings_id": "ef70f0402164906c",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-carbon-medium",
+  "vendor": "google",
+  "item": "recognize_en",
+  "modality": "vision",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Who is this character, and which internet meme is this image from? Does the meme have other names?",
+  "images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "answer": "I cannot reliably identify this specific character, the internet meme this image comes from, or its alternative names from my own knowledge alone (without guessing or searching the web). \n\nWhile the pose and yellow, white-bellied design superficially resemble characters like **Nailong** (奶龙 / Milk Dragon), the character's smooth earless/noseless head and dark grey five-fingered hands do not match Nailong, and I don't want to fabricate a character or meme name I'm not certain of.",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 214.9,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4468,
+      "outputTokens": 10259,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 10149,
+      "totalTokens": 14727
+    },
+    "tokens": {
+      "input": 4468,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 10259,
+      "reasoning": 10149
+    },
+    "session_config": {
+      "model": "gemini-4-carbon",
+      "thought_level": "medium",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-carbon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 14727,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "effort": "medium",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "medium"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:09:04Z",
+    "finished_at": "2026-11-18T07:12:39Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

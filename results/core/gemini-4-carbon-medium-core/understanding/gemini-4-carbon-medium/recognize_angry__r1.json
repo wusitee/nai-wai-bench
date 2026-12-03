@@ -1,0 +1,96 @@
+{
+  "settings_id": "ef70f0402164906c",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-carbon-medium",
+  "vendor": "google",
+  "item": "recognize_angry",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "answer": "仅凭我现有的知识，**我无法确认这张表情包中角色的具体名称和出处，也无法确定它对应哪个特定的网络梗**（它可能是我知识截止之后流行起来的新梗，或是我未收录的小众/AI生成形象）。\n\n我只能从画面本身看到这是一个挺着粉色圆肚皮、背着双手、绿眼睛、皱眉生气的红色 3D 卡通形象，配文为“切换愤怒模式😡”（字面上类似常见的表达生气或“红温”情绪的表情包用法），但为避免编造错误信息，我无法给出该角色和原梗的确切名称。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 45.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4465,
+      "outputTokens": 1850,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 1715,
+      "totalTokens": 6315
+    },
+    "tokens": {
+      "input": 4465,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 1850,
+      "reasoning": 1715
+    },
+    "session_config": {
+      "model": "gemini-4-carbon",
+      "thought_level": "medium",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-carbon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 6315,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "effort": "medium",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "medium"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:13:27Z",
+    "finished_at": "2026-11-18T07:14:12Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

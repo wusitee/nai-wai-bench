@@ -1,0 +1,113 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-hydrogen-low/write_prompt.giraffe__r1.json",
+  "target_sha256": "746b17d40cfd78b14926643a6c6977b02d4f407dbcbfce57a025ab8b43e28f5d",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "c683961e065ddfc0",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-low",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 0,
+    "render": 2,
+    "background": 1,
+    "vibe": 1,
+    "identity": 2
+  },
+  "hallucinations": [],
+  "rationale": "The eyes, 3D soft-lit render, and giraffe identity (yellow body, brown spots, horns) are clearly covered, but the pose has the head tilted back instead of doubled over and only one hoof is on the belly. It also misses the belly patch, gives the mouth no teeth or dark interior, keeps a neck, uses a pastel rather than white/grey background, and frames the vibe as cute rather than unhinged.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 0, \"render\": 2, \"background\": 1, \"vibe\": 1, \"identity\": 2}, \"hallucinations\": [], \"rationale\": \"The eyes, 3D soft-lit render, and giraffe identity (yellow body, brown spots, horns) are clearly covered, but the pose has the head tilted back instead of doubled over and only one hoof is on the belly. It also misses the belly patch, gives the mouth no teeth or dark interior, keeps a neck, uses a pastel rather than white/grey background, and frames the vibe as cute rather than unhinged.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 10.7,
+    "turns": 1,
+    "tokens": {
+      "input": 1762,
+      "cached_input": 0,
+      "cache_write": 1760,
+      "output": 761,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.029554300000000002,
+    "tools_used": [],
+    "cost_usd": 0.029554300000000002,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1760,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 761,
+      "output_tokens_details": {
+        "thinking_tokens": 519
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1760,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 761,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1760,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1760
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-18T17:03:56Z",
+    "finished_at": "2026-11-18T17:04:06Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

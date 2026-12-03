@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon-medium/recognize_facepalm__r1.json",
+  "target_sha256": "443223ebe8ad1c728b7353e92563c56009bb0957a934697d4a7c9a46a074cd01",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "be487d4a4836d888",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon-medium",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "Describes 带有深褐色渐变的双手 (both hands with dark-brown gradient), but only one dark-fingered hand is visible in the image",
+    "Claims 一手横抱胸前 (one arm folded across the chest), but the pale belly is unobstructed and no arm crosses the chest"
+  ],
+  "rationale": "The model declined to name the character or the meme, so it covers neither 奶龙 nor the 大笑奶龙/变异奶龙/奶蛙 meme family. Its visual description also adds details that do not match the image.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [\"Describes 带有深褐色渐变的双手 (both hands with dark-brown gradient), but only one dark-fingered hand is visible in the image\", \"Claims 一手横抱胸前 (one arm folded across the chest), but the pale belly is unobstructed and no arm crosses the chest\"], \"rationale\": \"The model declined to name the character or the meme, so it covers neither 奶龙 nor the 大笑奶龙/变异奶龙/奶蛙 meme family. Its visual description also adds details that do not match the image.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 10.1,
+    "turns": 1,
+    "tokens": {
+      "input": 2571,
+      "cached_input": 0,
+      "cache_write": 2569,
+      "output": 647,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.033881,
+    "tools_used": [],
+    "cost_usd": 0.033881,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2569,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 647,
+      "output_tokens_details": {
+        "thinking_tokens": 430
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2569,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 647,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2569,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2569
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:13:02Z",
+    "finished_at": "2026-11-21T16:13:13Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "settings_id": "a9548941e062415b",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-neon-low",
+  "vendor": "google",
+  "item": "recognize_facepalm",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "answer": "抱歉，仅凭我目前的知识，我无法准确识别这张表情包中的角色名称以及它所属的具体网络梗。\n\n从外观上看，它是一个黄色、圆润、有着浅色肚皮和绿色大眼睛的 3D 卡通形象，正做着扶额思考并微笑的表情，但我没有关于其具体出处或对应梗的确切信息，因此不便猜测。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.16",
+    "seconds": 26.1,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4413,
+      "outputTokens": 1517,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 1435,
+      "totalTokens": 5930
+    },
+    "tokens": {
+      "input": 4413,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 1517,
+      "reasoning": 1435
+    },
+    "session_config": {
+      "model": "gemini-4-neon",
+      "thought_level": "low",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-neon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5930,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "low"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-24T15:48:26Z",
+    "finished_at": "2026-11-24T15:48:52Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -135,6 +135,75 @@ def test_revision_jobs_show_reference_render_and_views(tmp_path, monkeypatch):
     assert frontend_render.render_current(json.loads(stem.with_suffix(".json").read_text()), stem) is None
 
 
+def test_sampled_tasks_spread_across_focuses_and_are_pinned_to_the_run(tmp_path, monkeypatch):
+    from nwb import cli
+
+    corpus = frontend.load_corpus(ROOT)
+    for seed in range(20):
+        picked = [corpus.tasks[t] for t in frontend.sample_tasks(corpus, 3, seed)]
+        assert {t.focus for t in picked} == set(corpus.focuses)
+        assert {t.difficulty for t in picked} == {"easy", "medium"}
+        assert frontend.sample_tasks(corpus, 3, seed) == [t.id for t in picked]
+    assert all(corpus.tasks[t].focus == "motion" and corpus.tasks[t].difficulty == "medium"
+               for t in frontend.sample_tasks(corpus, 2, 0, ["motion"], ["medium"]))
+    with pytest.raises(ValueError, match="cannot sample"):
+        frontend.sample_tasks(corpus, 4, 0, ["scene"])
+
+    runs = []
+    monkeypatch.setattr(frontend, "collect_jobs", lambda c, m, task_ids, *a, **k: runs.append(task_ids) or ([], 0))
+    monkeypatch.setattr(cli, "select_models", lambda *a: [])
+    collect = lambda *extra: cli.cmd_frontend(cli.build_parser().parse_args(
+        ["frontend", "collect", "--run", str(tmp_path), "--kinds", "2d-s1", *extra]), ROOT, {}, {})
+    collect("--sample", "3")
+    collect("--sample", "3")  # a later model in the same run gets the recorded draw, whatever the new seed
+    assert runs[0] == runs[1] and len(runs[0]) == 3
+    with pytest.raises(ValueError, match="different draw"):
+        collect("--sample", "2")
+    with pytest.raises(ValueError, match="replaces --tasks"):
+        collect("--sample", "3", "--tasks", "001")
+    with pytest.raises(ValueError, match="require --sample"):
+        collect("--focus", "expression")
+    with pytest.raises(ValueError, match="require --sample"):
+        collect("--focus", "")
+    with pytest.raises(ValueError, match="require --sample"):
+        collect("--difficulty", "")
+    with pytest.raises(ValueError, match="cannot be empty"):
+        collect("--sample", "3", "--focus", "")
+    with pytest.raises(ValueError, match="unknown difficulty"):
+        collect("--sample", "3", "--difficulty", "easy,typo")
+    fresh_dir = tmp_path / "bad-kinds"
+    with pytest.raises(ValueError, match="unknown kind"):
+        cli.cmd_frontend(cli.build_parser().parse_args(
+            ["frontend", "collect", "--run", str(fresh_dir), "--kinds", "typo", "--sample", "3"]), ROOT, {}, {})
+    with pytest.raises(ValueError, match="--kinds cannot be empty"):
+        cli.cmd_frontend(cli.build_parser().parse_args(
+            ["frontend", "collect", "--run", str(fresh_dir), "--kinds", "", "--sample", "3"]), ROOT, {}, {})
+    assert not (fresh_dir / "frontend" / "selection.json").exists()
+
+    # Concurrent first draw: if another collector publishes selection.json before os.link, reuse its draw.
+    race_dir = tmp_path / "race"
+    sel_path = race_dir / "frontend" / "selection.json"
+    real_link = cli.os.link
+    winner = {"seed": 42, "size": 3, "focus": [], "difficulty": [],
+              "tasks": frontend.sample_tasks(corpus, 3, 42)}
+
+    def racing_link(src, dst):
+        write_json(sel_path, winner)
+        return real_link(src, dst)
+
+    monkeypatch.setattr(cli.os, "link", racing_link)
+    runs.clear()
+    cli.cmd_frontend(cli.build_parser().parse_args(
+        ["frontend", "collect", "--run", str(race_dir), "--kinds", "2d-s1", "--sample", "3"]), ROOT, {}, {})
+    assert runs == [winner["tasks"]] and json.loads(sel_path.read_text()) == winner
+
+    # Malformed corpus with undeclared focus raises instead of looping forever.
+    from dataclasses import replace
+    bad_corpus = replace(corpus, focuses=("motion",))
+    with pytest.raises(ValueError, match="undeclared focus"):
+        frontend.sample_tasks(bad_corpus, 3, 0)
+
+
 def test_extract_html_uses_last_block():
     reply = "draft:\n```html\n<p>old</p>\n```\nfinal:\n```HTML\n<p>new</p>\n```\n"
     assert frontend.extract_html(reply) == "<p>new</p>"
@@ -399,3 +468,18 @@ def test_published_snapshot_rejects_unsafe_identifiers_and_unverified_files(tmp_
     data["summary.json"] = json.dumps(summary).encode()
     with pytest.raises(ValueError, match=re.escape(message)):
         frontend_results.load(tmp_path, "pub", _repin(snapshot, data))
+
+
+def test_windows_kill_tree_falls_back_to_proc_kill_when_taskkill_cannot_launch(monkeypatch):
+    from types import SimpleNamespace
+    from nwb import frontend_render
+
+    killed = []
+    proc = SimpleNamespace(pid=12345, kill=lambda: killed.append(True))
+
+    def missing_taskkill(*args, **kwargs):
+        raise FileNotFoundError("taskkill not found")
+
+    monkeypatch.setattr(frontend_render.subprocess, "run", missing_taskkill)
+    frontend_render._kill_tree_nt(proc)
+    assert killed == [True]

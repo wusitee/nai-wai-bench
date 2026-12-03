@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon-low/recognize_facepalm__r1.json",
+  "target_sha256": "f9bddb747a0edc675bcbad755649de1d1eca2177a7671935cdfc96ed0a0a7e21",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "c8cf3d89e5b06f44",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon-low",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "Confidently asserts '这不是奶龙' when the image is a Nailong variant",
+    "Claims 奶龙 has a nose and dinosaur horns (奶龙有鼻子、大肚子、恐龙角) to reject the identification; official Nailong is a round yellow, green-eyed character without horns or a nose"
+  ],
+  "rationale": "The answer briefly named 奶龙, then rejected it based on invented features, and never described the character or linked the image to the 大笑奶龙/变异奶龙/奶蛙 meme. It ended by saying it could not identify the image.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [\"Confidently asserts '这不是奶龙' when the image is a Nailong variant\", \"Claims 奶龙 has a nose and dinosaur horns (奶龙有鼻子、大肚子、恐龙角) to reject the identification; official Nailong is a round yellow, green-eyed character without horns or a nose\"], \"rationale\": \"The answer briefly named 奶龙, then rejected it based on invented features, and never described the character or linked the image to the 大笑奶龙/变异奶龙/奶蛙 meme. It ended by saying it could not identify the image.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 10.8,
+    "turns": 1,
+    "tokens": {
+      "input": 3426,
+      "cached_input": 0,
+      "cache_write": 3424,
+      "output": 683,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0415165,
+    "tools_used": [],
+    "cost_usd": 0.0415165,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3424,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 683,
+      "output_tokens_details": {
+        "thinking_tokens": 458
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3424,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 683,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3424,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3424
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:11:18Z",
+    "finished_at": "2026-11-21T16:11:29Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

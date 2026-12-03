@@ -1,0 +1,96 @@
+{
+  "settings_id": "81771ed32ddf7284",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-low",
+  "vendor": "google",
+  "item": "recognize_variant",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张熊猫图模仿了哪个中文网络梗或表情包？请说明你的判断依据。",
+  "images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "answer": "这张熊猫图模仿的是中文网络中非常经典的**“捂肚子大笑”**表情包（常配文“笑死我了”、“笑到肚子疼”、“哈哈哈”等）。\n\n判断依据如下：\n\n1. **标志性的肢体动作**：熊猫身体微微前倾弯腰，双手紧紧捂住腹部，这正是“笑到肚子疼”、“笑得直不起腰”最典型的动作表现，常见于各类简笔画小人或熊猫头斗图表情包中。\n2. **夸张的面部神态**：眼睛眯成两条弯弯的弧线，嘴巴张得极大并露出牙齿，呈现出极度夸张、毫无顾忌的狂笑感，与经典“大笑”表情包的五官特征高度一致。\n3. **表情包式的构图**：纯白背景搭配居中主体，没有多余的环境元素，完全符合微信、QQ等社交软件中常用表情包的视觉规范；同时，“熊猫”本身也是中文互联网表情包文化（如经典的熊猫头系列）中最具代表性的形象之一。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 11.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4982,
+      "outputTokens": 690,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 466,
+      "totalTokens": 5672
+    },
+    "tokens": {
+      "input": 4982,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 690,
+      "reasoning": 466
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "low",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5672,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "low"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T08:50:58Z",
+    "finished_at": "2026-11-18T08:51:09Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

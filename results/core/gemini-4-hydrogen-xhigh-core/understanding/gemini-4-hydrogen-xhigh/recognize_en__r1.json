@@ -1,0 +1,96 @@
+{
+  "settings_id": "2bd90d05515e8ef8",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-xhigh",
+  "vendor": "google",
+  "item": "recognize_en",
+  "modality": "vision",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Who is this character, and which internet meme is this image from? Does the meme have other names?",
+  "images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "answer": "I cannot identify this character, the internet meme it is from, or any alternate names for the meme from my own knowledge.\n\nBased on the image alone, it shows a 3D-rendered, plump yellow creature with a pale cream belly, dark gray-brown hands clasping its stomach, eyes squeezed shut, and its mouth wide open laughing. However, I do not recognize the character or its source—it may come from a niche video/mascot or a meme that emerged or spread outside my training knowledge—and per your request not to use tools or web search, I cannot look it up to verify it rather than guess.",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 101.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4987,
+      "outputTokens": 15568,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 15435,
+      "totalTokens": 20555
+    },
+    "tokens": {
+      "input": 4987,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 15568,
+      "reasoning": 15435
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "xhigh",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 20555,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "xhigh",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "xhigh"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:07:11Z",
+    "finished_at": "2026-11-18T07:08:52Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

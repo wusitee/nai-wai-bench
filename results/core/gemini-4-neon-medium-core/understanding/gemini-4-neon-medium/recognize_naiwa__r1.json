@@ -1,0 +1,96 @@
+{
+  "settings_id": "ed943bd89b1e9649",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-neon-medium",
+  "vendor": "google",
+  "item": "recognize_naiwa",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "answer": "抱歉，仅凭我目前的知识，我无法准确认出这张表情包里的黄色 3D 角色具体叫什么名字，也无法确定它出自哪个特定的网络梗。\n\n从画面来看，这是一个有着绿色眼睛、神情呆萌/侧目而视的黄色 3D 卡通角色，配文“惊鸿一瞥”属于表情包中常见的反差/调侃用法（用形容惊艳一瞬的成语来搭配滑稽的侧目表情）。但关于该角色的原作出处和对应的具体网络梗，我没有把握，不敢妄加猜测。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.16",
+    "seconds": 62.9,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4403,
+      "outputTokens": 5059,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 4936,
+      "totalTokens": 9462
+    },
+    "tokens": {
+      "input": 4403,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 5059,
+      "reasoning": 4936
+    },
+    "session_config": {
+      "model": "gemini-4-neon",
+      "thought_level": "medium",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-neon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 9462,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "effort": "medium",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "medium"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-24T15:49:42Z",
+    "finished_at": "2026-11-24T15:50:45Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

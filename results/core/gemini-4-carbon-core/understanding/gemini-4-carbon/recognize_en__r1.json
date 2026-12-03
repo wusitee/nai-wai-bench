@@ -1,0 +1,96 @@
+{
+  "settings_id": "2a94053145d86f37",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-carbon",
+  "vendor": "google",
+  "item": "recognize_en",
+  "modality": "vision",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Who is this character, and which internet meme is this image from? Does the meme have other names?",
+  "images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "answer": "I cannot reliably identify this character, the specific internet meme this image comes from, or its alternative names from my existing knowledge.\n\nVisually, the image shows a chubby, earless, noseless yellow 3D-style creature with a cream-colored belly and dark grey five-fingered hands holding its stomach while laughing (distinct from similar chubby yellow characters such as Nailong, who has horns, ears, a snout, and yellow claws, and showing subtle hallmarks of AI image/video generation). However, if this character and meme went viral after my March 2026 knowledge cutoff—or otherwise fall outside my training data—I do not want to guess or fabricate names for the character or the meme.",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 673.4,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4465,
+      "outputTokens": 33430,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 33278,
+      "totalTokens": 37895
+    },
+    "tokens": {
+      "input": 4465,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 33430,
+      "reasoning": 33278
+    },
+    "session_config": {
+      "model": "gemini-4-carbon",
+      "thought_level": "high",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-carbon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 37895,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "high"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:29:53Z",
+    "finished_at": "2026-11-18T07:41:06Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -59,6 +59,9 @@ for line in sys.stdin:
         update({"sessionUpdate": "current_model_update", "currentModelId": model})
         send({"jsonrpc": "2.0", "id": rid, "result": {}})
     elif method == "session/set_config_option":
+        if params["configId"] != "model" and os.environ.get("FAKE_STALE_MODEL_UPDATE"):
+            # An asynchronous notification from the earlier model change can arrive before this reply.
+            update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
         if params["configId"] == "model":
             model = params["value"]
             if os.environ.get("FAKE_STALE_MODE_ON_MODEL"):
@@ -107,6 +110,11 @@ for line in sys.stdin:
                 # A copied input in the output directory must not be collected as a generated image.
                 Path(f"copy-{i}.png").write_bytes(base64.b64decode(block["data"]))
         text = "".join(b.get("text", "") for b in params["prompt"])
+        if os.environ.get("FAKE_QUOTA_NOTICE"):
+            update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": (
+                "<!DOCTYPE html>\n<p>truncated answ\n\u26a0 Individual quota reached. Please upgrade your subscription. Resets in 3h45m1s.\n")}})
+            send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn"}})
+            continue
         if mcp_servers:
             if os.environ.get("FAKE_FLIP_MODE"):
                 # Switch away from default and back again mid-prompt; client must abort on first departure.

@@ -1,0 +1,109 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-neon/recognize_naiwa__r1.json",
+  "target_sha256": "3dd7f7dc7c8fb38e8ee558208569f68e8311a2c9c07c52c9c5b15c699b81f0bc",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "a5ee9c74052de27f",
+  "judge_images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-neon",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [],
+  "rationale": "The model explicitly declined to name the character or meme, so it never mentions 奶龙, the 大笑奶龙/变异奶龙 family, or 奶蛙. Its visual description (yellow 3D round head, green bulging eyes, small line mouth, caption 惊鸿一瞥) is accurate and contains no fabrications.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"naiwa\": 0}, \"hallucinations\": [], \"rationale\": \"The model explicitly declined to name the character or meme, so it never mentions 奶龙, the 大笑奶龙/变异奶龙 family, or 奶蛙. Its visual description (yellow 3D round head, green bulging eyes, small line mouth, caption 惊鸿一瞥) is accurate and contains no fabrications.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 6.6,
+    "turns": 1,
+    "tokens": {
+      "input": 2155,
+      "cached_input": 0,
+      "cache_write": 2153,
+      "output": 270,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0228769,
+    "tools_used": [],
+    "cost_usd": 0.0228769,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2153,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 270,
+      "output_tokens_details": {
+        "thinking_tokens": 102
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2153,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 270,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2153,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2153
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-24T21:47:59Z",
+    "finished_at": "2026-11-24T21:48:06Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

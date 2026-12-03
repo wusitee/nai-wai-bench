@@ -1,0 +1,96 @@
+{
+  "settings_id": "81771ed32ddf7284",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-low",
+  "vendor": "google",
+  "item": "recognize_facepalm",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "answer": "这个角色**并不是**某部主流知名动画里的标准角色（很多人第一眼会误以为是**奶龙**，但奶龙有两只小角、黑眼睛，且爪子也是黄色的，与图中绿色大眼睛、灰褐色手指、光头无角的形象不同）。它主要是中文互联网上流传的一款**3D卡通小怪物表情包**（常见于二创或AI生成的搞笑图库）。\n\n在网络梗的分类上，它属于**“陷入沉思 / 扶额思考”**类的通用吐槽表情包，常被网友用来表达：\n- **“让我思考一下 / 让我捋捋”**\n- **“事情有点难办 / 陷入尴尬”**\n- **“这不对吧 / CPU烧了”** 等微妙又带点无语的情绪。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 15.5,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4981,
+      "outputTokens": 1179,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 1000,
+      "totalTokens": 6160
+    },
+    "tokens": {
+      "input": 4981,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 1179,
+      "reasoning": 1000
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "low",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 6160,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "low"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T08:51:16Z",
+    "finished_at": "2026-11-18T08:51:31Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}
