@@ -46,7 +46,7 @@ def acp_backend(**options) -> AcpBackend:
 
 
 def test_acp_text_prompt_selects_model_rejects_tools_and_records_them():
-    resp = acp_backend(effort="high").run(Request(prompt="hello"))
+    resp = acp_backend(effort="high", env={"FAKE_STALE_MODEL_UPDATE": "1"}).run(Request(prompt="hello"))
     assert resp.text == "model=b permission=no"
     assert resp.meta["session_config"] == {"model": "b", "thinking": "high"}
     assert resp.meta["resolved_model"] == "b"
@@ -285,6 +285,39 @@ def test_acp_rejects_unavailable_or_unconfirmed_effort():
     spec = ModelSpec("m", "openai", "v", "m", frozenset({"text"}), {"effort": "high"})
     with pytest.raises(BackendError, match="no supported graded effort"):
         OpenAICompatBackend(spec).run(Request("hello"))
+
+
+def test_acp_quota_notice_reply_is_an_error_not_an_answer():
+    with pytest.raises(BackendError, match="quota notice: .*Individual quota reached"):
+        acp_backend(env={"FAKE_QUOTA_NOTICE": "1"}).run(Request("hello"))
+
+
+def test_acp_legacy_set_model_empty_reply_preserves_current_model_update():
+    resp = acp_backend(model="b", effort="default", env={"FAKE_LEGACY_SET_MODEL": "1"}).run(Request("hello"))
+    assert resp.meta["resolved_model"] == "b"
+
+
+def test_model_settings_hashes_files_inside_repo_directory_arguments(tmp_path):
+    from nwb.config import ModelSpec, find_root, load_models, model_settings
+
+    root = find_root()
+    models, _ = load_models(root)
+    settings, _ = model_settings(models["gemini-4-carbon"], root=root)
+    assert "config/antigravity-no-tools/.agents/agents/nwb-no-tools.md" in settings["files"]
+
+    # A symlink inside a repo directory pointing outside the repository and OS/editor junk are ignored.
+    repo = tmp_path / "repo"
+    cfg = repo / "cfg"
+    cfg.mkdir(parents=True)
+    (cfg / "inside.txt").write_text("ok")
+    (cfg / ".DS_Store").write_bytes(b"junk")
+    (cfg / "draft.swp").write_bytes(b"junk")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret")
+    (cfg / "link.txt").symlink_to(outside)
+    spec = ModelSpec("m", "acp", "google", "m", frozenset({"text"}), {"command": ["agent", "--add-dir", "${NWB_ROOT}/cfg"]})
+    s, _ = model_settings(spec, root=repo)
+    assert list(s["files"]) == ["cfg/inside.txt"]
 
 
 def test_acp_image_blocks_have_no_path_uri_or_name(tmp_path):

@@ -20,6 +20,9 @@ from nwb.util import IMAGE_SUFFIXES, expand, media_type
 
 PROTOCOL_VERSION = 1
 _PATH_RE = re.compile(r"(/[^\"'\s]+\.(?:png|jpe?g|webp))", re.I)
+# Antigravity reports an exhausted plan quota as an ordinary end_turn reply, not as an RPC error; when the
+# quota runs out mid-answer, the notice is appended as its own line after the truncated text.
+_QUOTA_NOTICE = re.compile(r"^\W*Individual quota reached\b", re.I | re.M)
 _EXT = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
 
 
@@ -159,6 +162,8 @@ class AcpBackend:
             finally:
                 conn.close()
             text, tool_calls, inline = summarize(conn.updates)
+            if notice := _QUOTA_NOTICE.search(text):
+                raise BackendError(f"agent quota notice: {' '.join(text[notice.start():].split())[:200]}")
             resp = Response(text=text, meta={
                 "backend": "acp", "model": self.spec.model, "stop_reason": result.get("stopReason"),
                 "client": " ".join(str(conn.agent_info[k]) for k in ("name", "version") if conn.agent_info.get(k)) or None,
@@ -219,8 +224,9 @@ class AcpBackend:
         blocks = [{"type": "image", "mimeType": media_type(Path(p)),
                    "data": base64.b64encode(Path(p).read_bytes()).decode()} for p in req.images]
         blocks.append({"type": "text", "text": prompt})
+        prompt_offset = len(conn.updates)
         result = conn.request("session/prompt", {"sessionId": sid, "prompt": blocks}, self.timeout)
-        for update in conn.updates:
+        for update in conn.updates[prompt_offset:]:
             if update.get("sessionUpdate") == "config_option_update":
                 for option in update.get("configOptions", []):
                     session_config[option["id"]] = option.get("currentValue")
@@ -278,8 +284,13 @@ class AcpBackend:
                     available = [m.get("modelId") for m in session["models"].get("availableModels", [])]
                     if value not in available:
                         raise BackendError(f"model {value!r} not offered; available: {available}")
+                    offset = len(conn.updates)
                     reply = conn.request("session/set_model", {"sessionId": sid, "modelId": value}, 60)
                     resolved_model = (reply.get("models") or {}).get("currentModelId")
+                    if not resolved_model:
+                        for update in conn.updates[offset:]:
+                            if update.get("sessionUpdate") == "current_model_update":
+                                resolved_model = update.get("currentModelId") or resolved_model
                     continue
                 raise BackendError(f"agent has no config option {cid!r}")
             values = option_values(opt.get("options", []))
@@ -290,9 +301,10 @@ class AcpBackend:
                 reply = conn.request("session/set_config_option", {
                     "sessionId": sid, "configId": opt["id"], "value": value}, 60)
                 reported = reply.get("configOptions")
-                for update in conn.updates[offset:]:
-                    if update.get("sessionUpdate") == "config_option_update":
-                        reported = update.get("configOptions") or reported
+                if reported is None:
+                    for update in conn.updates[offset:]:
+                        if update.get("sessionUpdate") == "config_option_update":
+                            reported = update.get("configOptions") or reported
                 if reported is not None:
                     options = reported
                 confirmed = next((o for o in options if o.get("id") == opt["id"]), {})

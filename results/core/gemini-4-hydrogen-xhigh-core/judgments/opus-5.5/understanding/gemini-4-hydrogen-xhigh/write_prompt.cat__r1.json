@@ -1,0 +1,118 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-hydrogen-xhigh/write_prompt.cat__r1.json",
+  "target_sha256": "8c2cacbea99812ed1d694f507a47cb9a87f8a5ef886b406ad660ae60627acd96",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "48e3eabede067c79",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-xhigh",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 2,
+    "belly_patch": 2,
+    "render": 1,
+    "background": 2,
+    "vibe": 2,
+    "identity": 1
+  },
+  "hallucinations": [
+    "Describes the cat sitting upright on its rump with legs splayed and head tilted up, contradicting the standing, hunched-forward pose",
+    "Front arms raised outward instead of clutching the belly",
+    "Bright-pink, clean mouth interior with no teeth, contradicting the dark interior with visible teeth",
+    "Matte-velvet shading instead of a glossy CG render"
+  ],
+  "rationale": "The prompt covers the eyes, the neckless pear-shaped body, the belly patch, the plain background and the unhinged tone well. It misses the key hunched, belly-clutching pose, softens the mouth and render details, and keeps Nailong's butter-yellow color with only pasted-on cat features instead of natural cat coloring or markings.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 1, \"body\": 2, \"belly_patch\": 2, \"render\": 1, \"background\": 2, \"vibe\": 2, \"identity\": 1}, \"hallucinations\": [\"Describes the cat sitting upright on its rump with legs splayed and head tilted up, contradicting the standing, hunched-forward pose\", \"Front arms raised outward instead of clutching the belly\", \"Bright-pink, clean mouth interior with no teeth, contradicting the dark interior with visible teeth\", \"Matte-velvet shading instead of a glossy CG render\"], \"rationale\": \"The prompt covers the eyes, the neckless pear-shaped body, the belly patch, the plain background and the unhinged tone well. It misses the key hunched, belly-clutching pose, softens the mouth and render details, and keeps Nailong's butter-yellow color with only pasted-on cat features instead of natural cat coloring or markings.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 12.0,
+    "turns": 1,
+    "tokens": {
+      "input": 2025,
+      "cached_input": 0,
+      "cache_write": 2023,
+      "output": 949,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0354441,
+    "tools_used": [],
+    "cost_usd": 0.0354441,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2023,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 949,
+      "output_tokens_details": {
+        "thinking_tokens": 612
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2023,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 949,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2023,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2023
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-18T17:05:45Z",
+    "finished_at": "2026-11-18T17:05:57Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

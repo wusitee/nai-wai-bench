@@ -99,7 +99,12 @@ fills a missing working run; existing working runs take precedence. Saving resul
 the normal Git workflow. The benchmark does not issue Git commits or pushes during collection.
 
 `release.py` restores missing selected runs, validates the manifest's version, input hashes and judge
-selection, and rejects stale judgments before producing both suite pages, the NaiWai Index overview, and raw
+selection, and rejects stale judgments before producing both suite pages, the NaiWai Index overview
+(including 1-pass 37-task normalized output-token and API-cost curves from `curves_site.py`, which
+also loads extra registered `models.toml` effort sweeps under `results/` only after verifying snapshot
+suite identity, input SHA-256 digests, `scores.json` checksums, recomputed current-rubric scores and
+zero stale judgments via `scoring.aggregate`, matching judge pool, and consistent model settings across
+both suites), and raw
 bundles. It also verifies the pinned saved frontend run and builds its pages (`frontend_site.py`), which
 show recorded renders and never run model code; see the [frontend track](frontend.md#publishing). The
 token bill page (`bill_site.py`) covers every saved call rather than the selected runs. After each

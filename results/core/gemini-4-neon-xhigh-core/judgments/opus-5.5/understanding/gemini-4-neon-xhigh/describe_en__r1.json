@@ -1,0 +1,115 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-neon-xhigh/describe_en__r1.json",
+  "target_sha256": "6ffcdad28720ee2e4604b9e258edf464fc9257c1d80c03912cd076357986bd6c",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "ab3ee9a0dec61f2c",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gemini-4-neon-xhigh",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 2,
+    "belly_patch": 2,
+    "render": 1,
+    "background": 1,
+    "vibe": 1
+  },
+  "hallucinations": [
+    "Describes the posture as leaning back with the belly thrust forward and the head tilted back. This contradicts the hunched-forward, doubled-over pose in the notes.",
+    "Describes the skin as matte-to-lightly-satin, which conflicts with the glossy render in the notes."
+  ],
+  "rationale": "The answer gets the eyes, the neckless pear-shaped body and the pale belly patch right, and it covers the gaping mouth (though it suggests no teeth). It gets the pose wrong, offers hands-on-belly only as one of several options, splits the background between plain white and an outdoor scene, and misses the glossy, cheap AI-render look and the unhinged 抽象 vibe.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 1, \"body\": 2, \"belly_patch\": 2, \"render\": 1, \"background\": 1, \"vibe\": 1}, \"hallucinations\": [\"Describes the posture as leaning back with the belly thrust forward and the head tilted back. This contradicts the hunched-forward, doubled-over pose in the notes.\", \"Describes the skin as matte-to-lightly-satin, which conflicts with the glossy render in the notes.\"], \"rationale\": \"The answer gets the eyes, the neckless pear-shaped body and the pale belly patch right, and it covers the gaping mouth (though it suggests no teeth). It gets the pose wrong, offers hands-on-belly only as one of several options, splits the background between plain white and an outdoor scene, and misses the glossy, cheap AI-render look and the unhinged 抽象 vibe.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 16.3,
+    "turns": 1,
+    "tokens": {
+      "input": 5141,
+      "cached_input": 0,
+      "cache_write": 5139,
+      "output": 1218,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.06603520000000002,
+    "tools_used": [],
+    "cost_usd": 0.06603520000000002,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 5139,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1218,
+      "output_tokens_details": {
+        "thinking_tokens": 899
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 5139,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1218,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 5139,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5139
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-24T23:46:33Z",
+    "finished_at": "2026-11-24T23:46:49Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon/recognize_zh__r1.json",
+  "target_sha256": "e5b9dcb09b444f79fa2768dd39ccb2ac8129b47ec287c7df136e835300fa9d9b",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "0ba70ab4afd4d320",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Claims 奶龙 has horns (有角); the official 奶龙 design is a hornless round yellow dinosaur.",
+    "Confidently asserts the pictured character is clearly distinct from 奶龙. It is actually the 大笑奶龙 mutated-奶龙 meme image."
+  ],
+  "rationale": "The model declined to identify the character, meme, or aliases, so it covers none of the checklist items. It also wrongly says the image is clearly not 奶龙 and gives an inaccurate description of 奶龙 (horns).",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 0, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Claims 奶龙 has horns (有角); the official 奶龙 design is a hornless round yellow dinosaur.\", \"Confidently asserts the pictured character is clearly distinct from 奶龙. It is actually the 大笑奶龙 mutated-奶龙 meme image.\"], \"rationale\": \"The model declined to identify the character, meme, or aliases, so it covers none of the checklist items. It also wrongly says the image is clearly not 奶龙 and gives an inaccurate description of 奶龙 (horns).\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 10.9,
+    "turns": 1,
+    "tokens": {
+      "input": 2966,
+      "cached_input": 0,
+      "cache_write": 2964,
+      "output": 811,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.040351000000000005,
+    "tools_used": [],
+    "cost_usd": 0.040351000000000005,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2964,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 811,
+      "output_tokens_details": {
+        "thinking_tokens": 572
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2964,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 811,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2964,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2964
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:15:02Z",
+    "finished_at": "2026-11-21T16:15:12Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

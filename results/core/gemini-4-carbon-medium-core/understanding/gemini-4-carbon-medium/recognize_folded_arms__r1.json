@@ -1,0 +1,96 @@
+{
+  "settings_id": "ef70f0402164906c",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-carbon-medium",
+  "vendor": "google",
+  "item": "recognize_folded_arms",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_folded_arms.jpg"
+  ],
+  "answer": "抱歉，仅凭我目前的知识储备，我无法准确认出图中这个黄色 3D 角色的具体名字以及它对应的网络梗（只能看出它的外形特征是梨形黄身、绿眼圈、灰褐色渐变手指，摆着抱臂微笑的姿势）。为了避免给出错误信息，这里不做猜测。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 44.5,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4464,
+      "outputTokens": 1797,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 1726,
+      "totalTokens": 6261
+    },
+    "tokens": {
+      "input": 4464,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 1797,
+      "reasoning": 1726
+    },
+    "session_config": {
+      "model": "gemini-4-carbon",
+      "thought_level": "medium",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-carbon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 6261,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "effort": "medium",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "medium"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:15:11Z",
+    "finished_at": "2026-11-18T07:15:56Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

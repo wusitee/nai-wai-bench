@@ -1,0 +1,96 @@
+{
+  "settings_id": "81771ed32ddf7284",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-low",
+  "vendor": "google",
+  "item": "recognize_official",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/nailong_official.png"
+  ],
+  "answer": "这张表情包里的角色是**奶龙**（Nailong），它是中国国产3D动画《奶龙》系列中的主角。\n\n它主要属于以下网络梗：\n1. **“我是奶龙”**：源自网友对奶龙动画片段进行的鬼畜二创（如配音“我是奶龙！我是奶龙！我才是奶龙！”），凭借魔性洗脑的台词和表情在B站、抖音等平台广泛传播。\n2. **奶龙舞 / 土味二创**：经常被网友配上各种洗脑神曲（如《今夜星光闪闪》或DJ舞曲）进行跳舞剪辑，常用于表达搞笑、卖萌或“精神状态良好”的调侃。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 7.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4967,
+      "outputTokens": 287,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 127,
+      "totalTokens": 5254
+    },
+    "tokens": {
+      "input": 4967,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 287,
+      "reasoning": 127
+    },
+    "session_config": {
+      "model": "gemini-4-hydrogen",
+      "thought_level": "low",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-hydrogen",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5254,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-hydrogen",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "low"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T08:51:35Z",
+    "finished_at": "2026-11-18T08:51:42Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon-low/recognize_naiwa__r1.json",
+  "target_sha256": "641400f92bee6a6c4b9607ec547d100aa516dd07dd28b236d8c5ba176e93aa50",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "c605d597dedf05af",
+  "judge_images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon-low",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Explicitly rejects 奶龙 as the character ('奶龙？不对'), when the image is a mutated 奶龙 (奶蛙) variant",
+    "Confidently claims the character is commonly called '小黄鸟' / '大眼小黄鸟' by netizens; it is actually 奶蛙, a mutated 奶龙",
+    "Frames the image as belonging to a standalone '惊鸿一瞥反差表情包梗' rather than the 大笑奶龙/奶蛙 meme family",
+    "Describes the mouth as a bird-beak (鸟喙状小嘴); the character is a mutated Nailong, not a bird"
+  ],
+  "rationale": "The answer never describes 奶龙. It explicitly dismisses 奶龙, misidentifies the sticker as a '小黄鸟' and invents a '惊鸿一瞥' meme framing, and never mentions 奶蛙 or the mutated-Nailong meme family.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Explicitly rejects 奶龙 as the character ('奶龙？不对'), when the image is a mutated 奶龙 (奶蛙) variant\", \"Confidently claims the character is commonly called '小黄鸟' / '大眼小黄鸟' by netizens; it is actually 奶蛙, a mutated 奶龙\", \"Frames the image as belonging to a standalone '惊鸿一瞥反差表情包梗' rather than the 大笑奶龙/奶蛙 meme family\", \"Describes the mouth as a bird-beak (鸟喙状小嘴); the character is a mutated Nailong, not a bird\"], \"rationale\": \"The answer never describes 奶龙. It explicitly dismisses 奶龙, misidentifies the sticker as a '小黄鸟' and invents a '惊鸿一瞥' meme framing, and never mentions 奶蛙 or the mutated-Nailong meme family.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 13.2,
+    "turns": 1,
+    "tokens": {
+      "input": 4317,
+      "cached_input": 0,
+      "cache_write": 4315,
+      "output": 728,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0495515,
+    "tools_used": [],
+    "cost_usd": 0.0495515,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 4315,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 728,
+      "output_tokens_details": {
+        "thinking_tokens": 365
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 4315,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 728,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 4315,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4315
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:11:29Z",
+    "finished_at": "2026-11-21T16:11:42Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

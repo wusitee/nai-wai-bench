@@ -41,8 +41,21 @@ for line in sys.stdin:
     elif method == "session/new":
         update({"sessionUpdate": "available_commands_update", "availableCommands": [
             {"name": "usage", "description": "Show session token usage"}]})
-        send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": "s1", "configOptions": config_options()}})
+        if os.environ.get("FAKE_LEGACY_SET_MODEL"):
+            send({"jsonrpc": "2.0", "id": rid, "result": {
+                "sessionId": "s1",
+                "models": {"currentModelId": "a", "availableModels": [{"modelId": "a"}, {"modelId": "b"}]},
+            }})
+        else:
+            send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": "s1", "configOptions": config_options()}})
+    elif method == "session/set_model":
+        model = params["modelId"]
+        update({"sessionUpdate": "current_model_update", "currentModelId": model})
+        send({"jsonrpc": "2.0", "id": rid, "result": {}})
     elif method == "session/set_config_option":
+        if params["configId"] != "model" and os.environ.get("FAKE_STALE_MODEL_UPDATE"):
+            # An asynchronous notification from the earlier model change can arrive before this reply.
+            update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
         if params["configId"] == "model":
             model = params["value"]
         elif not os.environ.get("FAKE_IGNORE_EFFORT"):
@@ -60,6 +73,11 @@ for line in sys.stdin:
                 # A copied input in the output directory must not be collected as a generated image.
                 Path(f"copy-{i}.png").write_bytes(base64.b64decode(block["data"]))
         text = "".join(b.get("text", "") for b in params["prompt"])
+        if os.environ.get("FAKE_QUOTA_NOTICE"):
+            update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": (
+                "<!DOCTYPE html>\n<p>truncated answ\n\u26a0 Individual quota reached. Please upgrade your subscription. Resets in 3h45m1s.\n")}})
+            send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn"}})
+            continue
         update({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "web_search", "kind": "fetch",
                 "status": "pending"})
         send({"jsonrpc": "2.0", "id": 900, "method": "session/request_permission", "params": {

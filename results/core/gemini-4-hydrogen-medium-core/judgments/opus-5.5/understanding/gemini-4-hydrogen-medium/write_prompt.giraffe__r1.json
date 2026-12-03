@@ -1,0 +1,115 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-hydrogen-medium/write_prompt.giraffe__r1.json",
+  "target_sha256": "e614bdea3085d5952e509a67b9b805cc829c42d4a2f837bb22cdb1dd2095ab8c",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "56677167ecb3d4d5",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gemini-4-hydrogen-medium",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 2,
+    "render": 2,
+    "background": 2,
+    "vibe": 1,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Describes the character as leaning back with head tilted back, contradicting the meme's hunched-forward, doubled-over laughing pose"
+  ],
+  "rationale": "The prompt gets the eyes, the glossy 3D render, the white background, the cream belly patch and the giraffe markings right, but it gets the pose wrong (leaning back instead of doubled over) and puts only one hoof on the belly. It also leaves out the neckless bean shape and the dark, toothy mouth interior, and it leans cute rather than unhinged.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 2, \"render\": 2, \"background\": 2, \"vibe\": 1, \"identity\": 2}, \"hallucinations\": [\"Describes the character as leaning back with head tilted back, contradicting the meme's hunched-forward, doubled-over laughing pose\"], \"rationale\": \"The prompt gets the eyes, the glossy 3D render, the white background, the cream belly patch and the giraffe markings right, but it gets the pose wrong (leaning back instead of doubled over) and puts only one hoof on the belly. It also leaves out the neckless bean shape and the dark, toothy mouth interior, and it leans cute rather than unhinged.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 9.6,
+    "turns": 1,
+    "tokens": {
+      "input": 1802,
+      "cached_input": 0,
+      "cache_write": 1800,
+      "output": 815,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.031073399999999998,
+    "tools_used": [],
+    "cost_usd": 0.031073399999999998,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1800,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 815,
+      "output_tokens_details": {
+        "thinking_tokens": 544
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1800,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 815,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1800,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1800
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-18T17:04:57Z",
+    "finished_at": "2026-11-18T17:05:07Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

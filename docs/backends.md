@@ -362,11 +362,14 @@ The initialized agent name and version are saved in `meta.client`; generated ima
 
 ### Antigravity (Gemini)
 
-Antigravity's ACP server is not on `PATH`. Point the Gemini entries at it with two environment variables
-(or override `command`/`env` in `models.local.toml`):
+Antigravity is not on `PATH`. Point the Gemini entries at it with environment variables (or override
+`command`/`env` in `models.local.toml`):
 
-- `NWB_AGY_ACP`: the `agy_acp_server` executable. T3 Code installs one under
-  `~/.t3/tools/antigravity-acp/<platform>/versions/<release>/agy_acp_server.par`.
+- `NWB_AGY_ACP`: the standalone `agy_acp_server` executable used by `gemini-4-argon` and `gemini-image`.
+  T3 Code installs one under `~/.t3/tools/antigravity-acp/<platform>/versions/<release>/agy_acp_server.par`.
+- `NWB_AGY_CLI`: the Antigravity CLI 1.5+ (`antigravity`) executable used by `gemini-4-carbon*`,
+  `gemini-4-hydrogen*`, and `gemini-4-neon*`, which launch `<NWB_AGY_CLI> acp` with
+  `config/antigravity-no-tools` so built-in skills and tools are disabled.
 - `NWB_AGY_HOME`: a Gemini home directory (`GEMINI_HOME`) holding `antigravity-acp/settings.json` with
   `{"auth": {"type": "oauth-personal"}}` and a saved login. The directory T3 Code's Antigravity provider
   has already logged in, `~/.t3/userdata/providers/antigravity/<id>/`, works.

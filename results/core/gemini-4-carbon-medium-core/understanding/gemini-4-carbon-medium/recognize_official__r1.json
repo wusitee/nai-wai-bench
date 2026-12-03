@@ -1,0 +1,96 @@
+{
+  "settings_id": "ef70f0402164906c",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-carbon-medium",
+  "vendor": "google",
+  "item": "recognize_official",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/nailong_official.png"
+  ],
+  "answer": "这张图里的角色是 **奶龙**（Nailoong），出自中国原创 3D 短视频动画《奶龙》，设定是一只来自异星球、呆萌贪吃且肚子圆滚滚的黄色幼龙。\n\n它最核心、最出圈的网络梗是 **“我是奶龙”**（常搭配洗脑神曲 **《今夜星光闪闪》** 一起出现）：\n\n* **梗的来源**：源自平台上的低龄向动画切片与二创视频。其中一个经典桥段是真假奶龙争辩“我是奶龙！”“我才是奶龙！”，另一个则是奶龙随着歌词“今夜星光闪闪，我爱你的心满满……”扭动跳舞的画面。\n* **流行玩法**：由于台词和配乐极度洗脑、画风呆滞魔性，原本面向儿童的内容被年轻网友反向解构，演变成一种**抽象/发疯文学梗**。网友常在评论区或视频里突然刷“我是奶龙”来表达“大脑放空”“精神状态美丽”或单纯进行无厘头整活，也衍生出了大量鬼畜、配音模仿和表情包二创。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 30.6,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4466,
+      "outputTokens": 963,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 705,
+      "totalTokens": 5429
+    },
+    "tokens": {
+      "input": 4466,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 963,
+      "reasoning": 705
+    },
+    "session_config": {
+      "model": "gemini-4-carbon",
+      "thought_level": "medium",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-carbon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5429,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "effort": "medium",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "medium"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:15:56Z",
+    "finished_at": "2026-11-18T07:16:26Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

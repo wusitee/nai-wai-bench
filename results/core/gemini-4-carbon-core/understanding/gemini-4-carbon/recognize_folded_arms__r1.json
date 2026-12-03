@@ -1,0 +1,96 @@
+{
+  "settings_id": "2a94053145d86f37",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-carbon",
+  "vendor": "google",
+  "item": "recognize_folded_arms",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_folded_arms.jpg"
+  ],
+  "answer": "抱歉，仅凭我现有的知识库（不使用网络搜索或任何工具），我**无法准确识别**这个角色的具体名称/出处，也无法确认它对应哪个特定的网络梗。\n\n从画面来看，这是一个呈梨形身材的黄色 3D 卡通角色（绿圈黑瞳、浅米色圆肚皮、深灰色渐变手指、双手抱胸面带微笑，采用白底官方立绘风格），但它可能出自我的知识截止时间之后才走红的新梗，或是某部较为冷门的动画/品牌形象。为了避免编造错误信息，我无法给出确定的角色名和梗名。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 677.9,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4466,
+      "outputTokens": 37614,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 37479,
+      "totalTokens": 42080
+    },
+    "tokens": {
+      "input": 4466,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 37614,
+      "reasoning": 37479
+    },
+    "session_config": {
+      "model": "gemini-4-carbon",
+      "thought_level": "high",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-carbon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 42080,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "high"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T08:02:31Z",
+    "finished_at": "2026-11-18T08:13:49Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}
