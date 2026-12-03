@@ -7,35 +7,56 @@ Every stage resumes like the other tracks.
 """
 
 import hashlib
+import os
 import random
 import re
 import shutil
 import sys
+import tempfile
 import tomllib
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from nwb.backends import BackendError, Request, get_backend
+from nwb.backends import BackendError, McpServer, Request, get_backend
 from nwb.config import ModelSpec, model_settings
 from nwb.tracks import Job, rel
-from nwb.util import read_json
+from nwb.util import read_json, write_json
 
 CORPUS = "frontend-v1"
-KINDS = ("2d-s1", "2d-s2", "2d-s3", "3d-s1", "3d-s2", "3d-s3", "2d-mem", "2d-mem2", "3d-mem", "3d-mem2")
+WEB_2D_KINDS = ("2d-s1", "2d-s2", "2d-s3", "2d-mem", "2d-mem2")
+WEB_3D_KINDS = ("3d-s1", "3d-s2", "3d-s3", "3d-mem", "3d-mem2")
+WEB_KINDS = ("2d-s1", "2d-s2", "2d-s3", "3d-s1", "3d-s2", "3d-s3", "2d-mem", "2d-mem2", "3d-mem", "3d-mem2")
+BLENDER_KINDS = ("blender-s1", "blender-s2", "blender-mem")
+KINDS = WEB_KINDS + BLENDER_KINDS
+KIND_GROUPS = {
+    "2d": WEB_2D_KINDS,
+    "3d": WEB_3D_KINDS,
+    "web": WEB_KINDS,
+    "blender": BLENDER_KINDS,
+    "all": KINDS,
+}
 # Each later kind is built from the same model's sample of the earlier kind: step 2 animates step 1, and
 # the revision kinds (s3, mem2) check the rendered result of their source and revise it once. By default
 # only pages that failed a gate are revised (`collect_jobs`).
 SOURCE = {"2d-s2": "2d-s1", "3d-s2": "3d-s1", "2d-s3": "2d-s2", "3d-s3": "3d-s2", "2d-mem2": "2d-mem",
-          "3d-mem2": "3d-mem"}
+          "3d-mem2": "3d-mem", "blender-s2": "blender-s1"}
 REVISIONS = ("2d-s3", "3d-s3", "2d-mem2", "3d-mem2")
 MEMORY = "mem"  # task id of the from-memory variants, which take no reference image
 VIEWS = ("side", "back", "three_quarter", "top")
 MAX_KB = 256
-# Writing a full page takes far longer than the other tracks' answers; timeouts are not collection settings.
+# Writing a full page or running a multi-turn Blender modeling session takes far longer than Q&A; timeouts
+# are not collection settings.
 SUBJECT_TIMEOUT = 1800
 ADDONS = ("controls/OrbitControls.js", "geometries/ConvexGeometry.js", "geometries/ParametricFunctions.js",
           "geometries/ParametricGeometry.js", "geometries/RoundedBoxGeometry.js", "math/ConvexHull.js",
           "utils/BufferGeometryUtils.js")
+BLENDER_ALLOWED_TOOLS = frozenset({
+    *(f"nwb_blender.{t}" for t in ("read_scene", "write_scene", "edit_scene", "render_preview")),
+    *(f"mcp__nwb_blender__{t}" for t in ("read_scene", "write_scene", "edit_scene", "render_preview")),
+})
+# Pure in-memory checklist/planning tools built into Codex (`update_plan` -> `todo_list`) and Kimi
+# (`SetTodoList`/`TodoList`) that provide no external I/O or information and cannot be disabled per-call.
+BLENDER_BOOKKEEPING_TOOLS = frozenset({"todo_list", "SetTodoList", "TodoList"})
 
 
 @dataclass(frozen=True)
@@ -141,6 +162,59 @@ def is_animated(kind: str) -> bool:
     return step(kind) in ("s2", "s3")
 
 
+def is_blender(kind: str) -> bool:
+    return dimension(kind) == "blender"
+
+
+def select_kinds(spec: str) -> list[str]:
+    """Expand comma-separated kinds and groups (`2d`, `3d`, `web`, `blender`, `all`), preserving order."""
+    tokens = [k.strip() for k in spec.split(",") if k.strip()]
+    if not tokens:
+        raise ValueError(f"--kinds cannot be empty; choose from groups ({', '.join(KIND_GROUPS)}) or kinds ({', '.join(KINDS)})")
+    selected: list[str] = []
+    unknown: list[str] = []
+    for tok in tokens:
+        if tok in KIND_GROUPS:
+            for k in KIND_GROUPS[tok]:
+                if k not in selected:
+                    selected.append(k)
+        elif tok in KINDS:
+            if tok not in selected:
+                selected.append(tok)
+        else:
+            unknown.append(tok)
+    if unknown:
+        raise ValueError(f"unknown kind(s) {unknown}; choose from groups ({', '.join(KIND_GROUPS)}) "
+                         f"or kinds ({', '.join(KINDS)})")
+    return selected
+
+
+def render_current(record: dict, render_dir: Path) -> dict | None:
+    """Dispatch render freshness check to the web or Blender harness."""
+    if is_blender(record["kind"]):
+        from nwb.frontend_blender import render_current as blender_render_current
+        return blender_render_current(record, render_dir)
+    from nwb.frontend_render import render_current as web_render_current
+    return web_render_current(record, render_dir)
+
+
+def render_all(corpus: Corpus, run_dir: Path, force: bool = False, only: set[Path] | None = None) -> tuple[int, int]:
+    """Dispatch rendering to web Chromium and/or sandboxed Blender harnesses as needed."""
+    found = [(p, r) for p, r in samples(run_dir) if only is None or p in only]
+    web_paths = {p for p, r in found if not is_blender(r["kind"])}
+    blender_paths = {p for p, r in found if is_blender(r["kind"])}
+    ok = failed = 0
+    if web_paths:
+        from nwb import frontend_render
+        w_ok, w_bad = frontend_render.render_all(corpus, run_dir, force=force, only=web_paths)
+        ok, failed = ok + w_ok, failed + w_bad
+    if blender_paths:
+        from nwb import frontend_blender
+        b_ok, b_bad = frontend_blender.render_all(corpus, run_dir, force=force, only=blender_paths)
+        ok, failed = ok + b_ok, failed + b_bad
+    return ok, failed
+
+
 def stage(kind: str) -> int:
     """Collection stage: 1 for pages from scratch, 2 for step 2, 3 for revisions, which also need the
     renders of the pages they revise."""
@@ -156,13 +230,19 @@ _OMITTED = object()
 
 
 def subject_prompt(corpus: Corpus, task: Task, kind: str, step1: str | None = None,
-                   revision: dict | None = None) -> str:
-    """The prompt for one sample. Step 2 embeds the step 1 page (`step1`); revision kinds embed the
-    source page, its gate results, and the attached image list (`revision`, see `revision_inputs`)."""
+                   revision: dict | None = None, *, blender_version: str = "5.3") -> str:
+    """The prompt for one sample. Step 2 embeds the step 1 page (`step1`) for web kinds, while `blender-s2`
+    pre-populates the workspace with `scene.py` instead; revision kinds embed the source page, its gate
+    results, and the attached image list (`revision`, see `revision_inputs`)."""
     p = corpus.prompts
     values = dict(W=task.width, H=task.height, D=task.duration_ms, MAX_KB=MAX_KB,
                   ADDONS=", ".join(f"'three/addons/{a}'" for a in ADDONS),
                   TIMES=", ".join(f"image {i} at {f.timestamp_ms} ms" for i, f in enumerate(task.frames, 1)))
+    if is_blender(kind):
+        values["BLENDER_VERSION"] = blender_version
+        values.update(RULES_BLENDER=fill(p["rules_blender"], **values),
+                      CONTRACT_BLENDER=fill(p["contract_blender"], **values))
+        return fill(p["tasks"][kind]["prompt"], **values).strip()
     values.update(RULES=fill(p["rules"], **values), CONTRACT_2D=fill(p["contract_2d"], **values),
                   CONTRACT_3D=fill(p["contract_3d"], **values))
     if step(kind) == "s2":
@@ -323,21 +403,50 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
 
     `revise` selects the pages that get a revision: "failed" for those that failed a gate the revision can
     repair, "all" for every page. A revision that is not needed is neither a job nor blocked."""
-    from nwb.frontend_render import render_current
+    stage_kinds = [k for k in kinds if stage(k) == stage_no]
+    has_blender = any(is_blender(k) for k in stage_kinds)
+    has_web = any(not is_blender(k) for k in stage_kinds)
+    blender_prompt_ver = "5.3"
+    blender_ver = "5.3.0"
+    blender_build_hash = "unknown"
+    blender_device = "CPU"
+    blender_req_device = None
+    blender_exe = None
+    bwrap_exe = None
+    blender_agent_settings = None
+    if has_blender:
+        from nwb.frontend_blender import (
+            BLENDER_AGENT_SETTINGS,
+            BLENDER_PROMPT_VERSION,
+            blender_info,
+            requested_device,
+        )
+        binfo = blender_info()
+        blender_prompt_ver = BLENDER_PROMPT_VERSION
+        blender_ver = binfo.version_string
+        blender_build_hash = binfo.build_hash
+        blender_device = binfo.compute_device
+        blender_req_device = requested_device()
+        blender_exe = binfo.executable
+        bwrap_exe = binfo.bwrap
+        blender_agent_settings = BLENDER_AGENT_SETTINGS
 
+    root = corpus.root.parents[1]
     jobs, blocked, unneeded = [], 0, 0
     for model in models:
         backend = get_backend(_subject(model))
-        settings, settings_id = model_settings(model, corpus.root.parents[1])
-        for kind in kinds:
-            if stage(kind) != stage_no:
-                continue
+        web_cfg = model_settings(model, root) if has_web else None
+        blender_cfg = model_settings(model, root, agent=blender_agent_settings) if has_blender else None
+        for kind in stage_kinds:
+            blender_kind = is_blender(kind)
+            settings, settings_id = blender_cfg if blender_kind else web_cfg
             for task_id in ([MEMORY] if is_memory(kind) else task_ids):
                 task = corpus.task(task_id)
                 for rep in range(1, reps + 1):
                     stem = sample_stem(run_dir, model.name, task_id, kind, rep)
                     depends = {}
                     step1 = revision = None
+                    step1_script: str | None = None
                     images = subject_images(task, kind)
                     feedback: list[tuple[Path, Path]] = []  # (rendered image, copy shown to the model)
                     if kind in SOURCE:
@@ -393,26 +502,117 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                             if hopeless or (revise != "all" and not gates):
                                 unneeded += 1
                                 continue
+                        elif blender_kind:
+                            step1_script = record.get("script")
                         else:
                             step1 = record.get("html")
                         depends = {"depends_on": depends}
-                    prompt = subject_prompt(corpus, task, kind, step1, revision)
+                    prompt = subject_prompt(corpus, task, kind, step1, revision, blender_version=blender_prompt_ver)
                     attached = images + [copy for _, copy in feedback]
 
-                    def fn(prompt=prompt, images=attached, kind=kind, task=task, backend=backend, feedback=feedback,
-                           expected=[r["sha256"] for r in depends.get("depends_on", {}).get("rendered", [])]):
-                        for (src, copy), sha in zip(feedback, expected):
-                            copy.parent.mkdir(parents=True, exist_ok=True)
-                            shutil.copyfile(src, copy)
-                            if hashlib.sha256(copy.read_bytes()).hexdigest() != sha:
-                                raise BackendError(f"feedback image {src.name} changed since the job was built")
-                        resp = backend.run(Request(prompt=prompt, images=images))
-                        if not resp.text.strip():
-                            raise BackendError("empty answer")
-                        html = extract_html(resp.text)
-                        return {"prompt": prompt, "text": resp.text, "html": html,
-                                "html_sha256": sha256_text(html) if html is not None else None,
-                                "static_gates": static_gates(html, kind, task.width, task.height), "meta": resp.meta}
+                    if blender_kind:
+                        def fn(prompt=prompt, images=attached, kind=kind, task=task, backend=backend,
+                               model=model, step1_script=step1_script, blender_ver=blender_ver,
+                               blender_build_hash=blender_build_hash, blender_device=blender_device,
+                               blender_req_device=blender_req_device, blender_exe=blender_exe,
+                               bwrap_exe=bwrap_exe):
+                            from nwb.blender_mcp import summarize_audit
+                            from nwb.frontend_blender import (
+                                BLENDER_MCP_SERVER,
+                                BLENDER_MCP_TOOLS,
+                                DEFAULT_BUDGET,
+                                DEFAULT_MAX_TURNS,
+                                MCP_TOOL_TIMEOUT_SEC,
+                                static_gates_blender,
+                            )
+
+                            with (
+                                tempfile.TemporaryDirectory(prefix="nwb-blender-ws-") as ws_str,
+                                tempfile.TemporaryDirectory(prefix="nwb-blender-cfg-") as cfg_str,
+                            ):
+                                ws_dir = Path(ws_str)
+                                cfg_dir = Path(cfg_str)
+                                if isinstance(step1_script, str) and step1_script.strip():
+                                    (ws_dir / "scene.py").write_text(step1_script, encoding="utf-8")
+                                audit_path = cfg_dir / "audit.jsonl"
+                                mcp_cfg_path = cfg_dir / "mcp_server_config.json"
+                                write_json(mcp_cfg_path, {
+                                    "workspace": str(ws_dir),
+                                    "audit_path": str(audit_path),
+                                    "kind": kind,
+                                    "width": task.width,
+                                    "height": task.height,
+                                    "duration_ms": task.duration_ms,
+                                    "timestamps": [f.timestamp_ms for f in task.frames],
+                                    "budget": dict(DEFAULT_BUDGET),
+                                    "device": blender_req_device,
+                                    "blender_exe": blender_exe,
+                                    "bwrap_exe": bwrap_exe,
+                                })
+                                mcp_env = {
+                                    k: os.environ[k]
+                                    for k in ("PATH", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
+                                              "NWB_BLENDER_DEVICE", "NWB_BLENDER_ALLOW_NO_CGROUP")
+                                    if k in os.environ
+                                }
+                                server = McpServer(
+                                    name=BLENDER_MCP_SERVER,
+                                    command=[sys.executable, "-P"],
+                                    args=["-m", "nwb.blender_mcp", "--config", str(mcp_cfg_path)],
+                                    env=mcp_env,
+                                    tool_timeout_sec=MCP_TOOL_TIMEOUT_SEC,
+                                )
+                                allowed = (
+                                    [f"mcp__{BLENDER_MCP_SERVER}__{t}" for t in BLENDER_MCP_TOOLS]
+                                    if model.backend == "claude"
+                                    else [f"{BLENDER_MCP_SERVER}.{t}" for t in BLENDER_MCP_TOOLS]
+                                )
+                                resp = backend.run(Request(
+                                    prompt=prompt,
+                                    images=images,
+                                    mcp_servers=[server],
+                                    allowed_tools=allowed,
+                                    max_turns=DEFAULT_MAX_TURNS,
+                                ))
+                                scene_file = ws_dir / "scene.py"
+                                raw_script = scene_file.read_text(encoding="utf-8") if scene_file.is_file() else None
+                                script = raw_script if (isinstance(raw_script, str) and raw_script.strip()) else None
+                                if script is None and not resp.text.strip():
+                                    raise BackendError("empty answer")
+                                script_sha = sha256_text(script) if script is not None else None
+                                audit = summarize_audit(audit_path, final_script_sha256=script_sha)
+                                meta = {
+                                    **resp.meta,
+                                    "blender_agent": {
+                                        **audit,
+                                        "blender_version": blender_ver,
+                                        "blender_build_hash": blender_build_hash,
+                                        "device": blender_device,
+                                    },
+                                }
+                                return {
+                                    "prompt": prompt,
+                                    "text": resp.text,
+                                    "script": script,
+                                    "script_sha256": script_sha,
+                                    "static_gates": static_gates_blender(script, kind),
+                                    "meta": meta,
+                                }
+                    else:
+                        def fn(prompt=prompt, images=attached, kind=kind, task=task, backend=backend, feedback=feedback,
+                               expected=[r["sha256"] for r in depends.get("depends_on", {}).get("rendered", [])]):
+                            for (src, copy), sha in zip(feedback, expected):
+                                copy.parent.mkdir(parents=True, exist_ok=True)
+                                shutil.copyfile(src, copy)
+                                if hashlib.sha256(copy.read_bytes()).hexdigest() != sha:
+                                    raise BackendError(f"feedback image {src.name} changed since the job was built")
+                            resp = backend.run(Request(prompt=prompt, images=images))
+                            if not resp.text.strip():
+                                raise BackendError("empty answer")
+                            html = extract_html(resp.text)
+                            return {"prompt": prompt, "text": resp.text, "html": html,
+                                    "html_sha256": sha256_text(html) if html is not None else None,
+                                    "static_gates": static_gates(html, kind, task.width, task.height), "meta": resp.meta}
                     jobs.append(Job(
                         out=stem.with_suffix(".json"), label=f"{model.name} {task_id} {kind} r{rep}",
                         base={"settings_id": settings_id, "track": "frontend", "corpus": CORPUS, "model": model.name,
@@ -420,7 +620,7 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                               "prompt_sha256": sha256_text(prompt), "width": task.width, "height": task.height,
                               "duration_ms": task.duration_ms,
                               **({"input_names": "neutral"} if attached else {}),
-                              "images": [p.relative_to(corpus.root.parents[1]).as_posix() for p in images], **depends},
+                              "images": [p.relative_to(root).as_posix() for p in images], **depends},
                         fn=fn, settings=settings, run_dir=run_dir))
     if unneeded:
         print(f"{unneeded} revision(s) not needed: the page passed its gates or cannot be repaired", file=sys.stderr)
@@ -455,17 +655,34 @@ def unrepairable(record: dict) -> bool:
 
 
 def tool_use(record: dict) -> list[str]:
-    """Tools the subject used or asked to use; frontend answers must come from the model alone."""
+    """Tools the subject used or asked to use."""
     meta = record.get("meta") or {}
     return [*meta.get("tools_used", []), *(p.get("tool") or "tool" for p in meta.get("permissions", []))]
+
+
+def disallowed_tools(record: dict) -> list[str]:
+    """Tools that violate the kind's policy: any tool for web kinds; any tool outside `nwb_blender` MCP
+    (excluding pure in-memory planning checklists) or any rejected permission for Blender kinds."""
+    if not is_blender(record.get("kind", "")):
+        return tool_use(record)
+    meta = record.get("meta") or {}
+    permitted = BLENDER_ALLOWED_TOOLS | BLENDER_BOOKKEEPING_TOOLS
+    bad = [t for t in meta.get("tools_used", []) if t not in permitted]
+    for p in meta.get("permissions", []):
+        name = p.get("tool") or "tool"
+        decision = str(p.get("decision") or "")
+        if name not in BLENDER_ALLOWED_TOOLS or not decision.startswith("allow"):
+            bad.append(name)
+    return bad
 
 
 def load_sample(run_dir: Path, path: Path, _seen: dict | None = None) -> dict | None:
     """A successful sample whose whole dependency chain is current, or None.
 
     Static gates are recomputed, so gate fixes apply to samples collected earlier, and gain a tool-use
-    gate when the sample or any sample it builds on used tools. A sample is stale when a sample it builds
-    on changed, is stale itself, or (for revisions) when the copied feedback images are missing or changed."""
+    gate when the sample or any sample it builds on used disallowed tools. A sample is stale when a sample
+    it builds on changed, is stale itself, or (for revisions) when the copied feedback images are missing or
+    changed."""
     seen = {} if _seen is None else _seen
     if path in seen:
         return seen[path]
@@ -473,8 +690,12 @@ def load_sample(run_dir: Path, path: Path, _seen: dict | None = None) -> dict | 
     record = read_json(path) if path.is_file() else {"error": "missing"}
     if record.get("track") != "frontend" or "error" in record:
         return None
-    gates = static_gates(record.get("html"), record["kind"], record["width"], record["height"])
-    if used := tool_use(record):
+    if is_blender(record["kind"]):
+        from nwb.frontend_blender import static_gates_blender
+        gates = static_gates_blender(record.get("script"), record["kind"])
+    else:
+        gates = static_gates(record.get("html"), record["kind"], record["width"], record["height"])
+    if used := disallowed_tools(record):
         gates.append(f"used tools: {', '.join(sorted(set(used)))}")
     if depends := record.get("depends_on"):
         source_path = run_dir / depends["sample"]
@@ -508,15 +729,13 @@ def rendered_images(task: Task, record: dict, render_dir: Path) -> list[tuple[st
     """(name, rendered image, matching reference keyframe, checklist questions) for review."""
     frames = task.frames if is_animated(record["kind"]) else task.frames[:1]
     images = [(f"frame_{i:02d}", render_dir / f"frame_{i:02d}.png", f, f.questions) for i, f in enumerate(frames)]
-    if dimension(record["kind"]) == "3d":
+    if dimension(record["kind"]) in ("3d", "blender"):
         images += [(f"view_{v}", render_dir / f"view_{v}.png", None, task.views[v]) for v in VIEWS if v in task.views]
     return images
 
 
 def summary(corpus: Corpus, run_dir: Path) -> dict:
     """Gate results per sample and per model and kind. Quality is judged by people in the gallery."""
-    from nwb.frontend_render import render_current
-
     rows, entries = {}, []
     for path, record in samples(run_dir):
         render = render_current(record, path.with_suffix(""))

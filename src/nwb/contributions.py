@@ -141,8 +141,12 @@ def credited_calls(root: Path, models: dict[str, ModelSpec], *, authors: dict | 
         name = (override if override and not judged
                 else introduced[1] if introduced else UNCOMMITTED)
         entry = record["judge"] if judged else record.get("model", "?")
+        track = record.get("track", "subject")
+        role = ("judge" if judged
+                else "blender" if track == "frontend" and str(record.get("kind", "")).startswith("blender-")
+                else track)
         out.append({"contributor": credits["aliases"].get(name, name), "entry": entry, "record": record,
-                    "runs": call["runs"], "role": "judge" if judged else record.get("track", "subject"),
+                    "runs": call["runs"], "role": role,
                     "usage": _usage(record), "price": _price(entry, record, models)})
     return out
 

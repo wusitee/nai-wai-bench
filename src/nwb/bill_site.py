@@ -38,7 +38,7 @@ border:1px solid var(--line);background:var(--card);border-radius:4px;padding:3p
 """
 
 ROLE = {"understanding": ("回答", "answers"), "judge": ("评审", "judging"), "imagegen": ("生图", "image generation"),
-        "frontend": ("页面", "pages")}
+        "frontend": ("页面", "pages"), "blender": ("Blender 3D", "Blender 3D")}
 BUCKET = {"input": ("输入", "Input"), "cache_read": ("缓存读取", "Cache read"),
           "cache_write": ("缓存写入", "Cache write"), "output": ("输出", "Output")}
 UNIT = {"understanding": ("回答", "answer"), "frontend": ("页面", "page")}

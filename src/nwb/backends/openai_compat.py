@@ -42,6 +42,8 @@ class OpenAICompatBackend:
     def run(self, req: Request) -> Response:
         if req.image_out is not None:
             raise BackendError("the openai backend cannot generate images")
+        if req.mcp_servers:
+            raise BackendError("the openai backend does not support MCP agent mode")
         if self.spec.options.get("effort", "default") != "default":
             raise BackendError("openai backend has no supported graded effort control; use effort=default")
         base, key = self._endpoint()

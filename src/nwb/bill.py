@@ -109,7 +109,7 @@ def summary(root: Path, models: dict[str, ModelSpec], calls: list[dict]) -> dict
         role_row["output"] += used["output"]
         if call["price"] is not None:
             entry["usd"] = (entry["usd"] or 0.0) + token_cost(usage, call["price"])
-        if role in TASKS and effort in EFFORTS:  # an unranked effort has no place on a ladder
+        if role in TASKS and effort in EFFORTS and not str(record.get("kind", "")).startswith("blender-"):  # an unranked effort or multi-turn Blender agent has no place on a single-turn ladder
             task = (suite, *(record.get(k) for k in TASKS[role]))
             backend = settings.get("backend") or (spec.backend if spec else "")
             tasks[model, backend, role][effort, collection_profile(record)][task].append(used["output"])

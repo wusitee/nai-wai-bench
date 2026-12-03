@@ -7,8 +7,10 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -26,16 +28,137 @@ _QUOTA_NOTICE = re.compile(r"^\W*Individual quota reached\b", re.I | re.M)
 _EXT = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
 
 
+# ACP tool kinds that may represent an MCP tool call; native shell/filesystem/web/mode kinds are never permitted.
+_ACP_SAFE_MCP_KINDS = frozenset({"", "other", "read", "edit", "mcp", "tool"})
+_TOOL_CALL_FIELDS = ("title", "kind", "status", "rawInput", "rawOutput", "locations", "server", "tool", "name")
+
+
+def _merge_tool_call(base: dict, incoming: dict) -> dict:
+    """Chronologically fold a tool_call / tool_call_update / permission toolCall payload into `base`."""
+    for key in _TOOL_CALL_FIELDS:
+        if incoming.get(key) is not None:
+            base[key] = incoming[key]
+    if isinstance(incoming.get("_meta"), dict):
+        prev_meta = base.get("_meta") if isinstance(base.get("_meta"), dict) else {}
+        base["_meta"] = {**prev_meta, **incoming["_meta"]}
+    return base
+
+
+def _match_allowed_mcp_tool(tool_call: dict, allowed_map: dict[str, str]) -> str | None:
+    """Return canonical `server.tool` name if an ACP tool_call unambiguously matches an allowed MCP tool."""
+    if not allowed_map:
+        return None
+    kind = str(tool_call.get("kind") or "").strip().lower()
+    if kind not in _ACP_SAFE_MCP_KINDS:
+        return None
+    meta = tool_call.get("_meta") if isinstance(tool_call.get("_meta"), dict) else {}
+    # Authoritative structured server metadata: never fall through to title if present.
+    server = meta.get("server") or meta.get("mcpServer") or tool_call.get("server")
+    tool = meta.get("tool") or meta.get("mcpTool") or tool_call.get("tool") or tool_call.get("name")
+    if isinstance(server, str) and server.strip():
+        if isinstance(tool, str) and tool.strip():
+            return allowed_map.get(f"{server.strip()}.{tool.strip()}")
+        return None
+    # Authoritative structured tool/name (e.g. Antigravity's `name="mcp_nwb_blender_read_scene"`):
+    # allowed_map only contains server-qualified names, so native tool names return None immediately.
+    if isinstance(tool, str) and tool.strip():
+        return allowed_map.get(tool.strip())
+    title = str(tool_call.get("title") or "").strip()
+    if not title:
+        return None
+    if title in allowed_map:
+        return allowed_map[title]
+    # Handle titles like "mcp__nwb_blender__read_scene" or "nwb_blender: read_scene (...)" without bare-name aliases.
+    head = title.split("(", 1)[0].strip()
+    if head in allowed_map:
+        return allowed_map[head]
+    cleaned = re.sub(r"[\s:/]+", ".", head)
+    if cleaned in allowed_map:
+        return allowed_map[cleaned]
+    return None
+
+
+def _unmatched_tool_label(tool_call: dict, allowed_map: dict[str, str]) -> str:
+    """Display label for a tool call that failed canonical MCP matching; never collides with allowed spellings."""
+    raw = str(tool_call.get("name") or tool_call.get("tool") or tool_call.get("title") or tool_call.get("kind") or "tool")
+    if allowed_map and (raw in allowed_map or raw in allowed_map.values()):
+        return f"unmatched:{raw}"
+    return raw
+
+
+def _install_antigravity_pretool_hook(cwd: Path, allowed_map: dict[str, str]) -> None:
+    """Install a PreToolUse hook in the session cwd so Antigravity 1.5+ hard-blocks non-MCP native tools."""
+    agents_dir = cwd / ".agents"
+    agents_dir.mkdir(parents=True, exist_ok=True)
+    allowed_names = sorted(set(allowed_map.keys()) | set(allowed_map.values()))
+    gate_script = agents_dir / "nwb_mcp_gate.py"
+    gate_script.write_text(
+        "import json, sys\n"
+        f"ALLOWED = frozenset({allowed_names!r})\n"
+        "try:\n"
+        "    data = json.load(sys.stdin)\n"
+        "except Exception:\n"
+        "    data = {}\n"
+        "name = str((data.get('toolCall') or {}).get('name') or '')\n"
+        "if name in ALLOWED:\n"
+        "    print(json.dumps({'decision': 'allow'}))\n"
+        "else:\n"
+        "    print(json.dumps({'decision': 'deny', 'reason': f'Tool {name!r} is disabled in nwb MCP mode'}))\n",
+        encoding="utf-8",
+    )
+    (agents_dir / "hooks.json").write_text(json.dumps({
+        "nwb-mcp-only-gate": {
+            "PreToolUse": [{
+                "matcher": "*",
+                "hooks": [{"type": "command", "command": f"{shlex.quote(sys.executable)} -P ./nwb_mcp_gate.py", "timeout": 10}],
+            }]
+        }
+    }), encoding="utf-8")
+
+
+def _build_acp_allowed_map(mcp_servers, allowed_tools: list[str]) -> dict[str, str]:
+    """Map exact server-qualified MCP tool identifier spellings to canonical `server.tool` names."""
+    mapping: dict[str, str] = {}
+    servers = [s.name for s in mcp_servers]
+    if not servers:
+        return mapping
+    for spec in allowed_tools:
+        if "." in spec:
+            srv, tool = spec.split(".", 1)
+            pairs = [(srv, tool)]
+        else:
+            pairs = [(srv, spec) for srv in servers]
+        for srv, tool in pairs:
+            canonical = f"{srv}.{tool}"
+            for alias in (
+                canonical,
+                f"mcp__{srv}__{tool}",
+                f"mcp_{srv}_{tool}",
+                f"{srv}__{tool}",
+                f"{srv}:{tool}",
+                f"{srv}: {tool}",
+                f"{srv}/{tool}",
+            ):
+                mapping[alias] = canonical
+    return mapping
+
+
 class AcpConnection:
-    def __init__(self, command: list[str], env: dict, cwd: str, allow_tools: bool, stderr):
+    def __init__(self, command: list[str], env: dict, cwd: str, allow_tools: bool, stderr,
+                 allowed_mcp_map: dict[str, str] | None = None):
         self.allow_tools = allow_tools
+        self.allowed_mcp_map = allowed_mcp_map or {}
         self.updates: list[dict] = []
         self.permissions: list[dict] = []
+        self._perm_tc_events: list[tuple[int, dict]] = []
         self._pending: dict[int, list] = {}
         self._next_id = 0
         self._expired = False
+        self.required_mode_id: str | None = None
+        self.mode_violation: str | None = None
         self.agent_info: dict = {}
         self._lock = threading.Lock()
+        self._state_lock = threading.Lock()
         self._proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
                                       cwd=cwd, env=env, text=True, encoding="utf-8", bufsize=1)
         self._reader = threading.Thread(target=self._read, daemon=True)
@@ -46,11 +169,11 @@ class AcpConnection:
             self._proc.stdin.write(json.dumps(obj, ensure_ascii=False) + "\n")
             self._proc.stdin.flush()
 
-    def request(self, method: str, params: dict, timeout: float) -> dict:
+    def request_with_pos(self, method: str, params: dict, timeout: float) -> tuple[dict, int]:
         with self._lock:
             self._next_id += 1
             rid = self._next_id
-            slot = self._pending[rid] = [threading.Event(), None]
+            slot = self._pending[rid] = [threading.Event(), None, 0]
         # The watchdog bounds the write as well as the wait: a large prompt (base64 images) blocks on a
         # full pipe if the agent stops reading, and killing the agent unblocks it.
         watchdog = threading.Timer(timeout, self._expire)
@@ -63,18 +186,59 @@ class AcpConnection:
             answered = slot[0].wait(timeout)
         finally:
             watchdog.cancel()
-        msg = self._pending.pop(rid)[1]
+        _, msg, reply_pos = self._pending.pop(rid)
         if msg is None:
+            if self.mode_violation:
+                raise BackendError(self.mode_violation)
             if not answered or self._expired:
                 raise BackendError(f"ACP {method} timed out after {timeout}s")
             raise BackendError(f"ACP agent exited during {method}")
         if "error" in msg:
             raise BackendError(f"ACP {method} failed: {json.dumps(msg['error'], ensure_ascii=False)[:800]}")
-        return msg.get("result") or {}
+        return msg.get("result") or {}, reply_pos
+
+    def request(self, method: str, params: dict, timeout: float) -> dict:
+        return self.request_with_pos(method, params, timeout)[0]
+
+    def arm_mode_guard(self, mode_id: str | None, baseline_pos: int) -> None:
+        """Atomically enable live mode enforcement and validate updates emitted since baseline_pos."""
+        with self._state_lock:
+            self.required_mode_id = mode_id
+            if mode_id is not None:
+                for upd in self.updates[baseline_pos:]:
+                    self._check_mode_update(upd)
 
     def _expire(self) -> None:
         self._expired = True
         self._proc.kill()
+
+    def _trip_mode_violation(self, detail: str) -> None:
+        if self.mode_violation is None:
+            self.mode_violation = f"ACP session left 'default' permission mode ({detail})"
+        try:
+            self._proc.kill()
+        except OSError:
+            pass
+
+    def _check_mode_update(self, upd: object) -> None:
+        if not self.required_mode_id or self.mode_violation is not None or not isinstance(upd, dict):
+            return
+        kind = upd.get("sessionUpdate")
+        if kind == "config_option_update":
+            opts = upd.get("configOptions")
+            if isinstance(opts, list):
+                found = next(
+                    (o for o in opts if isinstance(o, dict) and o.get("id") == self.required_mode_id),
+                    None,
+                )
+                if found is None:
+                    self._trip_mode_violation(f"config option {self.required_mode_id!r} removed mid-session")
+                elif found.get("currentValue") != "default":
+                    self._trip_mode_violation(f"{self.required_mode_id}={found.get('currentValue')!r}")
+        elif kind in ("current_mode_update", "mode_update"):
+            cur = upd.get("currentModeId") or upd.get("modeId") or upd.get("mode")
+            if cur is not None and cur != "default":
+                self._trip_mode_violation(f"{self.required_mode_id}={cur!r}")
 
     def _read(self) -> None:
         try:
@@ -83,15 +247,24 @@ class AcpConnection:
                     msg = json.loads(line)
                 except json.JSONDecodeError:
                     continue
+                if not isinstance(msg, dict):
+                    continue
                 if "method" not in msg:
                     slot = self._pending.get(msg.get("id"))
                     if slot:
+                        with self._state_lock:
+                            slot[2] = len(self.updates)
                         slot[1] = msg
                         slot[0].set()
                 elif "id" in msg:
                     self._answer(msg)
                 elif msg["method"] == "session/update":
-                    self.updates.append(msg.get("params", {}).get("update", {}))
+                    params = msg.get("params")
+                    upd = params.get("update", {}) if isinstance(params, dict) else {}
+                    if isinstance(upd, dict):
+                        with self._state_lock:
+                            self.updates.append(upd)
+                            self._check_mode_update(upd)
         except (OSError, ValueError):
             pass  # the agent was killed mid-read or its pipe closed
         finally:
@@ -110,10 +283,26 @@ class AcpConnection:
                     "error": {"code": -32601, "message": f"{msg['method']} is not supported"}}
         params = msg.get("params", {})
         options = params.get("options", [])
-        prefix = "allow" if self.allow_tools else "reject"
+        incoming_tc = params.get("toolCall") if isinstance(params.get("toolCall"), dict) else {}
+        tc_id = incoming_tc.get("toolCallId")
+        perm_events = getattr(self, "_perm_tc_events", [])
+        tool_call: dict = {}
+        if tc_id is not None:
+            for ev in _chronological_tool_events(self.updates, perm_events):
+                if ev.get("toolCallId") == tc_id:
+                    _merge_tool_call(tool_call, ev)
+            if isinstance(perm_events, list):
+                perm_events.append((len(self.updates), dict(incoming_tc)))
+        _merge_tool_call(tool_call, incoming_tc)
+        matched = _match_allowed_mcp_tool(tool_call, self.allowed_mcp_map)
+        permit = self.allow_tools or (matched is not None)
+        prefix = "allow" if permit else "reject"
         choice = next((o for o in options if o.get("kind") == f"{prefix}_once"), None) or \
             next((o for o in options if o.get("kind", "").startswith(prefix)), None)
-        self.permissions.append({"tool": (params.get("toolCall") or {}).get("title"),
+        recorded = matched if matched is not None else (
+            _unmatched_tool_label(tool_call, self.allowed_mcp_map) if self.allowed_mcp_map else tool_call.get("title")
+        )
+        self.permissions.append({"tool": recorded,
                                  "decision": choice.get("kind") if choice else "cancelled"})
         outcome = {"outcome": "selected", "optionId": choice["optionId"]} if choice else {"outcome": "cancelled"}
         return {"jsonrpc": "2.0", "id": msg["id"], "result": {"outcome": outcome}}
@@ -148,11 +337,16 @@ class AcpBackend:
     @neutral_inputs
     def run(self, req: Request) -> Response:
         gen = req.image_out is not None
+        if gen and req.mcp_servers:
+            raise BackendError("acp cannot combine image generation and MCP agent mode")
         command, env = self._command_and_env()
+        allowed_map = _build_acp_allowed_map(req.mcp_servers, req.allowed_tools) if req.mcp_servers else {}
         started = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="nwb-acp-") as cwd, \
                 tempfile.TemporaryFile("w+", encoding="utf-8") as stderr:
-            conn = AcpConnection(command, env, cwd, allow_tools=gen, stderr=stderr)
+            if allowed_map:
+                _install_antigravity_pretool_hook(Path(cwd), allowed_map)
+            conn = AcpConnection(command, env, cwd, allow_tools=gen, stderr=stderr, allowed_mcp_map=allowed_map)
             try:
                 result = self._session(conn, cwd, req, gen)
             except BackendError as e:
@@ -161,14 +355,20 @@ class AcpBackend:
                 raise BackendError(f"{e}{' | stderr: ' + tail if tail else ''}") from e
             finally:
                 conn.close()
-            text, tool_calls, inline = summarize(conn.updates)
+            text, tool_calls, inline = summarize(conn.updates, conn._perm_tc_events)
             if notice := _QUOTA_NOTICE.search(text):
                 raise BackendError(f"agent quota notice: {' '.join(text[notice.start():].split())[:200]}")
+            tools_used = [
+                (_match_allowed_mcp_tool(c, allowed_map) or _unmatched_tool_label(c, allowed_map))
+                if allowed_map
+                else (c.get("title") or c.get("kind") or "tool")
+                for c in tool_calls
+            ]
             resp = Response(text=text, meta={
                 "backend": "acp", "model": self.spec.model, "stop_reason": result.get("stopReason"),
                 "client": " ".join(str(conn.agent_info[k]) for k in ("name", "version") if conn.agent_info.get(k)) or None,
                 "seconds": round(time.monotonic() - started, 1),
-                "tools_used": [c.get("title") or c.get("kind") or "tool" for c in tool_calls],
+                "tools_used": tools_used,
                 "tool_calls": [compact(c) for c in tool_calls], "permissions": conn.permissions,
             })
             usage = acp_usage(result, conn.updates)
@@ -177,8 +377,13 @@ class AcpBackend:
                              resolved_model=result.get("_nwb_resolved_model"), cost_usd_reported=None)
             if telemetry := result.get("_nwb_usage_command"):
                 resp.meta["usage_command"] = telemetry
-                if telemetry.get("usage"):
-                    resp.meta["tokens"] = tokens("acp", {**telemetry["usage"], **(usage or {})})
+                if t_usage := telemetry.get("usage"):
+                    # Authoritative /usage session totals take precedence over partial or last-turn protocol counters.
+                    if usage and usage.get("inputTokens") in (None, t_usage.get("inputTokens")):
+                        merged = {**{k: v for k, v in usage.items() if k != "totalTokens"}, **t_usage}
+                    else:
+                        merged = t_usage
+                    resp.meta["tokens"] = tokens("acp", merged)
                     resp.meta["tokens_source"] = "usage-command"
             occupancy = [u for u in conn.updates if u.get("sessionUpdate") == "usage_update"]
             if occupancy:
@@ -207,12 +412,28 @@ class AcpBackend:
             raise BackendError(f"model {self.spec.name}: agent does not accept image input")
         if auth := self.spec.options.get("auth"):
             conn.request("authenticate", {"methodId": auth}, 300)
-        session = conn.request("session/new", {"cwd": cwd, "mcpServers": []}, 120)
+        mcp_servers = [
+            {
+                "name": srv.name,
+                "command": srv.command[0],
+                "args": [*srv.command[1:], *srv.args],
+                "env": [{"name": k, "value": v} for k, v in sorted(srv.env.items())],
+            }
+            for srv in req.mcp_servers
+        ]
+        session, session_pos = conn.request_with_pos("session/new", {"cwd": cwd, "mcpServers": mcp_servers}, 120)
         sid = session["sessionId"]
-        session_config, resolved_model = self._configure(conn, sid, session)
+        session_config, resolved_model, mode_id, baseline_pos, model_baseline_pos = self._configure(
+            conn, sid, session, session_pos, enforce_default_mode=bool(req.mcp_servers),
+        )
+        conn.arm_mode_guard(mode_id, baseline_pos)
+        if conn.mode_violation:
+            raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
         usage_command = self.spec.options.get("usage_command")
         if usage_command:
-            commands = [c for u in conn.updates if u.get("sessionUpdate") == "available_commands_update"
+            with conn._state_lock:
+                avail_snapshot = list(conn.updates)
+            commands = [c for u in avail_snapshot if u.get("sessionUpdate") == "available_commands_update"
                         for c in u.get("availableCommands", [])]
             if not any("/" + c["name"] == usage_command for c in commands):
                 raise BackendError(f"usage command {usage_command!r} is not advertised by the agent")
@@ -224,23 +445,39 @@ class AcpBackend:
         blocks = [{"type": "image", "mimeType": media_type(Path(p)),
                    "data": base64.b64encode(Path(p).read_bytes()).decode()} for p in req.images]
         blocks.append({"type": "text", "text": prompt})
-        prompt_offset = len(conn.updates)
+        if conn.mode_violation:
+            raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
         result = conn.request("session/prompt", {"sessionId": sid, "prompt": blocks}, self.timeout)
-        for update in conn.updates[prompt_offset:]:
+        if conn.mode_violation:
+            raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
+        # Apply only updates emitted after _configure() confirmed the baseline session_config/model.
+        with conn._state_lock:
+            post_updates = list(conn.updates)
+        for idx, update in enumerate(post_updates[baseline_pos:], start=baseline_pos):
             if update.get("sessionUpdate") == "config_option_update":
                 for option in update.get("configOptions", []):
-                    session_config[option["id"]] = option.get("currentValue")
-                    if option.get("category") == "model" or option["id"] == "model":
-                        resolved_model = option.get("currentValue")
-            elif update.get("sessionUpdate") == "current_model_update":
+                    if isinstance(option, dict) and "id" in option:
+                        session_config[option["id"]] = option.get("currentValue")
+                        if option.get("category") == "model" or option["id"] == "model":
+                            resolved_model = option.get("currentValue")
+            elif update.get("sessionUpdate") == "current_model_update" and idx >= model_baseline_pos:
                 resolved_model = update.get("currentModelId")
+        if mode_id is not None and session_config.get(mode_id) != "default":
+            raise BackendError(
+                f"model {self.spec.name}: ACP session left 'default' permission mode "
+                f"({mode_id}={session_config.get(mode_id)!r})"
+            )
         if usage_command:
-            offset = len(conn.updates)
+            with conn._state_lock:
+                offset = len(conn.updates)
+            perm_offset = len(conn._perm_tc_events)
             telemetry = {"command": usage_command}
             try:
                 conn.request("session/prompt", {"sessionId": sid, "prompt": [
                     {"type": "text", "text": usage_command}]}, self.timeout)
-                telemetry["text"] = summarize(conn.updates[offset:])[0]
+                with conn._state_lock:
+                    usage_tail = list(conn.updates[offset:])
+                telemetry["text"] = summarize(usage_tail)[0]
                 match = re.search(r"(?:^|\n)Session total: (\d+) input, (\d+) output(?:\n|$)", telemetry["text"])
                 if match:
                     telemetry["usage"] = {"inputTokens": int(match[1]), "outputTokens": int(match[2])}
@@ -250,12 +487,31 @@ class AcpBackend:
                 telemetry["error"] = str(exc)
             finally:
                 # A diagnostic command must never become part of the answer or tool audit.
-                del conn.updates[offset:]
+                with conn._state_lock:
+                    del conn.updates[offset:]
+                del conn._perm_tc_events[perm_offset:]
+            if conn.mode_violation:
+                raise BackendError(f"model {self.spec.name}: {conn.mode_violation}")
             result = {**result, "_nwb_usage_command": telemetry}
         return {**result, "_nwb_session_config": session_config, "_nwb_resolved_model": resolved_model}
 
-    def _configure(self, conn: AcpConnection, sid: str, session: dict) -> tuple[dict, str | None]:
+    def _configure(self, conn: AcpConnection, sid: str, session: dict, session_pos: int = 0,
+                   *, enforce_default_mode: bool = False) -> tuple[dict, str | None, str | None, int, int]:
         wanted = dict(self.spec.options.get("config", {}))
+        mode_id: str | None = None
+        if enforce_default_mode:
+            mode_opt = next(
+                (o for o in (session.get("configOptions") or [])
+                 if o.get("id") == "mode" or o.get("category") == "mode"),
+                None,
+            )
+            if mode_opt is None or "default" not in option_values(mode_opt.get("options", [])):
+                raise BackendError(
+                    f"model {self.spec.name}: MCP agent mode requires an ACP 'mode' config option "
+                    "supporting 'default' permission gating"
+                )
+            mode_id = mode_opt["id"]
+            wanted.pop(mode_id, None)
         effort = self.spec.options.get("effort", "default")
         source = self.spec.options.get("effort_source")
         if source == "model-id":
@@ -273,8 +529,13 @@ class AcpBackend:
             wanted[option] = effort
         if self.spec.model:
             wanted = {"model": self.spec.model, **wanted}
+        if mode_id is not None:
+            # Confirm/apply permission mode LAST so earlier model/effort switches cannot leave it off 'default'.
+            wanted[mode_id] = "default"
         options = session.get("configOptions") or []
         resolved_model = (session.get("models") or {}).get("currentModelId")
+        baseline_pos = session_pos
+        model_pos = session_pos if resolved_model is not None else 0
         for cid, value in wanted.items():
             opt = next((o for o in options if o.get("id") == cid), None)
             if opt is None and cid == "model":
@@ -284,37 +545,71 @@ class AcpBackend:
                     available = [m.get("modelId") for m in session["models"].get("availableModels", [])]
                     if value not in available:
                         raise BackendError(f"model {value!r} not offered; available: {available}")
-                    offset = len(conn.updates)
-                    reply = conn.request("session/set_model", {"sessionId": sid, "modelId": value}, 60)
-                    resolved_model = (reply.get("models") or {}).get("currentModelId")
-                    if not resolved_model:
-                        for update in conn.updates[offset:]:
-                            if update.get("sessionUpdate") == "current_model_update":
-                                resolved_model = update.get("currentModelId") or resolved_model
+                    with conn._state_lock:
+                        offset = len(conn.updates)
+                    reply, set_model_pos = conn.request_with_pos(
+                        "session/set_model", {"sessionId": sid, "modelId": value}, 60,
+                    )
+                    reported_model = (reply.get("models") or {}).get("currentModelId")
+                    if reported_model is not None:
+                        resolved_model = reported_model
+                    else:
+                        resolved_model = None
+                        with conn._state_lock:
+                            model_tail = list(conn.updates[offset:set_model_pos])
+                        for update in model_tail:
+                            if update.get("sessionUpdate") == "current_model_update" and "currentModelId" in update:
+                                resolved_model = update.get("currentModelId")
+                    model_pos = set_model_pos
                     continue
                 raise BackendError(f"agent has no config option {cid!r}")
             values = option_values(opt.get("options", []))
             if value not in values:
                 raise BackendError(f"{cid}={value!r} not offered; available: {values}")
             if opt.get("currentValue") != value:
-                offset = len(conn.updates)
-                reply = conn.request("session/set_config_option", {
+                with conn._state_lock:
+                    offset = len(conn.updates)
+                reply, reply_pos = conn.request_with_pos("session/set_config_option", {
                     "sessionId": sid, "configId": opt["id"], "value": value}, 60)
                 reported = reply.get("configOptions")
-                if reported is None:
-                    for update in conn.updates[offset:]:
-                        if update.get("sessionUpdate") == "config_option_update":
-                            reported = update.get("configOptions") or reported
                 if reported is not None:
                     options = reported
-                confirmed = next((o for o in options if o.get("id") == opt["id"]), {})
+                    baseline_pos = reply_pos
+                else:
+                    with conn._state_lock:
+                        cfg_tail = list(enumerate(conn.updates[offset:reply_pos], start=offset))
+                    last_cfg_idx = None
+                    for idx, update in cfg_tail:
+                        if update.get("sessionUpdate") == "config_option_update" and update.get("configOptions"):
+                            reported = update.get("configOptions")
+                            last_cfg_idx = idx
+                    if reported is not None and last_cfg_idx is not None:
+                        options = reported
+                        baseline_pos = last_cfg_idx + 1
+                confirmed = next((o for o in options if isinstance(o, dict) and o.get("id") == opt["id"]), {})
                 if confirmed.get("currentValue") != value:
                     raise BackendError(f"agent did not confirm {cid}={value!r}")
-        current = {o["id"]: o.get("currentValue") for o in options}
-        model_option = next((o for o in options if o.get("category") == "model" or o["id"] == "model"), None)
+        current = {o["id"]: o.get("currentValue") for o in options if isinstance(o, dict) and "id" in o}
+        if mode_id is not None and current.get(mode_id) != "default":
+            raise BackendError(
+                f"model {self.spec.name}: ACP session did not stay in 'default' permission mode "
+                f"({mode_id}={current.get(mode_id)!r})"
+            )
+        model_option = next(
+            (o for o in options if isinstance(o, dict) and (o.get("category") == "model" or o.get("id") == "model")),
+            None,
+        )
         if model_option:
             resolved_model = model_option.get("currentValue")
-        return current, resolved_model
+            model_baseline_pos = baseline_pos
+        else:
+            with conn._state_lock:
+                intervening = list(conn.updates[model_pos:baseline_pos])
+            for update in intervening:
+                if update.get("sessionUpdate") == "current_model_update" and "currentModelId" in update:
+                    resolved_model = update.get("currentModelId")
+            model_baseline_pos = max(baseline_pos, model_pos)
+        return current, resolved_model, mode_id, baseline_pos, model_baseline_pos
 
 
 def acp_usage(result: dict, updates: list[dict]) -> dict | None:
@@ -340,8 +635,22 @@ def option_values(options: list) -> list:
     return values
 
 
-def summarize(updates: list[dict]) -> tuple[str, list[dict], list[dict]]:
-    """Fold session/update notifications into reply text, tool calls, and inline image blocks."""
+def _chronological_tool_events(updates: list[dict], perm_events: list[tuple[int, dict]] | None = None):
+    """Yield tool_call / tool_call_update / permission toolCall payloads in exact arrival order."""
+    by_pos: dict[int, list[dict]] = {}
+    for pos, tc in (perm_events or ()):
+        by_pos.setdefault(pos, []).append(tc)
+    for idx, u in enumerate(updates):
+        for tc in by_pos.get(idx, ()):
+            yield tc
+        if isinstance(u, dict) and u.get("sessionUpdate") in ("tool_call", "tool_call_update"):
+            yield u
+    for pos in sorted(p for p in by_pos if p >= len(updates)):
+        yield from by_pos[pos]
+
+
+def summarize(updates: list[dict], perm_events: list[tuple[int, dict]] | None = None) -> tuple[str, list[dict], list[dict]]:
+    """Fold session/update notifications (and permission payloads) into reply text, tool calls, and inline images."""
     text, tools, inline = [], {}, []
     for u in updates:
         kind = u.get("sessionUpdate")
@@ -352,14 +661,13 @@ def summarize(updates: list[dict]) -> tuple[str, list[dict], list[dict]]:
             elif content.get("type") == "image":
                 inline.append(content)
         elif kind in ("tool_call", "tool_call_update"):
-            call = tools.setdefault(u.get("toolCallId"), {})
-            for key in ("title", "kind", "status", "rawInput", "rawOutput", "locations"):
-                if u.get(key) is not None:
-                    call[key] = u[key]
             for c in u.get("content") or []:
                 inner = c.get("content") if c.get("type") == "content" else None
                 if inner and inner.get("type") == "image":
                     inline.append(inner)
+    for ev in _chronological_tool_events(updates, perm_events):
+        call = tools.setdefault(ev.get("toolCallId"), {})
+        _merge_tool_call(call, ev)
     return "".join(text), list(tools.values()), inline
 
 

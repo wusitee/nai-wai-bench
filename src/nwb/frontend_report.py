@@ -7,8 +7,7 @@ import html
 import os
 from pathlib import Path
 
-from nwb.frontend import KINDS, MEMORY, Corpus, rendered_images, samples
-from nwb.frontend_render import render_current
+from nwb.frontend import KINDS, MEMORY, Corpus, is_blender, render_current, rendered_images, samples
 
 STYLE = """
 body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#222;background:#fafafa}
@@ -41,8 +40,14 @@ def _sample_html(corpus: Corpus, path: Path, record: dict, base: Path) -> str:
     meta = record.get("meta", {})
     seconds = meta.get("seconds")
     tokens = (meta.get("tokens") or {}).get("output")
-    detail = " · ".join(x for x in (f"{seconds:.0f}s" if seconds else "", f"{tokens} output tokens" if tokens else "",
-                                    f"mode {render.get('mode')}" if render and render.get("mode") else "") if x)
+    agent = meta.get("blender_agent") if isinstance(meta.get("blender_agent"), dict) else None
+    previews = agent.get("previews") if agent else None
+    detail = " · ".join(x for x in (
+        f"{seconds:.0f}s" if seconds else "",
+        f"{tokens} output tokens" if tokens else "",
+        f"{previews} previews" if previews is not None else "",
+        f"mode {render.get('mode')}" if render and render.get("mode") else "",
+    ) if x)
     tiles = []
     task = corpus.task(record["task"])
     width = min(record["width"], 240)
@@ -62,10 +67,16 @@ def _sample_html(corpus: Corpus, path: Path, record: dict, base: Path) -> str:
         if render.get("failed_screenshot"):
             tiles.append(f'<figure><img src="{_link(render_dir / render["failed_screenshot"], base)}" width="240">'
                          "<figcaption>page at failure</figcaption></figure>")
-    source = render_dir / "source.html.txt"
-    if record.get("html") is not None:
-        source.parent.mkdir(parents=True, exist_ok=True)
-        source.write_text(record["html"], encoding="utf-8")
+    if is_blender(record["kind"]):
+        source = render_dir / "source.py.txt"
+        if isinstance(record.get("script"), str):
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text(record["script"], encoding="utf-8")
+    else:
+        source = render_dir / "source.html.txt"
+        if record.get("html") is not None:
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text(record["html"], encoding="utf-8")
     links = f' · <a href="{_link(source, base)}">source</a>' if source.is_file() else ""
     return (f"<h3>{html.escape(record['model'])} · {record['kind']} · r{record['rep']}</h3>"
             f"<p>{status}{' · ' + html.escape(detail) if detail else ''}{links}</p>"

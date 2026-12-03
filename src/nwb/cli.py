@@ -164,7 +164,7 @@ def cmd_merge(args, root, bench, models, defaults):
 
 
 def cmd_frontend(args, root, models, defaults) -> int:
-    from nwb import frontend, frontend_render, frontend_report
+    from nwb import frontend, frontend_report
 
     corpus = frontend.load_corpus(root)
     run_dir = root / "runs" / args.run
@@ -174,11 +174,10 @@ def cmd_frontend(args, root, models, defaults) -> int:
         if args.sample is None and (args.seed is not None or args.focus is not None or args.difficulty is not None):
             raise ValueError("--seed, --focus, and --difficulty require --sample")
         selected = select_models(models, args.models, "vision")
-        kinds = list(frontend.KINDS) if args.kinds == "all" else [k.strip() for k in args.kinds.split(",") if k.strip()]
-        if not kinds:
-            raise ValueError("--kinds cannot be empty")
-        if unknown := [k for k in kinds if k not in frontend.KINDS]:
-            raise ValueError(f"unknown kind(s) {unknown}; choose from: {', '.join(frontend.KINDS)}")
+        kinds = frontend.select_kinds(args.kinds)
+        if any(frontend.is_blender(k) for k in kinds):
+            from nwb import frontend_blender
+            frontend_blender.preflight(selected)
         task_ids = (_frontend_sample(args, corpus, run_dir) if args.sample is not None
                     else list(corpus.default_tasks) if args.tasks == "default"
                     else list(corpus.tasks) if args.tasks == "all"
@@ -188,12 +187,12 @@ def cmd_frontend(args, root, models, defaults) -> int:
         if unknown := [t for t in task_ids if t not in corpus.tasks]:
             raise ValueError(f"unknown frontend task(s) {unknown}; choose from: {', '.join(corpus.tasks)}")
         ok = failed = 0
-        for stage_no in (1, 2, 3):  # later prompts embed the collected pages they build on
+        for stage_no in (1, 2, 3):  # later prompts embed or pre-populate the collected stage they build on
             if not any(frontend.stage(k) == stage_no for k in kinds):
                 continue
             if stage_no == 3:  # revisions are shown the renders of the pages they revise
                 sources = frontend.revision_sources(selected, task_ids, kinds, args.reps, run_dir, args.revise)
-                failed += frontend_render.render_all(corpus, run_dir, only=sources)[1]
+                failed += frontend.render_all(corpus, run_dir, only=sources)[1]
             jobs, blocked = frontend.collect_jobs(corpus, selected, task_ids, kinds, args.reps, run_dir,
                                                   stage_no=stage_no, revise=args.revise)
             done, bad = tracks.run_jobs(jobs, args.jobs, args.force, run_dir=run_dir)
@@ -201,7 +200,7 @@ def cmd_frontend(args, root, models, defaults) -> int:
             ok, failed = ok + done, failed + bad + blocked
         return _finish(ok, failed)
     if args.action == "render":
-        return _finish(*frontend_render.render_all(corpus, run_dir, args.force))
+        return _finish(*frontend.render_all(corpus, run_dir, args.force))
     if args.action == "sync":
         from nwb import frontend_results
 
@@ -211,7 +210,7 @@ def cmd_frontend(args, root, models, defaults) -> int:
     result = frontend.summary(corpus, run_dir)
     write_json(run_dir / "frontend" / "summary.json", result)
     for row in result["rows"]:
-        print(f"  {row['model']:20} {row['kind']:7} gates passed {row['passed']}/{row['samples']}"
+        print(f"  {row['model']:20} {row['kind']:11} gates passed {row['passed']}/{row['samples']}"
               + (f" ({row['unrendered']} unrendered)" if row["unrendered"] else ""))
     print(f"wrote {frontend_report.gallery(corpus, run_dir, result)}")
     return 0
@@ -344,7 +343,7 @@ def build_parser() -> argparse.ArgumentParser:
     with_run(sub.add_parser("restore", help="restore working files from saved repository results"), jobs=False)
     sp = with_run(sub.add_parser("merge", help="combine runs into a new run without model calls"), jobs=False, sync=True)
     sp.add_argument("--from", dest="sources", required=True, help="comma-separated source runs")
-    sp = sub.add_parser("frontend", help="experimental: rebuild GIFs as SVG/three.js pages (docs/frontend.md)")
+    sp = sub.add_parser("frontend", help="experimental: rebuild GIFs as SVG/three.js pages or Blender 3D scenes (docs/frontend.md)")
     sp.add_argument("action", choices=["collect", "render", "report", "sync"],
                     help="sync: save the run as Git-ready results for release builds")
     sp.add_argument("--run", default="frontend", help="run name; results go to runs/<run>/ (default: frontend)")
@@ -358,9 +357,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--focus", help="collect --sample: comma-separated focuses to draw from "
                                     "(expression, motion, scene; default: all)")
     sp.add_argument("--difficulty", help="collect --sample: comma-separated difficulties (easy, medium; default: all)")
-    sp.add_argument("--kinds", default="all",
-                    help="collect: 'all' or comma-separated of 2d-s1, 2d-s2, 2d-s3, 3d-s1, 3d-s2, 3d-s3, "
-                         "2d-mem, 2d-mem2, 3d-mem, 3d-mem2")
+    sp.add_argument("--kinds", default="web",
+                    help="collect: 'web' (default: 2D + three.js), '2d', '3d', 'blender', 'all' (web + blender), "
+                         "or comma-separated kinds/groups")
     sp.add_argument("--revise", choices=["failed", "all"], default="failed",
                     help="collect: pages the revision kinds revise: those that failed a gate (default) or all")
     sp.add_argument("--reps", type=int, default=1, help="collect: samples per task and kind (default: 1)")

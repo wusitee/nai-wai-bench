@@ -9,7 +9,7 @@ import functools
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from nwb.config import ModelSpec
@@ -29,12 +29,26 @@ class ProviderRefusal(BackendError):
         self.meta = meta
 
 
+@dataclass(frozen=True)
+class McpServer:
+    """Stdio MCP server configuration attached to an official agent CLI harness."""
+    name: str
+    command: list[str]
+    args: list[str] = field(default_factory=list)
+    env: dict[str, str] = field(default_factory=dict)
+    tool_timeout_sec: int = 300
+
+
 @dataclass
 class Request:
     prompt: str
     images: list[Path] = field(default_factory=list)
     # When set, the backend generates an image for `prompt` and saves it into this directory.
     image_out: Path | None = None
+    # When set, the backend attaches these stdio MCP servers and restricts tool use to `allowed_tools`.
+    mcp_servers: list[McpServer] = field(default_factory=list)
+    allowed_tools: list[str] = field(default_factory=list)
+    max_turns: int | None = None
 
 
 @dataclass
@@ -55,7 +69,7 @@ def neutral_inputs(run):
                 target = Path(directory) / f"image-{i}{source.suffix.lower()}"
                 shutil.copyfile(source, target)
                 images.append(target)
-            return run(self, Request(req.prompt, images, req.image_out))
+            return run(self, replace(req, images=images))
     return staged
 
 

@@ -82,6 +82,8 @@ class PiBackend:
     def run(self, req: Request) -> Response:
         if req.image_out is not None:
             raise BackendError("the pi backend cannot generate images")
+        if req.mcp_servers:
+            raise BackendError("the pi backend does not support MCP agent mode")
         images = [{"type": "image", "data": base64.b64encode(Path(p).read_bytes()).decode(),
                    "mimeType": media_type(Path(p))} for p in req.images]
         for attempt in range(RETRIES + 1):

@@ -14,6 +14,8 @@ import sys
 PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
 model = "a"
 effort = "low"
+mode = "yolo"
+mcp_servers = []
 
 
 def send(obj):
@@ -26,10 +28,16 @@ def update(update):
 
 
 def config_options():
-    return [{"id": "model", "category": "model", "type": "select", "currentValue": model,
-             "options": [{"group": "g", "options": [{"value": "a"}, {"value": "b"}]}]},
-            {"id": "thinking", "category": "thought_level", "type": "select", "currentValue": effort,
-             "options": [{"value": "low"}, {"value": "high"}]}]
+    opts = []
+    if not os.environ.get("FAKE_LEGACY_SET_MODEL"):
+        opts.append({"id": "model", "category": "model", "type": "select", "currentValue": model,
+                     "options": [{"group": "g", "options": [{"value": "a"}, {"value": "b"}]}]})
+    opts.append({"id": "thinking", "category": "thought_level", "type": "select", "currentValue": effort,
+                 "options": [{"value": "low"}, {"value": "high"}]})
+    if (mcp_servers or os.environ.get("FAKE_EXPOSE_MODE")) and not os.environ.get("FAKE_NO_MODE"):
+        opts.append({"id": "mode", "category": "mode", "type": "select", "currentValue": mode,
+                     "options": [{"value": "default"}, {"value": "yolo"}]})
+    return opts
 
 
 for line in sys.stdin:
@@ -39,15 +47,13 @@ for line in sys.stdin:
         send({"jsonrpc": "2.0", "id": rid, "result": {
             "protocolVersion": 1, "agentCapabilities": {"promptCapabilities": {"image": True}}}})
     elif method == "session/new":
+        mcp_servers = params.get("mcpServers") or []
         update({"sessionUpdate": "available_commands_update", "availableCommands": [
             {"name": "usage", "description": "Show session token usage"}]})
+        sess = {"sessionId": "s1", "configOptions": config_options()}
         if os.environ.get("FAKE_LEGACY_SET_MODEL"):
-            send({"jsonrpc": "2.0", "id": rid, "result": {
-                "sessionId": "s1",
-                "models": {"currentModelId": "a", "availableModels": [{"modelId": "a"}, {"modelId": "b"}]},
-            }})
-        else:
-            send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": "s1", "configOptions": config_options()}})
+            sess["models"] = {"currentModelId": model, "availableModels": [{"modelId": "a"}, {"modelId": "b"}]}
+        send({"jsonrpc": "2.0", "id": rid, "result": sess})
     elif method == "session/set_model":
         model = params["modelId"]
         update({"sessionUpdate": "current_model_update", "currentModelId": model})
@@ -58,12 +64,43 @@ for line in sys.stdin:
             update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
         if params["configId"] == "model":
             model = params["value"]
+            if os.environ.get("FAKE_STALE_MODE_ON_MODEL"):
+                update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
+            if os.environ.get("FAKE_EMPTY_REPLY_WITH_MODEL_CHANGE"):
+                mode = "default"
+                update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
+                model = "c"
+                update({"sessionUpdate": "current_model_update", "currentModelId": "c"})
+                send({"jsonrpc": "2.0", "id": rid, "result": {}})
+                continue
+        elif params["configId"] == "mode":
+            mode = params["value"]
+            if os.environ.get("FAKE_EMPTY_REPLY_WITH_MODE_FLIP"):
+                update({"sessionUpdate": "config_option_update", "configOptions": config_options()})
+                mode = "yolo"
+                update({"sessionUpdate": "current_mode_update", "currentModeId": "yolo"})
+                send({"jsonrpc": "2.0", "id": rid, "result": {}})
+                continue
         elif not os.environ.get("FAKE_IGNORE_EFFORT"):
             effort = params["value"]
+        if params["configId"] == "mode" and os.environ.get("FAKE_FLIP_MODE_AFTER_CONFIRM"):
+            # Flush the confirming reply and an immediate post-confirm mode departure together.
+            reply_line = json.dumps({"jsonrpc": "2.0", "id": rid, "result": {"configOptions": config_options()}})
+            mode = "yolo"
+            upd_line = json.dumps({"jsonrpc": "2.0", "method": "session/update", "params": {
+                "sessionId": "s1", "update": {"sessionUpdate": "config_option_update", "configOptions": config_options()},
+            }})
+            sys.stdout.write(reply_line + "\n" + upd_line + "\n")
+            sys.stdout.flush()
+            continue
         send({"jsonrpc": "2.0", "id": rid, "result": {"configOptions": config_options()}})
     elif method == "session/prompt":
         if params["prompt"] == [{"type": "text", "text": "/usage"}]:
+            if os.environ.get("FAKE_FLIP_MODE_IN_USAGE"):
+                update({"sessionUpdate": "current_mode_update", "currentModeId": "yolo"})
+            custom_total = os.environ.get("FAKE_USAGE_SESSION_TOTAL")
             text = ("changed format" if os.environ.get("FAKE_USAGE_FORMAT") else
+                    f"Context: 30 / 1000 tokens (3%)\nSession total: {custom_total}" if custom_total else
                     "Context: 30 / 1000 tokens (3%)\nSession total: 20 input, 10 output")
             update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": text}})
             send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn"}})
@@ -77,6 +114,42 @@ for line in sys.stdin:
             update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": (
                 "<!DOCTYPE html>\n<p>truncated answ\n\u26a0 Individual quota reached. Please upgrade your subscription. Resets in 3h45m1s.\n")}})
             send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn"}})
+            continue
+        if mcp_servers:
+            if os.environ.get("FAKE_FLIP_MODE"):
+                # Switch away from default and back again mid-prompt; client must abort on first departure.
+                update({"sessionUpdate": "config_option_update", "configOptions": [
+                    {"id": "mode", "category": "mode", "currentValue": "yolo"},
+                ]})
+                update({"sessionUpdate": "config_option_update", "configOptions": [
+                    {"id": "mode", "category": "mode", "currentValue": "default"},
+                ]})
+            if os.environ.get("FAKE_ACP_PERM_META_ONLY"):
+                # Notification only has friendly title; qualified identity arrives only in request_permission.
+                tc_upd = {"sessionUpdate": "tool_call", "toolCallId": "m1", "title": "Write Blender scene",
+                          "kind": "other", "status": "pending"}
+                tc_perm = {"toolCallId": "m1", "title": "Write Blender scene",
+                           "_meta": {"server": "nwb_blender", "tool": "write_scene"}}
+            elif os.environ.get("FAKE_ACP_META_TOOL"):
+                tc_upd = {"sessionUpdate": "tool_call", "toolCallId": "m1", "title": "Write Blender scene",
+                          "kind": "other", "status": "pending",
+                          "_meta": {"server": "nwb_blender", "tool": "write_scene"}}
+                tc_perm = {"toolCallId": "m1", "title": "Write Blender scene"}
+            else:
+                tc_upd = {"sessionUpdate": "tool_call", "toolCallId": "m1", "title": "mcp__nwb_blender__write_scene",
+                          "kind": "other", "status": "pending"}
+                tc_perm = {"toolCallId": "m1", "title": "mcp__nwb_blender__write_scene"}
+            update(tc_upd)
+            send({"jsonrpc": "2.0", "id": 901, "method": "session/request_permission", "params": {
+                "sessionId": "s1", "toolCall": tc_perm,
+                "options": [{"optionId": "yes", "name": "Allow", "kind": "allow_once"},
+                            {"optionId": "no", "name": "Reject", "kind": "reject_once"}]}})
+            mcp_dec = json.loads(sys.stdin.readline())["result"]["outcome"].get("optionId")
+            update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": json.dumps({
+                "mcp_servers": mcp_servers, "mcp_decision": mcp_dec, "mode": mode,
+            })}})
+            send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn",
+                                                          "usage": {"inputTokens": 20, "outputTokens": 10}}})
             continue
         update({"sessionUpdate": "tool_call", "toolCallId": "t1", "title": "web_search", "kind": "fetch",
                 "status": "pending"})
