@@ -104,7 +104,7 @@ Workflow:
   素材仅用于非商业研究。背景音乐和音效为程序合成。 With a licensed track, the line instead reads
   素材仅用于非商业研究。音效为程序合成。背景音乐： followed by the license's attribution text. `biliup show` displays only the first 250 characters;
   the stored text is not truncated.
-- Tags: 大笑奶龙, 奶蛙, 奶龙, the vendor's names in Chinese and English, 大模型, AI评测, benchmark, 多模态, AI.
+- Tags: 大笑奶龙, 奶蛙, 奶龙, the vendor's names in Chinese and English, 大模型, AI评测, benchmark, 多模态, AI. At most **12 tags** (Bilibili rejects a 13th tag with error `21005`).
 - Category `tid` 231, copyright 1 (自制), monetization (充电) off.
 
 ## Publishing
@@ -113,16 +113,38 @@ Each of these steps needs the maintainer's explicit approval, given separately: 
 results site, uploading, later edits to title, description, cover, or visibility, and merging,
 tagging, or releasing.
 
+Uploads use **biliup-rs** (`v0.2.4`) with a local login cookie file kept outside Git (mode `600`,
+never committed, printed, or pasted).
+
 - The results site must show the subject before the video goes out, because the description links
   to it. CI deploys the site after each merge to `main` ([publish](releases.md#publish)).
 - Send the MP4, cover, and `bilibili.md` to the maintainer for approval.
-- Upload as public directly (`--is-only-self 0`). Never upload privately and switch to public later:
-  that skips Bilibili's first recommendation push. To publish at a chosen time, upload public with
-  `--dtime` (a Unix timestamp at least 4 hours ahead); the video passes review and then waits for
-  that time. If biliup's line probe fails with a TLS EOF, use line `bda2`.
-- After review passes (state −40 or open), add the video to the 视频列表 above (series 5185613).
-  While the video is still in review (state −30), the add request succeeds but the video is not
-  listed. This account cannot create a 合集 (error 20082). Leave other lists unchanged.
+- Check login status read-only before uploading by requesting
+  `GET https://api.bilibili.com/x/web-interface/nav` with the saved cookies and verifying
+  `data.isLogin` is true (`biliup -u <cookies.json> renew` also checks and refreshes the session,
+  which may rewrite the file; `biliup -u <cookies.json> login` re-authenticates via QR code).
+- Upload as public directly with `--extra-fields '{"is_only_self":0}'` (`biliup-rs 0.2.4` has no
+  `--is-only-self` flag). Never upload privately and switch to public later: that skips Bilibili's
+  first recommendation push. Always pass `--tid 231` (biliup defaults to `171`), `--copyright 1`,
+  and `--open-elec 0`. If biliup's line probe fails with a TLS EOF, use `--line bda2`. To publish
+  at a chosen time, pass `--dtime <unix-ts>` at least 4 hours ahead; the video passes review and
+  then waits for that time:
+
+  ```bash
+  biliup --rust-log warn -u <cookies.json> upload <video.mp4> \
+    --title "<title>" --desc "$(cat desc.txt)" --tag "tag1,tag2,..." \
+    --cover <cover.png> --copyright 1 --tid 231 \
+    --extra-fields '{"is_only_self":0}' --open-elec 0 --line bda2
+  ```
+
+- Verify the stored submission read-only via
+  `GET https://member.bilibili.com/x/vupre/web/archive/view?bvid=<BV>` (confirming title,
+  description, tags, `tid`, and `is_only_self: 0`). Review `state` is `-30` while in review and `0`
+  or `-40` once approved.
+- After review passes (`state` `0` or `-40`), add the video to the 视频列表 above (series `5185613`)
+  and sync the 合集 (**奶蛙bench · AI 认得出大笑奶龙吗？**, season `9622100`) from the series.
+  While the video is still in review (`state` `-30`), the series add request succeeds but the video
+  is not listed. Leave other lists unchanged.
 - Deleting a video needs a captcha or SMS code; the maintainer does it in 创作中心. Do not fix a
   mistake by uploading again without asking.
 - The Bilibili login cookie is a credential: never commit, print, or paste it. Push only named
