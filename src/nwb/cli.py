@@ -1,12 +1,14 @@
 import argparse
 import json
 import os
+import random
 import sys
+import tempfile
 from pathlib import Path
 
 from nwb import __version__, bundle, judge, release, report, results, scoring, site, tracks
 from nwb.config import SUITES, find_root, load_bench, load_models, select_models, validate_run_suite
-from nwb.util import write_json
+from nwb.util import read_json, write_json
 
 
 def _items(bench, spec: str | None):
@@ -169,14 +171,22 @@ def cmd_frontend(args, root, models, defaults) -> int:
     if args.action != "collect" and not run_dir.is_dir():
         raise FileNotFoundError(f"run not found: {run_dir}")
     if args.action == "collect":
+        if args.sample is None and (args.seed is not None or args.focus is not None or args.difficulty is not None):
+            raise ValueError("--seed, --focus, and --difficulty require --sample")
         selected = select_models(models, args.models, "vision")
-        task_ids = (list(corpus.default_tasks) if args.tasks == "default" else list(corpus.tasks) if args.tasks == "all"
-                    else [t.strip() for t in args.tasks.split(",") if t.strip()])
-        if unknown := [t for t in task_ids if t not in corpus.tasks]:
-            raise ValueError(f"unknown frontend task(s) {unknown}; choose from: {', '.join(corpus.tasks)}")
         kinds = list(frontend.KINDS) if args.kinds == "all" else [k.strip() for k in args.kinds.split(",") if k.strip()]
+        if not kinds:
+            raise ValueError("--kinds cannot be empty")
         if unknown := [k for k in kinds if k not in frontend.KINDS]:
             raise ValueError(f"unknown kind(s) {unknown}; choose from: {', '.join(frontend.KINDS)}")
+        task_ids = (_frontend_sample(args, corpus, run_dir) if args.sample is not None
+                    else list(corpus.default_tasks) if args.tasks == "default"
+                    else list(corpus.tasks) if args.tasks == "all"
+                    else [t.strip() for t in args.tasks.split(",") if t.strip()])
+        if not task_ids:
+            raise ValueError("--tasks cannot be empty")
+        if unknown := [t for t in task_ids if t not in corpus.tasks]:
+            raise ValueError(f"unknown frontend task(s) {unknown}; choose from: {', '.join(corpus.tasks)}")
         ok = failed = 0
         for stage_no in (1, 2, 3):  # later prompts embed the collected pages they build on
             if not any(frontend.stage(k) == stage_no for k in kinds):
@@ -205,6 +215,56 @@ def cmd_frontend(args, root, models, defaults) -> int:
               + (f" ({row['unrendered']} unrendered)" if row["unrendered"] else ""))
     print(f"wrote {frontend_report.gallery(corpus, run_dir, result)}")
     return 0
+
+
+def _frontend_sample(args, corpus, run_dir) -> list[str]:
+    """Draw the run's tasks, or reuse the draw recorded in the run so every model gets the same tasks."""
+    from nwb import frontend
+
+    if args.tasks != "default":
+        raise ValueError("--sample replaces --tasks; pass only one of them")
+    split = lambda spec: sorted({v.strip() for v in spec.split(",") if v.strip()}) if spec else []
+    focuses, difficulties = split(args.focus), split(args.difficulty)
+    if args.focus is not None and not focuses:
+        raise ValueError("--focus cannot be empty")
+    if args.difficulty is not None and not difficulties:
+        raise ValueError("--difficulty cannot be empty")
+    if unknown := [f for f in focuses if f not in corpus.focuses]:
+        raise ValueError(f"unknown focus {unknown}; choose from: {', '.join(corpus.focuses)}")
+    valid_difficulties = sorted({t.difficulty for t in corpus.tasks.values() if t.eligibility == "panel" and t.difficulty})
+    if unknown := [d for d in difficulties if d not in valid_difficulties]:
+        raise ValueError(f"unknown difficulty {unknown}; choose from: {', '.join(valid_difficulties)}")
+    path = run_dir / "frontend" / "selection.json"
+    criteria = {"size": args.sample, "focus": focuses, "difficulty": difficulties}
+
+    def reuse(recorded: dict) -> list[str]:
+        if ({k: recorded[k] for k in criteria} != criteria
+                or (args.seed is not None and args.seed != recorded["seed"])):
+            raise ValueError(f"{path} already records a different draw (seed {recorded['seed']}, "
+                             f"{recorded['tasks']}); use another run or the same options")
+        print(f"reusing the run's sampled tasks (seed {recorded['seed']}): {', '.join(recorded['tasks'])}")
+        return recorded["tasks"]
+
+    if path.exists():
+        return reuse(read_json(path))
+    seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1 << 31)
+    tasks = frontend.sample_tasks(corpus, args.sample, seed, focuses, difficulties)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps({"seed": seed, **criteria, "tasks": tasks}, indent=2, ensure_ascii=False) + "\n"
+    # Publish atomically without overwriting: if another collector won the race, reuse or reject its draw.
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".selection.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+        try:
+            os.link(tmp_path, path)
+        except FileExistsError:
+            return reuse(read_json(path))
+    finally:
+        tmp_path.unlink(missing_ok=True)
+    print(f"sampled tasks (seed {seed}): {', '.join(tasks)}")
+    return tasks
 
 
 def select_names(models, spec: str) -> list[str]:
@@ -291,6 +351,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--models", help="collect: comma-separated subject models")
     sp.add_argument("--tasks", default="default",
                     help="collect: 'default' (the manifest's default_tasks), 'all', or comma-separated task ids")
+    sp.add_argument("--sample", type=int, metavar="N",
+                    help="collect: draw N panel tasks spread across focuses and difficulties instead of --tasks; "
+                         "the draw is recorded in the run and reused for every model")
+    sp.add_argument("--seed", type=int, help="collect --sample: random seed (default: a new random seed)")
+    sp.add_argument("--focus", help="collect --sample: comma-separated focuses to draw from "
+                                    "(expression, motion, scene; default: all)")
+    sp.add_argument("--difficulty", help="collect --sample: comma-separated difficulties (easy, medium; default: all)")
     sp.add_argument("--kinds", default="all",
                     help="collect: 'all' or comma-separated of 2d-s1, 2d-s2, 2d-s3, 3d-s1, 3d-s2, 3d-s3, "
                          "2d-mem, 2d-mem2, 3d-mem, 3d-mem2")
