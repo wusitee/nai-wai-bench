@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import subprocess
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -251,6 +252,32 @@ class ModelSpec:
         return self.options.get("label", self.name)
 
 
+_IGNORED_DIR_JUNK = {".DS_Store", "Thumbs.db"}
+
+
+def _dir_hash_paths(root_resolved: Path, candidate: Path) -> list[Path]:
+    """Files inside a repo directory argument to fingerprint: Git-tracked when available, skipping OS/editor junk."""
+    if (root_resolved / ".git").exists():
+        try:
+            rel_dir = candidate.resolve().relative_to(root_resolved).as_posix()
+            proc = subprocess.run(
+                ["git", "-C", str(root_resolved), "ls-files", "-z", "--", rel_dir],
+                capture_output=True, check=False, timeout=5,
+            )
+            if proc.returncode == 0:
+                tracked = [root_resolved / p for p in proc.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
+                return sorted(p for p in tracked if p.is_file())
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    return sorted(
+        p for p in candidate.rglob("*")
+        if p.is_file()
+        and p.name not in _IGNORED_DIR_JUNK
+        and not p.name.endswith((".swp", ".swo", "~"))
+        and "__pycache__" not in p.parts
+    )
+
+
 def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool = False) -> tuple[dict, str]:
     """Collection identity, independent of labels, prices, timeouts, and credential values."""
     root = root or find_root()
@@ -282,7 +309,8 @@ def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool 
             files[relative] = hashlib.sha256(candidate.read_bytes()).hexdigest()[:16]
         elif candidate.is_dir() and candidate.resolve() != root.resolve():
             root_resolved = root.resolve()
-            for path in sorted(p for p in candidate.rglob("*") if p.is_file()):
+            paths = _dir_hash_paths(root_resolved, candidate)
+            for path in paths:
                 try:
                     rel = path.resolve().relative_to(root_resolved).as_posix()
                 except ValueError:

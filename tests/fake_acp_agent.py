@@ -41,7 +41,17 @@ for line in sys.stdin:
     elif method == "session/new":
         update({"sessionUpdate": "available_commands_update", "availableCommands": [
             {"name": "usage", "description": "Show session token usage"}]})
-        send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": "s1", "configOptions": config_options()}})
+        if os.environ.get("FAKE_LEGACY_SET_MODEL"):
+            send({"jsonrpc": "2.0", "id": rid, "result": {
+                "sessionId": "s1",
+                "models": {"currentModelId": "a", "availableModels": [{"modelId": "a"}, {"modelId": "b"}]},
+            }})
+        else:
+            send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": "s1", "configOptions": config_options()}})
+    elif method == "session/set_model":
+        model = params["modelId"]
+        update({"sessionUpdate": "current_model_update", "currentModelId": model})
+        send({"jsonrpc": "2.0", "id": rid, "result": {}})
     elif method == "session/set_config_option":
         if params["configId"] != "model" and os.environ.get("FAKE_STALE_MODEL_UPDATE"):
             # An asynchronous notification from the earlier model change can arrive before this reply.

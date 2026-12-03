@@ -284,8 +284,13 @@ class AcpBackend:
                     available = [m.get("modelId") for m in session["models"].get("availableModels", [])]
                     if value not in available:
                         raise BackendError(f"model {value!r} not offered; available: {available}")
+                    offset = len(conn.updates)
                     reply = conn.request("session/set_model", {"sessionId": sid, "modelId": value}, 60)
                     resolved_model = (reply.get("models") or {}).get("currentModelId")
+                    if not resolved_model:
+                        for update in conn.updates[offset:]:
+                            if update.get("sessionUpdate") == "current_model_update":
+                                resolved_model = update.get("currentModelId") or resolved_model
                     continue
                 raise BackendError(f"agent has no config option {cid!r}")
             values = option_values(opt.get("options", []))

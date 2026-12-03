@@ -11,7 +11,7 @@ import json
 import re
 from pathlib import Path
 
-from nwb import bundle
+from nwb import bundle, scoring
 from nwb.config import ModelSpec
 from nwb.lang import bi
 from nwb.scoring import token_cost
@@ -219,7 +219,13 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
                     try:
                         if bundle.input_digest(d, bench) != snap.get("input_sha256"):
                             continue
+                        judges = expected_core_judges if suite_name == "core" else set()
+                        sc = scoring.aggregate(d, bench.trait_weights, judges, bench=bench)
                     except Exception:
+                        continue
+                    if sc.get("stale_judgments", {}).get("total", 0) != 0:
+                        continue
+                    if suite_name == "core" and expected_core_judges and set(sc.get("judges") or []) != expected_core_judges:
                         continue
                 for r in sc.get("leaderboards", {}).get("visual_understanding", []):
                     if r.get("status") == "complete" and r.get("score") is not None:
@@ -233,13 +239,15 @@ def collect_points(suites: dict, index: dict, models: dict[str, ModelSpec], root
         for m in sorted(set(loc_c) & set(loc_n)):
             if m in points:
                 continue
+            spec = models.get(m)
+            if spec is None:
+                continue
             # Match a verified (core, naihub-v1) pair with identical (backend, model, effort) settings.
             pair = next(((c, n) for c in loc_c[m] for n in loc_n[m] if c[3] == n[3]), None)
             if pair is None:
                 continue
             (_, cs, cr, _), (_, ns, nr, _) = pair
-            spec = models.get(m)
-            lab = cs.get("labels", {}).get(m, spec.label if spec else m)
+            lab = cs.get("labels", {}).get(m, spec.label)
             c_out, c_cost, c_sec = _panel_metrics(cs, m, spec, core_n)
             n_out, n_cost, n_sec = _panel_metrics(ns, m, spec, nh_n)
             out_tok = (c_out + n_out) if (c_out is not None and n_out is not None) else None
@@ -393,7 +401,8 @@ function showTip(ev,m){{
   const cStr=m.core!=null?m.core.toFixed(1):"—",nStr=m.nh!=null?m.nh.toFixed(1):"—";
   const r1=el("div");r1.append(en?"NaiWai Index: ":"奶蛙指数：",el("span","mono",m.score.toFixed(1)),
     en?` (Meme ID ${{cStr}} · Visual ${{nStr}})`:`（识梗 ${{cStr}} · 看图 ${{nStr}}）`);
-  const r2=el("div");r2.append(en?"1-pass output (37 tasks): ":"单轮输出（37 题）：",el("span","mono",out));
+  const totalN=DATA.panel_tasks.core+DATA.panel_tasks.naihub;
+  const r2=el("div");r2.append(en?`1-pass output (${{totalN}} tasks): `:`单轮输出（${{totalN}} 题）：`,el("span","mono",out));
   const r3=el("div");r3.append(en?"1-pass est. cost: ":"单轮估算费用：",el("span","mono",cost));
   tip.append(h,r1,r2,r3);
   tip.style.display="block";moveTip(ev);

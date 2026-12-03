@@ -274,8 +274,15 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
     sec = curves_site.section(suites, index, models, root=None)
     assert "id=curves" in sec and "nwbTokChart" in sec and "nwbCostChart" in sec and "37" in sec
 
-    # Test archive discovery under root: accepts verified matching pair, rejects wrong suite / stale /
-    # wrong judge / mismatched settings / tampered input digest / tampered scores.json checksum.
+    # Test archive discovery under root: accepts verified registered matching pair, rejects unregistered /
+    # wrong suite / stale / recomputed-stale / wrong judge / mismatched settings / tampered input or scores.
+    from types import SimpleNamespace
+    from nwb import scoring
+    from nwb.config import ModelSpec
+
+    models["m-ok"] = ModelSpec("m-ok", "acp", "google", "demo-model", frozenset({"vision"}), {"effort": "low", "label": "Demo (low)"})
+    models["m-stale-recomp"] = ModelSpec("m-stale-recomp", "acp", "google", "demo-model", frozenset({"vision"}), {"effort": "low"})
+
     def write_snap(suite_name, dirname, model_id, *, snap_suite=None, stale=0, judges=None,
                    effort="low", settings_id=None, tamper=False, tamper_scores=False):
         d = tmp_path / "results" / suite_name / dirname
@@ -299,6 +306,10 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
 
     write_snap("core", "a-good", "m-ok", effort="low")
     write_snap("naihub-v1", "a-good", "m-ok", effort="low")
+    write_snap("core", "a2-unreg", "m-unreg", effort="low")
+    write_snap("naihub-v1", "a2-unreg", "m-unreg", effort="low")
+    write_snap("core", "a3-recomp-stale", "m-stale-recomp", effort="low")
+    write_snap("naihub-v1", "a3-recomp-stale", "m-stale-recomp", effort="low")
     write_snap("core", "b-wrong-suite", "m-bad-suite", snap_suite="naihub-v1")
     write_snap("naihub-v1", "b-wrong-suite", "m-bad-suite")
     write_snap("core", "c-stale", "m-stale", stale=1)
@@ -313,9 +324,16 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
     write_snap("naihub-v1", "g-tamper-scores", "m-tamper-scores")
 
     monkeypatch.setattr(bundle, "input_digest", lambda d, bench: "ok")
+    def fake_aggregate(d, weights, judges, bench=None):
+        sc = json.loads((d / "scores.json").read_text())
+        if d.name == "a3-recomp-stale":
+            sc = {**sc, "stale_judgments": {"total": 1, "reasons": {"prompt": 1}}}
+        return sc
+    monkeypatch.setattr(scoring, "aggregate", fake_aggregate)
+    fake_bench = SimpleNamespace(trait_weights={})
     suites_with_bench = {
-        "core": (object(), suites["core"][1]),
-        "naihub-v1": (object(), suites["naihub-v1"][1]),
+        "core": (fake_bench, suites["core"][1]),
+        "naihub-v1": (fake_bench, suites["naihub-v1"][1]),
     }
     monkeypatch.setattr(curves_site, "_panel_size", lambda name, b: 13 if name == "core" else 24)
     out_root = curves_site.collect_points(suites_with_bench, index, models, root=tmp_path)
