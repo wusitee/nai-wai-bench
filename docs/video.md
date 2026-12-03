@@ -121,19 +121,19 @@ never committed, printed, or pasted).
 - Send the MP4, cover, and `bilibili.md` to the maintainer for approval.
 - Check login status read-only before uploading by requesting
   `GET https://api.bilibili.com/x/web-interface/nav` with the saved cookies and verifying
-  `data.isLogin` is true (`biliup -u <cookies.json> renew` also checks and refreshes the session,
-  which may rewrite the file; `biliup -u <cookies.json> login` re-authenticates via QR code).
+  `data.isLogin` is true (`biliup -u "$COOKIES" renew` also checks and refreshes the session,
+  which may rewrite the file; `biliup -u "$COOKIES" login` re-authenticates via QR code).
 - Upload as public directly with `--extra-fields '{"is_only_self":0}'` (`biliup-rs 0.2.4` has no
   `--is-only-self` flag). Never upload privately and switch to public later: that skips Bilibili's
   first recommendation push. Always pass `--tid 231` (biliup defaults to `171`), `--copyright 1`,
   and `--open-elec 0`. If biliup's line probe fails with a TLS EOF, use `--line bda2`. To publish
-  at a chosen time, pass `--dtime <unix-ts>` at least 4 hours ahead; the video passes review and
+  at a chosen time, pass `--dtime "$UNIX_TS"` at least 4 hours ahead; the video passes review and
   then waits for that time:
 
   ```bash
-  biliup --rust-log warn -u <cookies.json> upload <video.mp4> \
-    --title "<title>" --desc "$(cat desc.txt)" --tag "tag1,tag2,..." \
-    --cover <cover.png> --copyright 1 --tid 231 \
+  biliup --rust-log warn -u "$COOKIES" upload "$VIDEO" \
+    --title "$TITLE" --desc "$(cat desc.txt)" --tag "$TAGS" \
+    --cover "$COVER" --copyright 1 --tid 231 \
     --extra-fields '{"is_only_self":0}' --open-elec 0 --line bda2
   ```
 

@@ -180,8 +180,12 @@ file, and web tools via CLI flags. ACP harnesses must advertise and confirm a `m
 permission-gating session option (and are aborted immediately if the mode changes or disappears
 mid-session); Antigravity 1.5+ also loads a per-session `PreToolUse` hook that denies every non-MCP tool
 before execution, while ACP agents that auto-approve built-in read tools (such as Kimi) have those calls
-recorded and failed by the post-run tool audit. ACP entries with `no-tools` patches and unsupported
-backends (`pi`, `openai`) fail at preflight before any model calls. The server wraps a per-sample
+recorded and failed by the post-run tool audit. ACP entries with `no-tools` patches or agent profiles (such
+as Antigravity entries configured with `antigravity-no-tools` / `--agent nwb-no-tools` for single-turn runs)
+and unsupported backends (`pi`, `openai`) fail at preflight before any model calls; to run Antigravity CLI
+models on Blender MCP tasks, override `command` in `models.local.toml` without `--add-dir …/antigravity-no-tools`
+and `--agent nwb-no-tools` so the ACP harness's per-session `PreToolUse` hook enforces MCP-only isolation.
+The server wraps a per-sample
 workspace and exposes four tools under server-side budgets (`max_tool_calls`, `max_previews`,
 `max_blender_seconds`) reserved prior to execution in and reloaded from `audit.jsonl` (which also records
 `previewed_views` and `previewed_final_script`):

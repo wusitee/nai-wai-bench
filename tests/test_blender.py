@@ -231,6 +231,9 @@ def test_blender_static_ast_gate_preflight_and_cgroup_fail_closed(tmp_path, monk
         frontend_blender.preflight([bad_pi, bad_oai])
     with pytest.raises(ValueError, match="disable tools"):
         frontend_blender.preflight([bad_acp])
+    monkeypatch.setattr(frontend_blender, "fcntl", None)
+    with pytest.raises(RuntimeError, match="requires Linux/POSIX"):
+        frontend_blender.preflight([])
 
 
 def test_phase3_manifest_verification_bounded_stdio_and_gif_timing(tmp_path):

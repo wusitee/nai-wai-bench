@@ -11,7 +11,6 @@ regular non-symlink PNGs of exact `W x H`, pixel diffs in Pillow, `preview.gif`,
 """
 
 import ast
-import fcntl
 import functools
 import glob
 import hashlib
@@ -20,7 +19,6 @@ import json
 import math
 import os
 import re
-import resource
 import shutil
 import signal
 import subprocess
@@ -30,6 +28,16 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # Windows: module stays importable so web runs and pytest collection work cleanly
+    fcntl = None
+
+try:
+    import resource
+except ImportError:
+    resource = None
 
 from nwb.frontend_render import (
     DETERMINISM_LIMIT,
@@ -719,7 +727,9 @@ def blender_harness_id() -> str:
 
 
 def preflight(models=()) -> BlenderInfo:
-    """Preflight `blender`, `bwrap`, cgroup scope, Pillow, Blender version series, and model backend support."""
+    """Preflight POSIX sandbox support, `blender`, `bwrap`, cgroup scope, Pillow, Blender version, and backends."""
+    if fcntl is None or resource is None:
+        raise RuntimeError("Blender agent sandbox requires Linux/POSIX (fcntl, resource, bwrap)")
     _image_module()
     info = blender_info()
     major_minor = ".".join(info.version_string.split(".")[:2])
@@ -734,14 +744,15 @@ def preflight(models=()) -> BlenderInfo:
             f"Blender agent modeling supports backends {', '.join(SUPPORTED_AGENT_BACKENDS)} only; "
             f"unsupported model(s): {', '.join(unsupported)}"
         )
-    # Refuse ACP entries explicitly configured with tool-disabling patches (e.g. dsh-no-tools.patch.yml).
+    # Refuse ACP entries explicitly configured with tool-disabling patches (e.g. dsh-no-tools.patch.yml, antigravity-no-tools).
     disabled_acp = [
         m.name for m in models
         if m.backend == "acp" and any("no-tools" in str(arg) for arg in m.options.get("command", []))
     ]
     if disabled_acp:
         raise ValueError(
-            f"ACP model(s) {', '.join(disabled_acp)} disable tools via their command patch and cannot run MCP Blender tasks"
+            f"ACP model(s) {', '.join(disabled_acp)} disable tools via their command config and cannot run MCP Blender tasks; "
+            "override `command` in models.local.toml without no-tools flags to run Blender MCP"
         )
     return info
 
