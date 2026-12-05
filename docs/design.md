@@ -241,19 +241,49 @@ cases before comparing subject scores.
 
 ## Results site (`nwb site`)
 
-`uv run nwb site --run RUN` builds a bilingual Chinese/English site with a single dark theme in `site/`,
+`uv run nwb site --run RUN` builds a bilingual Chinese/English site with a single light theme in `site/`,
 separate from the local report. A switch in the page header shows one language at a time; the first visit
 follows the browser language and the choice is remembered per browser. Without JavaScript both languages
-show side by side. Generators mark Chinese text `class=zh` and English text `class=en` (`nwb.lang`). Each page covers one suite and run, titled with the suite's public name. It
-opens with that suite's visual-understanding ranking, with coverage and repetitions per cell; the top three
-ranks are colored and the rest gray. The remaining sections appear when the run has data for them, with the
-experimental generation tracks after the understanding results:
+show side by side. Generators mark Chinese text `class=zh` and English text `class=en` (`nwb.lang`). Each page covers one suite and run, titled with the suite's public name. The theme takes its colors from
+the reference image (奶龙 yellow, belly cream, glove gray, mouth red); chart marks use one color per model
+maker, and the 奶龙 yellow stays in the page chrome. The header beside the title shows the suite leader as
+the laughing reference image with its interval and the number of models whose intervals reach its lower
+bound, followed by a band of every test image in the suite, each linking to its casebook card. The page
+then opens with the visual-understanding ranking: a forest plot of scores and 95% intervals with the
+models that overlap the leader shaded, and the table with coverage and repetitions per cell. Each ranked
+model wears a sticker from the benchmark's own images: the leader laughs, the last place facepalms, and the
+others show the answer-keyed image they missed that the most other models got right (a smug face when they
+missed none; on a suite without answer keys they get their maker's color dot instead). Once the header
+scrolls away, the laughing image peeks in from a corner and mocks whichever ranked model the pointer rests
+on, hushing when that model's interval reaches the leader's. The overview table also tags models with
+short verdicts that restate a fact from the table (priciest, cheapest, most and fewest output tokens, widest
+rank range, the largest gap between the two component ranks, annotator of its own keys), each with the
+number on hover. The jokes never change a mark's length, position or color, and motion stops under
+`prefers-reduced-motion`.
+
+The overview's charts share one sticky model picker (`nwb.curves_site.parts`). It toggles single models or
+whole makers, and has presets for the release models, the top ten, the effort ladders, all and none. The
+selection is saved per browser and drives the ranking bar chart, the forest plot, both efficiency scatters
+and the leaderboard table. Saved effort sweeps outside the release appear in the picker, start unselected,
+and draw hatched or hollow. The ranking bar chart switches between the index, the two components, 1-pass
+cost and 1-pass output tokens; its bars start at zero and carry 95% intervals where they exist. Marks can be
+colored by maker, model family or reasoning effort. Hovering a model anywhere lights it, or its effort
+ladder, in every chart. The scatters shade the corner that is cheaper and stronger than the median of the
+models shown. Each bar in the ranking chart wears its model's sticker.
+
+The test-image band also scrolls danmaku-style comments. Readers can turn them off or post their own, which
+stay in their browser. Every highlighted comment restates a number from the page: the leader, ties with
+it, last place, cost, tokens, component gaps and the hardest and easiest item. The rest are filler
+laughter. On the overview, 「奶龙考你」 shows a random answer-keyed image. The reader guesses how many
+models got every field right on their first repetition, and the card then reveals the count and who got
+it. Clicking the laughing leader also says 哈哈哈 through the browser's speech synthesis. The remaining sections appear when the run has data for them, with the experimental generation
+tracks after the understanding results:
 
 - **Casebook:** one card per answer-keyed image item, grouped by the task file's `category`. Each card shows
   the image, its answer key, a verdict strip (one segment per model, in visual-ranking order; green when
   every field is correct), each model's wrong fields with the label it gave, and raw replies including
   the no-image control. Models that answered only the no-image control get no verdict, but their replies
-  are listed. The Visual detail page opens with a mosaic of its images.
+  are listed.
 - **Understanding diagnostics:** summary columns that have values in the run; for suites with family
   labels, joint, visual-joint, family-macro, per-field, and per-category heatmaps; free-form answers;
   optional state extraction as its own casebook.

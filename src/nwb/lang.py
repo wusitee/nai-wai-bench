@@ -22,10 +22,10 @@ def bie(pair: tuple[str, str], br: bool = False) -> str:
 CSS = """
 html[data-lang=zh] .en,html[data-lang=en] .zh{display:none}
 html[data-lang=en] .en{color:inherit}html[data-lang=en] .en>br:first-child{display:none}
-.lang{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;flex:none}
-.lang button{all:unset;cursor:pointer;padding:2px 9px;font:600 11px var(--mono);letter-spacing:.06em;color:var(--muted)}
+.lang{display:flex;border:1.5px solid var(--fg);border-radius:4px;overflow:hidden;flex:none}
+.lang button{all:unset;cursor:pointer;padding:2px 9px;font:600 11px var(--mono);letter-spacing:.06em;color:var(--ink2)}
 .lang button:hover{color:var(--fg)}.lang button:focus-visible{outline:2px solid var(--yellow);outline-offset:-2px}
-html[data-lang=zh] .lang [data-lang=zh],html[data-lang=en] .lang [data-lang=en]{color:var(--bg);background:var(--yellow)}
+html[data-lang=zh] .lang [data-lang=zh],html[data-lang=en] .lang [data-lang=en]{color:var(--band,var(--bg));background:var(--fg)}
 """
 
 # Runs in <head>, before the body renders, so the page never flashes the other language.

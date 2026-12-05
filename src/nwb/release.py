@@ -81,7 +81,8 @@ def build(root: Path, manifest_path: Path, out: Path) -> Path:
                      repo_url=manifest.get("repo_url"), bill=(usage, board))
     revision = site._revision(root)
     blob = f"{manifest['repo_url']}/blob/{revision.split()[0]}" if manifest.get("repo_url") and revision else None
-    bill_site.build(usage, board, models, out, repo_url=manifest.get("repo_url"), blob=blob)
+    bill_site.build(usage, board, models, out, repo_url=manifest.get("repo_url"), blob=blob,
+                    mascot=root / "bench" / "stimuli" / "naiwa_facepalm.jpg")
     write_json(out / "bill" / "bill.json", {"usage": usage, "contributions": board})
     frontend_site.build(*frontend, out, repo_url=manifest.get("repo_url"), blob=blob)
     site.write_redirects(out)
