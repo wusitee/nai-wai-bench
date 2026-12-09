@@ -1,10 +1,10 @@
-"""Sandboxed rendering and runtime gates for frontend samples.
+"""Sandboxed rendering and runtime gates for 2D SVG frontend samples.
 
 Model-generated HTML is untrusted. Each sample renders in its own subprocess running headless Chromium
-(Playwright) with its OS sandbox, software WebGL (SwiftShader), and a dead proxy. The page is served from
-memory at a reserved origin; every request except the page itself and, for 3D, the vendored three.js
-files is aborted and fails the sample. Pages never see file:// URLs. The parent kills the subprocess
-when it exceeds its time budget, which also fails the sample.
+(Playwright) with its OS sandbox, software rendering (SwiftShader, so pixels do not depend on the host
+GPU), and a dead proxy. The page is served from memory at a reserved origin; every request except the page
+itself is aborted and fails the sample. Pages never see file:// URLs. The parent kills the subprocess when
+it exceeds its time budget, which also fails the sample.
 """
 
 import argparse
@@ -31,10 +31,7 @@ DIFF_LEVEL = 8  # a pixel differs when any channel differs by more than this
 DETERMINISM_LIMIT = 0.001  # share of differing pixels allowed when the same time is rendered again
 LOOP_LIMIT = 0.01  # between t = 0 and t = D
 MOTION_MIN = 0.005  # some keyframe must differ from t = 0 by more than this
-MIN_DEPTH_RATIO = 0.3  # character depth / width along the reference camera, to catch flat cutouts
-MAX_TEXTURE = 64
-VIEW_FOV = 35
-VENDOR = Path(__file__).resolve().parents[2] / "bench" / "frontend-v1" / "vendor" / "three"
+VIEW_FOV = 35  # shared with frontend_blender so its harness ID stays unchanged
 
 def _kill_tree_nt(proc: subprocess.Popen) -> None:
     """Kill the renderer and its browser processes on Windows, falling back to proc.kill()."""
@@ -87,8 +84,8 @@ else:
         """Kill the renderer's session, which includes its browser processes."""
         os.killpg(proc.pid, signal.SIGKILL)
 
-# Runs before any page script, in every frame. Calls to forbidden APIs and texture uploads larger than
-# the limit are reported through a console.debug captured here, so a page cannot erase the evidence.
+# Runs before any page script, in every frame. Calls to forbidden APIs are reported through a console.debug
+# captured here, so a page cannot erase the evidence.
 FORBIDDEN_TAG = "__nwb_forbidden__ "
 INIT_SCRIPT = """
 (() => {
@@ -102,56 +99,21 @@ INIT_SCRIPT = """
     window[name] = function () { report(name); throw new TypeError(name + ' is not available'); };
   if (navigator.sendBeacon) navigator.sendBeacon = record('sendBeacon', false);
   URL.createObjectURL = record('URL.createObjectURL', '');
-  // Data uploads are checked against both their own size and the largest allocation the destination
-  // texture ever had (any face, even a failed call), so tiling, reallocation, and pixel-unpack-buffer
-  // offsets cannot build a larger image. Render targets upload no data.
-  const allocated = new WeakMap(), limit = %(max)d;
-  for (const proto of [window.WebGLRenderingContext?.prototype, window.WebGL2RenderingContext?.prototype]) {
-    if (!proto) continue;
-    const { getParameter, texImage2D, texSubImage2D, texStorage2D } = proto;
-    const bound = (gl, target) => getParameter.call(gl, target === 0x0DE1 ? 0x8069 : 0x8514);
-    const sized = source => [source?.width ?? source?.videoWidth, source?.height ?? source?.videoHeight];
-    const allocate = (texture, w, h) => {
-      if (!texture) return;
-      const [aw, ah] = allocated.get(texture) || [0, 0];
-      allocated.set(texture, [Math.max(aw, w || 0), Math.max(ah, h || 0)]);
-    };
-    const check = (gl, target, w, h, data) => {
-      if (data == null) return;
-      const [aw, ah] = allocated.get(bound(gl, target)) || [0, 0];
-      if (Math.max(w, aw) > limit || Math.max(h, ah) > limit) report(`texture upload ${Math.max(w, aw)}x${Math.max(h, ah)}`);
-    };
-    proto.texImage2D = function (...a) {
-      const [w, h] = a.length <= 6 ? sized(a[5]) : [a[3], a[4]], data = a.length <= 6 ? a[5] : a[8];
-      if (a[1] === 0) allocate(bound(this, a[0]), w, h);
-      check(this, a[0], w, h, data);
-      return texImage2D.apply(this, a);
-    };
-    proto.texSubImage2D = function (...a) {
-      const [w, h] = a.length <= 7 ? sized(a[6]) : [a[4], a[5]];
-      check(this, a[0], w, h, a.length <= 7 ? a[6] : a[8]);
-      return texSubImage2D.apply(this, a);
-    };
-    if (texStorage2D) proto.texStorage2D = function (...a) {
-      allocate(bound(this, a[0]), a[3], a[4]);
-      return texStorage2D.apply(this, a);
-    };
-  }
 })();
-""" % {"tag": FORBIDDEN_TAG, "max": MAX_TEXTURE}
+""" % {"tag": FORBIDDEN_TAG}
 
 # Elements that could show raster or external content. The live DOM is read through the DevTools protocol,
 # which page scripts cannot intercept and which includes closed shadow roots; author shadow roots fail too.
 FORBIDDEN_ELEMENTS = {"img", "image", "picture", "iframe", "frame", "object", "embed", "video", "audio", "source",
-                      "track", "foreignobject", "link", "base", "portal"}
+                      "track", "foreignobject", "canvas", "link", "base", "portal"}
 
 
-def dom_problems(cdp, two_d: bool) -> set[str]:
+def dom_problems(cdp) -> set[str]:
     found, stack = set(), [cdp.send("DOM.getDocument", {"depth": -1, "pierce": True})["root"]]
     while stack:
         node = stack.pop()
         name = (node.get("localName") or "").lower()
-        if node.get("nodeType") == 1 and (name in FORBIDDEN_ELEMENTS or (two_d and name == "canvas")
+        if node.get("nodeType") == 1 and (name in FORBIDDEN_ELEMENTS
                                           or (name == "meta" and "http-equiv" in node.get("attributes", [])[::2])):
             found.add(name)
         shadows = node.get("shadowRoots", [])
@@ -172,135 +134,6 @@ INSPECT_2D = """() => ({
   scripted: typeof window.nwb?.render === 'function',
 })"""
 
-INSPECT_3D = """async ({ W, H, minRatio, maxTexture }) => {
-  const THREE = await import('three');
-  const n = window.nwb, problems = [];
-  if (!n || typeof n !== 'object') return { problems: ['window.nwb is missing'] };
-  if (!n.scene?.isScene) problems.push('nwb.scene is not a THREE.Scene');
-  if (!n.renderer?.isWebGLRenderer) problems.push('nwb.renderer is not a THREE.WebGLRenderer');
-  if (!n.cameras?.ref?.isCamera) problems.push('nwb.cameras.ref is not a camera');
-  if (typeof n.render !== 'function') problems.push('nwb.render is not a function');
-  if (!Array.isArray(n.characters) || !n.characters.length) problems.push('nwb.characters is not a non-empty array');
-  if (problems.length) return { problems };
-  if (!n.renderer.getContext().getContextAttributes()?.preserveDrawingBuffer)
-    problems.push('renderer was created without preserveDrawingBuffer');
-  const canvas = n.renderer.domElement;
-  if (canvas.width !== W || canvas.height !== H) problems.push(`canvas is ${canvas.width}x${canvas.height}, not ${W}x${H}`);
-  n.render(0);
-  const textures = new Set(), add = v => { if (v?.isTexture) textures.add(v); };
-  n.scene.traverse(o => {
-    for (const m of [].concat(o.material || [])) {
-      for (const k in m) add(m[k]);
-      for (const u of Object.values(m.uniforms || {})) for (const v of [].concat(u?.value ?? [])) add(v);
-    }
-  });
-  add(n.scene.background); add(n.scene.environment);
-  for (const t of textures)
-    for (const img of [].concat(t.image ?? [])) {
-      if (!img) continue;
-      if (img instanceof HTMLImageElement || img instanceof ImageBitmap || img instanceof HTMLVideoElement)
-        problems.push('image texture');
-      else if ((img.width || 0) > maxTexture || (img.height || 0) > maxTexture)
-        problems.push(`texture larger than ${maxTexture}x${maxTexture} (${img.width}x${img.height})`);
-    }
-  n.scene.updateMatrixWorld(true);
-  const cam = n.cameras.ref; cam.updateMatrixWorld();
-  // Only geometry that can draw pixels counts: hidden, layer-excluded, or fully transparent meshes do not.
-  const paints = m => m && m.visible !== false && m.colorWrite !== false && !(m.transparent && m.opacity <= 0.02);
-  // Index ranges three.js draws for a mesh: material groups with a painting material (or the whole
-  // geometry for a single material), clipped to the draw range. Empty when nothing is drawn.
-  const drawnRanges = o => {
-    const g = o.geometry;
-    if (!o.isMesh || !g?.attributes?.position || !o.layers.test(cam.layers)) return [];
-    if ((o.isInstancedMesh && o.count === 0) || (g.isInstancedBufferGeometry && g.instanceCount === 0)) return [];
-    for (let a = o; a; a = a.parent) if (!a.visible) return [];
-    const total = g.index ? g.index.count : g.attributes.position.count;
-    const start = g.drawRange.start, end = Math.min(total, start + g.drawRange.count);
-    const groups = Array.isArray(o.material)
-      ? g.groups.filter(r => paints(o.material[r.materialIndex])).map(r => [r.start, r.start + r.count])
-      : paints(o.material) ? [[0, total]] : [];
-    return groups.map(([a, b]) => [Math.max(a, start), Math.min(b, end)]).filter(([a, b]) => b > a);
-  };
-  const characters = [], p = new THREE.Vector3();
-  n.characters.forEach((c, i) => {
-    if (!c?.isObject3D) { problems.push(`characters[${i}] is not an Object3D`); return; }
-    const label = c.name || `characters[${i}]`, box = new THREE.Box3();
-    let meshes = 0;
-    c.traverse(o => {
-      const ranges = drawnRanges(o);
-      if (!ranges.length) return;
-      meshes++;
-      // Bounds of the vertices actually drawn, for every instance.
-      const pos = o.geometry.attributes.position, index = o.geometry.index;
-      const instances = o.isInstancedMesh ? o.count : 1, local = new THREE.Matrix4(), world = new THREE.Matrix4();
-      for (let i = 0; i < instances; i++) {
-        if (o.isInstancedMesh) o.getMatrixAt(i, local);
-        world.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld).multiply(local);
-        for (const [a, b] of ranges)
-          for (let k = a; k < b; k++)
-            box.expandByPoint(p.fromBufferAttribute(pos, index ? index.getX(k) : k).applyMatrix4(world));
-      }
-    });
-    const size = box.isEmpty() ? new THREE.Vector3() : box.getSize(new THREE.Vector3());
-    const ratio = size.z / Math.max(size.x, 1e-9);
-    characters.push({ name: c.name, meshes, width: size.x, height: size.y, depth: size.z, ratio });
-    if (!c.name) problems.push(`${label} has no name`);
-    if (meshes < 2) problems.push(`${label} has fewer than two visible meshes`);
-    else if (!(ratio >= minRatio)) problems.push(`${label} is flat: depth/width ${ratio.toFixed(2)} < ${minRatio}`);
-  });
-  return { problems, characters, textures: textures.size };
-}"""
-
-# Harness cameras orbit the characters' bounding sphere. "Front" is the reference camera's horizontal
-# direction from the characters. Non-character meshes whose bounds block the line of sight to a
-# character's center (walls, a room box around the camera) are hidden for that view, and the near plane
-# sits just in front of the sphere.
-VIEW_3D = """async ({ view, W, H, fov }) => {
-  const THREE = await import('three');
-  const n = window.nwb, rad = THREE.MathUtils.degToRad;
-  n.render(0);
-  const box = new THREE.Box3();
-  for (const c of n.characters) box.expandByObject(c, true);
-  const sphere = box.getBoundingSphere(new THREE.Sphere());
-  const ref = n.cameras.ref; ref.updateMatrixWorld();
-  const up = new THREE.Vector3(0, 1, 0);
-  const front = ref.getWorldPosition(new THREE.Vector3()).sub(sphere.center).setY(0);
-  if (front.lengthSq() < 1e-12) front.set(0, 0, 1);
-  front.normalize();
-  const [yaw, elevation] = { side: [90, 10], back: [180, 10], three_quarter: [45, 20], top: [0, 80] }[view];
-  const dir = front.applyAxisAngle(up, rad(yaw)).multiplyScalar(Math.cos(rad(elevation)))
-    .addScaledVector(up, Math.sin(rad(elevation)));
-  const half = Math.min(rad(fov) / 2, Math.atan(Math.tan(rad(fov) / 2) * W / H));
-  const r = Math.max(sphere.radius, 1e-6), dist = r / Math.sin(half) * 1.05;
-  const cam = new THREE.PerspectiveCamera(fov, W / H, Math.max(dist - r * 1.02, dist * 1e-3), dist + r * 100);
-  cam.position.copy(sphere.center).addScaledVector(dir, dist);
-  cam.lookAt(sphere.center);
-  cam.updateMatrixWorld();
-  const own = new Set();
-  for (const c of n.characters) c.traverse(o => own.add(o));
-  const targets = n.characters.map(c => new THREE.Box3().setFromObject(c, true).getCenter(new THREE.Vector3()));
-  cam.layers.mask = ref.layers.mask;
-  // Layers are per object, so emptying an occluder's mask hides only its own drawing, never characters
-  // parented to it.
-  const hidden = [], hit = new THREE.Vector3();
-  n.scene.traverse(o => {
-    if (!o.isMesh || !o.visible || own.has(o)) return;
-    const bounds = new THREE.Box3().setFromObject(o, true);
-    for (const target of targets) {
-      const ray = new THREE.Ray(cam.position.clone(), target.clone().sub(cam.position).normalize());
-      if (ray.intersectBox(bounds, hit) && hit.distanceTo(cam.position) < target.distanceTo(cam.position)) {
-        hidden.push([o, o.layers.mask]); o.layers.mask = 0; break;
-      }
-    }
-  });
-  try {
-    n.renderer.render(n.scene, cam);
-  } finally {
-    for (const [o, mask] of hidden) o.layers.mask = mask;
-  }
-  return hidden.map(([o]) => o.name || o.type);
-}"""
-
 
 def _image_modules():
     try:
@@ -311,22 +144,10 @@ def _image_modules():
 
 
 def harness_id() -> str:
-    """Identifies the harness code and vendored three.js; changing either re-renders every sample."""
+    """Identifies the 2D rendering harness code; changing it re-renders every 2D sample."""
     # Hash LF line endings so a CRLF checkout (Git's autocrlf on Windows) gets the same ID.
     digest = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n"))
-    digest.update((VENDOR / "manifest.json").read_bytes())
     return digest.hexdigest()[:16]
-
-
-def vendored_files() -> dict[str, bytes]:
-    manifest = read_json(VENDOR / "manifest.json")
-    files = {}
-    for name, expected in manifest["files"].items():
-        content = (VENDOR / name).read_bytes()
-        if hashlib.sha256(content).hexdigest() != expected:
-            raise ValueError(f"vendored three.js file {name} does not match its manifest hash")
-        files[name] = content
-    return files
 
 
 def diff_fraction(a: bytes, b: bytes) -> float:
@@ -339,12 +160,9 @@ def diff_fraction(a: bytes, b: bytes) -> float:
     return sum(histogram[DIFF_LEVEL + 1:]) / (x.width * x.height)
 
 
-def page_document(html: str, three_d: bool, head: str = "") -> str:
-    """The served page: the model's document with a margin reset and, for 3D, the import map first."""
+def page_document(html: str, head: str = "") -> str:
+    """The served page: the model's document with a margin reset."""
     inject = head + "<style>html,body{margin:0;padding:0;overflow:hidden;background:#fff}</style>"
-    if three_d:
-        imports = {"three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/"}
-        inject = f'<script type="importmap">{json.dumps({"imports": imports})}</script>' + inject
     for tag in (r"<head\b[^>]*>", r"<html\b[^>]*>"):
         if m := re.search(tag, html, re.I):
             return html[:m.end()] + inject + html[m.end():]
@@ -353,20 +171,20 @@ def page_document(html: str, three_d: bool, head: str = "") -> str:
 
 def render_page(html: str, kind: str, width: int, height: int, duration_ms: int, timestamps: list[int],
                 out_dir: Path) -> dict:
-    """Render one sample in this process and return its runtime gates and evidence."""
+    """Render one 2D SVG sample in this process and return its runtime gates and evidence."""
     from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
-    three_d = kind.startswith("3d")
+    if not kind.startswith("2d-"):
+        raise ValueError(f"unsupported web kind: {kind!r}")
     animated = kind.split("-")[1] in ("s2", "s3")
     times = timestamps if animated else [0]
-    vendor = vendored_files() if three_d else {}
-    document = page_document(html, three_d).encode()
-    # The CSP blocks every image, font, frame, and connection; scripts may only be inline or vendored.
+    document = page_document(html).encode()
+    # The CSP blocks every image, font, frame, and connection; scripts may only be inline.
     csp = ("default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; "
-           "script-src 'unsafe-inline' 'unsafe-eval'" + (f" {ORIGIN}/vendor/three/" if three_d else ""))
+           "script-src 'unsafe-inline' 'unsafe-eval'")
     gates, errors, blocked, forbidden, elements = [], [], [], [], set()
     timing = {"declarative": False, "scripted": False}
-    evidence: dict = {"frames": [], "views": []}
+    evidence: dict = {"frames": []}
     out_dir.mkdir(parents=True, exist_ok=True)
 
     def route(r):
@@ -374,9 +192,6 @@ def render_page(html: str, kind: str, width: int, height: int, duration_ms: int,
         if url == f"{ORIGIN}/index.html":
             return r.fulfill(status=200, body=document, headers={"Content-Type": "text/html; charset=utf-8",
                                                                   "Content-Security-Policy": csp})
-        name = url.removeprefix(f"{ORIGIN}/vendor/three/")
-        if three_d and url.startswith(f"{ORIGIN}/vendor/three/") and name in vendor and name.endswith(".js"):
-            return r.fulfill(status=200, body=vendor[name], content_type="text/javascript")
         blocked.append(url[:200])
         return r.abort()
 
@@ -388,7 +203,7 @@ def render_page(html: str, kind: str, width: int, height: int, duration_ms: int,
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, chromium_sandbox=True, proxy={"server": "http://127.0.0.1:9"},
-                                    # Main-thread animation keeps paused, seeked frames exact.
+                                    # Software rendering keeps 2D SVG pixels GPU-independent; main-thread animation keeps seeks exact.
                                     args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-threaded-animation",
                                           "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"])
         context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=1,
@@ -404,11 +219,10 @@ def render_page(html: str, kind: str, width: int, height: int, duration_ms: int,
 
         def inspect() -> None:
             """Checks repeated after every render, since a page can change itself while rendering."""
-            elements.update(dom_problems(cdp, not three_d))
-            if not three_d:
-                info = page.evaluate(INSPECT_2D)
-                timing["declarative"] |= bool(info["animations"] or info["smil"])
-                timing["scripted"] |= info["scripted"]
+            elements.update(dom_problems(cdp))
+            info = page.evaluate(INSPECT_2D)
+            timing["declarative"] |= bool(info["animations"] or info["smil"])
+            timing["scripted"] |= info["scripted"]
 
         def shot() -> bytes:
             try:
@@ -428,22 +242,7 @@ def render_page(html: str, kind: str, width: int, height: int, duration_ms: int,
         try:
             page.goto(f"{ORIGIN}/index.html", wait_until="load")
             inspect()
-            if three_d:
-                # Poll from Python: Playwright's own page-side polling would use the disabled timers.
-                deadline = time.monotonic() + STEP_TIMEOUT_MS / 1000
-                while not page.evaluate("() => window.nwb?.ready === true"):
-                    if time.monotonic() > deadline:
-                        gates.append("window.nwb.ready never became true")
-                        break
-                    time.sleep(0.05)
-                if not gates:
-                    info = page.evaluate(INSPECT_3D, {"W": width, "H": height, "minRatio": MIN_DEPTH_RATIO,
-                                                      "maxTexture": MAX_TEXTURE})
-                    gates += info.pop("problems")
-                    evidence["scene"] = info
-                draw = (lambda t: page.evaluate("t => window.nwb.render(t)", t)) if not gates else None
-                evidence["mode"] = "render(t)"
-            elif not animated:
+            if not animated:
                 draw = lambda t: None  # noqa: E731
                 evidence["mode"] = "static"
             elif timing["declarative"] == timing["scripted"]:
@@ -461,13 +260,6 @@ def render_page(html: str, kind: str, width: int, height: int, duration_ms: int,
                     shots.append(render_at(t))
                     (out_dir / f"frame_{i:02d}.png").write_bytes(shots[-1])
                     evidence["frames"].append({"file": f"frame_{i:02d}.png", "t": t})
-                if three_d:
-                    for view in ("side", "back", "three_quarter", "top"):
-                        hidden = page.evaluate(VIEW_3D, {"view": view, "W": width, "H": height, "fov": VIEW_FOV})
-                        inspect()
-                        (out_dir / f"view_{view}.png").write_bytes(shot())
-                        evidence["views"].append({"file": f"view_{view}.png", "view": view, "t": 0,
-                                                  "hidden": hidden[:50]})
                 # Every time again, in a fixed shuffled order, so state carried between calls shows up.
                 order = list(range(len(times)))
                 random.Random(len(times)).shuffle(order)
@@ -498,13 +290,12 @@ def render_page(html: str, kind: str, width: int, height: int, duration_ms: int,
         finally:
             context.close()
             browser.close()
-    if not three_d:
-        if not animated and (timing["declarative"] or timing["scripted"]):
-            gates.append("animation in a static task")
-        elif animated and timing["declarative"] and timing["scripted"]:
-            gates.append("uses both declarative animation and window.nwb.render")
-        elif animated and not timing["declarative"] and not timing["scripted"]:
-            gates.append("no animation: neither declarative animation nor window.nwb.render")
+    if not animated and (timing["declarative"] or timing["scripted"]):
+        gates.append("animation in a static task")
+    elif animated and timing["declarative"] and timing["scripted"]:
+        gates.append("uses both declarative animation and window.nwb.render")
+    elif animated and not timing["declarative"] and not timing["scripted"]:
+        gates.append("no animation: neither declarative animation nor window.nwb.render")
     if elements:
         gates.append(f"forbidden elements: {', '.join(sorted(elements))}")
     if forbidden:

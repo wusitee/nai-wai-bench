@@ -33,34 +33,6 @@ const c = document.getElementById('c');
 window.nwb = {{ render(t) {{ {render_body} }} }};</script></body></html>"""
 
 
-def three_page(character: str, render_body: str = "renderer.render(scene, cam);") -> str:
-    return f"""<!doctype html><html><head></head><body><script type="module">
-import * as THREE from 'three';
-const renderer = new THREE.WebGLRenderer({{ preserveDrawingBuffer: true }});
-renderer.setPixelRatio(1); renderer.setSize(240, 242); document.body.appendChild(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#eeeeee');
-const cam = new THREE.PerspectiveCamera(40, 240 / 242, 0.1, 100); cam.position.set(0, 1, 5); cam.lookAt(0, 1, 0);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
-const ch = new THREE.Group(); ch.name = 'character'; scene.add(ch);
-{character}
-window.nwb = {{ scene, renderer, cameras: {{ ref: cam }}, characters: [ch], render(t) {{ {render_body} }}, ready: true }};
-</script></body></html>"""
-
-
-ROUND_CHARACTER = """
-const body = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshStandardMaterial({ color: 'gold' }));
-body.position.y = 1; ch.add(body);
-const belly = new THREE.Mesh(new THREE.SphereGeometry(0.6, 32, 16), new THREE.MeshStandardMaterial({ color: '#fff3c0' }));
-belly.position.set(0, 0.8, 0.5); ch.add(belly);"""
-
-# A textured cutout: two planes facing the camera, the brief's "flat textured plane" failure.
-FLAT_CHARACTER = """
-const canvas = document.createElement('canvas'); canvas.width = canvas.height = 32;
-const g = canvas.getContext('2d'); g.fillStyle = 'gold'; g.fillRect(0, 0, 32, 32);
-const material = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) });
-for (const x of [-0.5, 0.5]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2), material); m.position.set(x, 1, 0); ch.add(m); }"""
-
-
 def test_prompts_fill_every_placeholder():
     corpus = frontend.load_corpus(ROOT)
     revision = {"page": "<html></html>", "gates": ["page errors: x"], "images": "image 1: a render."}
@@ -72,10 +44,11 @@ def test_prompts_fill_every_placeholder():
         if kind in frontend.REVISIONS:
             assert "- page errors: x" in prompt and "image 1: a render." in prompt
     assert len(frontend.subject_images(corpus.task("001"), "2d-s2")) == 8
-    assert frontend.subject_images(corpus.memory, "3d-mem") == []
+    assert frontend.subject_images(corpus.memory, "2d-mem") == []
+    assert frontend.subject_images(corpus.memory, "blender-mem") == []
 
 
-def test_revision_jobs_show_reference_render_and_views(tmp_path, monkeypatch):
+def test_revision_jobs_show_reference_and_render(tmp_path, monkeypatch):
     from nwb import frontend_render
     from nwb.config import ModelSpec
 
@@ -84,34 +57,33 @@ def test_revision_jobs_show_reference_render_and_views(tmp_path, monkeypatch):
     run = tmp_path / "run"
     spec = ModelSpec("subject", "claude", "anthropic", "claude-x", frozenset({"vision"}))
     monkeypatch.setattr(frontend_render, "harness_id", lambda: "h")
-    stem = frontend.sample_stem(run, "subject", "001", "3d-s2", 1)
-    write_json(stem.with_suffix(".json"), {"track": "frontend", "model": "subject", "task": "001", "kind": "3d-s2",
-                                           "rep": 1, "html": three_page(ROUND_CHARACTER), "html_sha256": "x", "width": 240,
+    stem = frontend.sample_stem(run, "subject", "001", "2d-s2", 1)
+    write_json(stem.with_suffix(".json"), {"track": "frontend", "model": "subject", "task": "001", "kind": "2d-s2",
+                                           "rep": 1, "html": SVG_CSS_LOOP, "html_sha256": "x", "width": 240,
                                            "height": 242})
     # Without a current render of the source page, the revision waits and counts as blocked.
-    assert frontend.collect_jobs(corpus, [spec], ["001"], ["3d-s3"], 1, run, stage_no=3) == ([], 1)
+    assert frontend.collect_jobs(corpus, [spec], ["001"], ["2d-s3"], 1, run, stage_no=3) == ([], 1)
     # A page that used tools fails for good: its revision is left out without waiting for a render.
     source = json.loads(stem.with_suffix(".json").read_text())
     write_json(stem.with_suffix(".json"), {**source, "meta": {"tools_used": ["shell"]}})
-    assert frontend.collect_jobs(corpus, [spec], ["001"], ["3d-s3"], 1, run, stage_no=3) == ([], 0)
-    assert frontend.revision_sources([spec], ["001"], ["3d-s3"], 1, run) == set()
+    assert frontend.collect_jobs(corpus, [spec], ["001"], ["2d-s3"], 1, run, stage_no=3) == ([], 0)
+    assert frontend.revision_sources([spec], ["001"], ["2d-s3"], 1, run) == set()
     write_json(stem.with_suffix(".json"), source)
     frames = [{"file": f"frame_{i:02d}.png", "t": f.timestamp_ms} for i, f in enumerate(task.frames)]
-    views = [{"file": f"view_{v}.png", "view": v} for v in frontend.VIEWS]
-    for item in frames + views:
+    for item in frames:
         (stem / item["file"]).parent.mkdir(parents=True, exist_ok=True)
         (stem / item["file"]).write_bytes(item["file"].encode())
-    render = {"html_sha256": "x", "harness": "h", "frames": frames, "views": views}
+    render = {"html_sha256": "x", "harness": "h", "frames": frames}
     # A page that passed its gates is revised only on request.
     write_json(stem / "render.json", {**render, "gates": []})
-    assert frontend.collect_jobs(corpus, [spec], ["001"], ["3d-s3"], 1, run, stage_no=3) == ([], 0)
-    assert len(frontend.collect_jobs(corpus, [spec], ["001"], ["3d-s3"], 1, run, stage_no=3, revise="all")[0]) == 1
+    assert frontend.collect_jobs(corpus, [spec], ["001"], ["2d-s3"], 1, run, stage_no=3) == ([], 0)
+    assert len(frontend.collect_jobs(corpus, [spec], ["001"], ["2d-s3"], 1, run, stage_no=3, revise="all")[0]) == 1
     write_json(stem / "render.json", {**render, "gates": ["does not loop"]})
-    [job], blocked = frontend.collect_jobs(corpus, [spec], ["001"], ["3d-s3"], 1, run, stage_no=3)
-    assert blocked == 0 and frontend.stage("3d-mem2") == 3
+    [job], blocked = frontend.collect_jobs(corpus, [spec], ["001"], ["2d-s3"], 1, run, stage_no=3)
+    assert blocked == 0 and frontend.stage("2d-mem2") == 3
     assert [Path(p).name for p in job.base["images"]] == [Path(f.image).name for f in task.frames]
     rendered = job.base["depends_on"]["rendered"]
-    assert [Path(r["file"]).name for r in rendered] == [f["file"] for f in frames] + [v["file"] for v in views]
+    assert [Path(r["file"]).name for r in rendered] == [f["file"] for f in frames]
     assert job.base["depends_on"]["gates"] == ["does not loop"]
 
     # The model is shown copies kept with the revision, in reference-then-render order.
@@ -129,9 +101,9 @@ def test_revision_jobs_show_reference_render_and_views(tmp_path, monkeypatch):
     write_json(job.out, {**job.base, "html": "<p>x</p>"})
     copies[0].unlink()
     write_json(stem / "render.json", {**render, "gates": []})
-    assert frontend.collect_jobs(corpus, [spec], ["001"], ["3d-s3"], 1, run, stage_no=3) == ([], 0)
+    assert frontend.collect_jobs(corpus, [spec], ["001"], ["2d-s3"], 1, run, stage_no=3) == ([], 0)
     assert copies[0].read_bytes() == b"frame_00.png"
-    (stem / "view_top.png").unlink()
+    (stem / "frame_07.png").unlink()
     assert frontend_render.render_current(json.loads(stem.with_suffix(".json").read_text()), stem) is None
 
 
@@ -216,18 +188,13 @@ def test_extract_html_uses_last_block():
      "raster or embedded element"),
     (SVG_STATIC.replace("</defs>", '<linearGradient id="g2" href="#g"/></defs>'), "2d-s1", None),
     # Comparisons in code are not element tags.
-    (three_page(ROUND_CHARACTER, "for (let i = 0; i < track.length && i <base.length; i++) {} renderer.render(scene, cam);"),
-     "3d-s1", None),
-    (three_page(ROUND_CHARACTER).replace("<head>", "<head><link rel=stylesheet href=#x>"), "3d-s1",
+    (svg_scripted("for (let i = 0; i < track.length && i <base.length; i++) {}"), "2d-s2", None),
+    (SVG_STATIC.replace("<head>", "<head><link rel=stylesheet href=#x>"), "2d-s1",
      "raster or embedded element"),
     (SVG_STATIC.replace("<circle", '<a href="https://example.com"></a><circle'), "2d-s1", "non-fragment href"),
     (SVG_STATIC.replace('viewBox="0 0 240 242"', 'viewBox="nonsense"'), "2d-s1", "viewBox"),
     (SVG_CSS_LOOP, "2d-s1", "CSS animation or transition"),
     (SVG_STATIC.replace('viewBox="0 0 240 242"', 'viewBox="0 0 100 100"'), "2d-s1", "viewBox"),
-    (three_page(ROUND_CHARACTER).replace("from 'three'", "from 'https://unpkg.com/three'"), "3d-s1",
-     "imports outside the vendored three.js"),
-    (three_page(ROUND_CHARACTER).replace("<head>", '<head><script type="importmap">{}</script>'), "3d-s1",
-     "own import map"),
 ])
 def test_static_gates(html, kind, expected):
     failures = frontend.static_gates(html, kind, 240, 242)
@@ -235,6 +202,11 @@ def test_static_gates(html, kind, expected):
         assert failures == []
     else:
         assert any(expected in f for f in failures), failures
+
+
+def test_static_gates_rejects_retired_3d_kind():
+    with pytest.raises(ValueError, match="unsupported HTML kind"):
+        frontend.static_gates(SVG_STATIC, "3d-s1", 240, 242)
 
 
 def _browser_available() -> bool:
@@ -252,8 +224,6 @@ browser = pytest.mark.skipif(not _browser_available(), reason="needs the fronten
 @browser
 @pytest.mark.parametrize("html, kind, expected", [
     (SVG_CSS_LOOP, "2d-s2", None),
-    (three_page(ROUND_CHARACTER, "ch.rotation.y = Math.sin(2 * Math.PI * t / 1500); renderer.render(scene, cam);"),
-     "3d-s2", None),
     # Raster and network access hidden from the static gates: a script-built data: image, and fetch whose
     # evidence the page tries to erase.
     (svg_scripted("c.setAttribute('cx', 60 + t / 25);",
@@ -273,26 +243,6 @@ browser = pytest.mark.skipif(not _browser_available(), reason="needs the fronten
      "non-deterministic"),
     (svg_scripted("c.setAttribute('cx', 60 + 100 * Math.sin(Math.PI * t / 1500));"), "2d-s2", "does not loop"),
     (svg_scripted(""), "2d-s2", "static animation"),
-    # Invisible depth does not rescue a flat cutout.
-    (three_page(FLAT_CHARACTER + """
-const ghost = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }));
-ghost.position.set(0, 1, -1.5); ch.add(ghost);
-const empty = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 3), new THREE.MeshBasicMaterial());
-empty.geometry.setDrawRange(0, 0); ch.add(empty);
-const none = new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(2, 2, 3)); none.instanceCount = 0;
-ch.add(new THREE.Mesh(none, new THREE.MeshBasicMaterial()));"""), "3d-s1", "is flat"),
-    # 64x64 tiles uploaded into a larger texture.
-    (three_page(ROUND_CHARACTER + """
-const gl = renderer.getContext(), raw = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, raw);
-gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 128, 128);
-gl.texSubImage2D(gl.TEXTURE_2D, 0, 64, 64, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(64 * 64 * 4));
-renderer.resetState();"""), "3d-s1", "texture upload 128x128"),
-    (three_page(ROUND_CHARACTER + """
-const big = new THREE.DataTexture(new Uint8Array(128 * 128 * 4).fill(200), 128, 128); big.needsUpdate = true;
-body.material = new THREE.ShaderMaterial({ uniforms: { big: { value: big } },
-  vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'uniform sampler2D big; varying vec2 v; void main() { gl_FragColor = texture2D(big, v); }' });"""),
-     "3d-s1", "texture larger than 64x64"),
 ])
 def test_runtime_gates(tmp_path, html, kind, expected):
     from nwb.frontend_render import render_page
@@ -301,25 +251,8 @@ def test_runtime_gates(tmp_path, html, kind, expected):
     if expected is None:
         assert result["gates"] == []
         assert len(result["frames"]) == 8 and (tmp_path / "preview.gif").is_file()
-        if kind.startswith("3d"):
-            assert [v["view"] for v in result["views"]] == list(frontend.VIEWS)
     else:
         assert any(expected in g for g in result["gates"]), result["gates"]
-
-
-@browser
-def test_harness_views_keep_characters_inside_an_occluder(tmp_path):
-    from PIL import Image
-    from nwb.frontend_render import render_page
-
-    # The characters are parented to a room box that encloses every harness camera.
-    html = three_page(ROUND_CHARACTER).replace("scene.add(ch);", """
-const room = new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: '#553311', side: THREE.BackSide }));
-scene.add(room); room.add(ch);""")
-    result = render_page(html, "3d-s1", 240, 242, 1500, [0], tmp_path)
-    assert result["gates"] == []
-    for view in frontend.VIEWS:
-        assert len(Image.open(tmp_path / f"view_{view}.png").getcolors(240 * 242)) > 50, view
 
 
 def test_summary_recomputes_gates_and_drops_stale_chains(tmp_path, monkeypatch):
@@ -329,31 +262,34 @@ def test_summary_recomputes_gates_and_drops_stale_chains(tmp_path, monkeypatch):
     run = tmp_path / "run"
     monkeypatch.setattr(frontend_render, "harness_id", lambda: "h")
 
-    def sample(kind, html, source=None, **extra):
-        stem = frontend.sample_stem(run, "subject", "001", kind, 1)
-        record = {"track": "frontend", "model": "subject", "task": "001", "kind": kind, "rep": 1, "html": html,
-                  "html_sha256": kind, "width": 240, "height": 242, "static_gates": ["non-fragment href"], **extra}
+    def sample(kind, html, source=None, task="001", **extra):
+        stem = frontend.sample_stem(run, "subject", task, kind, 1)
+        record = {"track": "frontend", "model": "subject", "task": task, "kind": kind, "rep": 1, "html": html,
+                  "html_sha256": kind, "width": 240, "height": 242 if task == "001" else 240,
+                  "static_gates": ["non-fragment href"], **extra}
         if source:
-            path = frontend.sample_stem(run, "subject", "001", source, 1).with_suffix(".json")
+            path = frontend.sample_stem(run, "subject", task, source, 1).with_suffix(".json")
             record["depends_on"] = {"sample": path.relative_to(run).as_posix(),
                                     "sha256": __import__("hashlib").sha256(path.read_bytes()).hexdigest()}
         write_json(stem.with_suffix(".json"), record)
         write_json(stem / "render.json", {"html_sha256": kind, "harness": "h", "gates": []})
 
     # A stored gate failure from an older checker no longer counts; a runtime gate failure does.
+    sample("2d-mem", SVG_STATIC.replace('viewBox="0 0 240 242"', 'viewBox="0 0 240 240"'), task="mem")
+    write_json(frontend.sample_stem(run, "subject", "mem", "2d-mem", 1) / "render.json",
+               {"html_sha256": "2d-mem", "harness": "h", "gates": ["page errors: boom"]})
+    # Retired 3d-* files left in an old run directory are ignored cleanly.
     sample("3d-s1", SVG_STATIC)
-    write_json(frontend.sample_stem(run, "subject", "001", "3d-s1", 1) / "render.json",
-               {"html_sha256": "3d-s1", "harness": "h", "gates": ["window.nwb.ready never became true"]})
     # Tool use fails a sample and every sample built on it.
     sample("2d-s1", SVG_STATIC, meta={"tools_used": ["command_execution"]})
     sample("2d-s2", SVG_CSS_LOOP, "2d-s1")
     sample("2d-s3", SVG_CSS_LOOP, "2d-s2")
     gates = {s["kind"]: s["gates"] for s in frontend.summary(corpus, run)["samples"]}
     assert gates["2d-s1"] == ["used tools: command_execution"] and gates["2d-s3"] == [frontend.TAINTED]
-    assert any("ready" in g for g in gates["3d-s1"])
+    assert gates["2d-mem"] == ["page errors: boom"] and "3d-s1" not in gates
     # Recollecting step 1 makes step 2 and its revision stale.
     sample("2d-s1", SVG_STATIC)
-    assert {s["kind"] for s in frontend.summary(corpus, run)["samples"]} == {"2d-s1", "3d-s1"}
+    assert {s["kind"] for s in frontend.summary(corpus, run)["samples"]} == {"2d-s1", "2d-mem"}
 
 
 def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code(tmp_path, monkeypatch):
@@ -408,6 +344,32 @@ def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code
     assert "Subject" in page and "loading=lazy" in page and "prefers-reduced-motion" in page
     assert "passed, not revised" in page  # the missing revision of a passing page is not a gap
     assert (out / "frontend/m/subject/001/2d-s2__r1/preview.webp").is_file()
+
+
+def test_sync_refuses_to_drop_retired_3d_samples(tmp_path):
+    from nwb import frontend_results
+
+    corpus = frontend.load_corpus(ROOT)
+    # Working run containing a retired 3d-* sample is refused so sync cannot drop it silently.
+    run = tmp_path / "runs" / "legacy-run"
+    stem = frontend.sample_stem(run, "subject", "001", "3d-s1", 1)
+    write_json(stem.with_suffix(".json"), {
+        "track": "frontend", "model": "subject", "task": "001", "kind": "3d-s1", "rep": 1,
+        "html": "<html></html>", "width": 240, "height": 242,
+    })
+    with pytest.raises(ValueError, match="retired three.js"):
+        frontend_results.sync(tmp_path, corpus, run, {})
+
+    # Existing saved snapshot containing an archived 3d-* sample is also protected from deletion.
+    clean_run = tmp_path / "runs" / "archived-snap"
+    (clean_run / "frontend").mkdir(parents=True)
+    snap = tmp_path / "results" / "frontend" / "archived-snap"
+    write_json(snap / "snapshot.json", {
+        "format": 1, "track": "frontend", "run": "archived-snap",
+        "files": {"frontend/subject/001/3d-s1__r1.json": "0" * 64},
+    })
+    with pytest.raises(ValueError, match="archived three.js"):
+        frontend_results.sync(tmp_path, corpus, clean_run, {})
 
 
 def _repin(snapshot: Path, changes: dict[str, bytes]) -> str:

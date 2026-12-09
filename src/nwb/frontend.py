@@ -1,9 +1,9 @@
-"""Experimental frontend track: models rebuild animated GIFs as inline SVG or three.js pages.
+"""Experimental frontend track: models rebuild animated GIFs as 2D inline SVG pages or Blender 3D scenes.
 
-The pipeline is collect (subject calls) -> render (sandboxed Chromium, `nwb.frontend_render`) -> report
-(gate summary and a gallery for human review). Samples are stored as
-runs/<run>/frontend/<model>/<task>/<kind>__r<rep>.json and renders in the directory with the same stem.
-Every stage resumes like the other tracks.
+The pipeline is collect (subject calls) -> render (sandboxed Chromium for 2D SVG, `nwb.frontend_render`;
+sandboxed Blender Cycles for 3D, `nwb.frontend_blender`) -> report (gate summary and a gallery for human
+review). Samples are stored as runs/<run>/frontend/<model>/<task>/<kind>__r<rep>.json and renders in the
+directory with the same stem. Every stage resumes like the other tracks.
 """
 
 import hashlib
@@ -24,32 +24,27 @@ from nwb.util import read_json, write_json
 
 CORPUS = "frontend-v1"
 WEB_2D_KINDS = ("2d-s1", "2d-s2", "2d-s3", "2d-mem", "2d-mem2")
-WEB_3D_KINDS = ("3d-s1", "3d-s2", "3d-s3", "3d-mem", "3d-mem2")
-WEB_KINDS = ("2d-s1", "2d-s2", "2d-s3", "3d-s1", "3d-s2", "3d-s3", "2d-mem", "2d-mem2", "3d-mem", "3d-mem2")
 BLENDER_KINDS = ("blender-s1", "blender-s2", "blender-mem")
-KINDS = WEB_KINDS + BLENDER_KINDS
+KINDS = WEB_2D_KINDS + BLENDER_KINDS
+# Retired three.js kinds, kept only so historical published snapshots (such as `frontend-pilot` pinned in
+# `releases/0.1.0.toml`) remain readable by `frontend_results` and `frontend_site`.
+LEGACY_3D_KINDS = ("3d-s1", "3d-s2", "3d-s3", "3d-mem", "3d-mem2")
 KIND_GROUPS = {
     "2d": WEB_2D_KINDS,
-    "3d": WEB_3D_KINDS,
-    "web": WEB_KINDS,
     "blender": BLENDER_KINDS,
     "all": KINDS,
 }
 # Each later kind is built from the same model's sample of the earlier kind: step 2 animates step 1, and
 # the revision kinds (s3, mem2) check the rendered result of their source and revise it once. By default
 # only pages that failed a gate are revised (`collect_jobs`).
-SOURCE = {"2d-s2": "2d-s1", "3d-s2": "3d-s1", "2d-s3": "2d-s2", "3d-s3": "3d-s2", "2d-mem2": "2d-mem",
-          "3d-mem2": "3d-mem", "blender-s2": "blender-s1"}
-REVISIONS = ("2d-s3", "3d-s3", "2d-mem2", "3d-mem2")
+SOURCE = {"2d-s2": "2d-s1", "2d-s3": "2d-s2", "2d-mem2": "2d-mem", "blender-s2": "blender-s1"}
+REVISIONS = ("2d-s3", "2d-mem2")
 MEMORY = "mem"  # task id of the from-memory variants, which take no reference image
 VIEWS = ("side", "back", "three_quarter", "top")
 MAX_KB = 256
 # Writing a full page or running a multi-turn Blender modeling session takes far longer than Q&A; timeouts
 # are not collection settings.
 SUBJECT_TIMEOUT = 1800
-ADDONS = ("controls/OrbitControls.js", "geometries/ConvexGeometry.js", "geometries/ParametricFunctions.js",
-          "geometries/ParametricGeometry.js", "geometries/RoundedBoxGeometry.js", "math/ConvexHull.js",
-          "utils/BufferGeometryUtils.js")
 BLENDER_ALLOWED_TOOLS = frozenset({
     *(f"nwb_blender.{t}" for t in ("read_scene", "write_scene", "edit_scene", "render_preview")),
     *(f"mcp__nwb_blender__{t}" for t in ("read_scene", "write_scene", "edit_scene", "render_preview")),
@@ -167,7 +162,7 @@ def is_blender(kind: str) -> bool:
 
 
 def select_kinds(spec: str) -> list[str]:
-    """Expand comma-separated kinds and groups (`2d`, `3d`, `web`, `blender`, `all`), preserving order."""
+    """Expand comma-separated kinds and groups (`2d`, `blender`, `all`), preserving order."""
     tokens = [k.strip() for k in spec.split(",") if k.strip()]
     if not tokens:
         raise ValueError(f"--kinds cannot be empty; choose from groups ({', '.join(KIND_GROUPS)}) or kinds ({', '.join(KINDS)})")
@@ -236,15 +231,13 @@ def subject_prompt(corpus: Corpus, task: Task, kind: str, step1: str | None = No
     results, and the attached image list (`revision`, see `revision_inputs`)."""
     p = corpus.prompts
     values = dict(W=task.width, H=task.height, D=task.duration_ms, MAX_KB=MAX_KB,
-                  ADDONS=", ".join(f"'three/addons/{a}'" for a in ADDONS),
                   TIMES=", ".join(f"image {i} at {f.timestamp_ms} ms" for i, f in enumerate(task.frames, 1)))
     if is_blender(kind):
         values["BLENDER_VERSION"] = blender_version
         values.update(RULES_BLENDER=fill(p["rules_blender"], **values),
                       CONTRACT_BLENDER=fill(p["contract_blender"], **values))
         return fill(p["tasks"][kind]["prompt"], **values).strip()
-    values.update(RULES=fill(p["rules"], **values), CONTRACT_2D=fill(p["contract_2d"], **values),
-                  CONTRACT_3D=fill(p["contract_3d"], **values))
+    values.update(RULES=fill(p["rules"], **values), CONTRACT_2D=fill(p["contract_2d"], **values))
     if step(kind) == "s2":
         values["STEP1"] = ("(Omitted here: your step 2 page below was built from it.)" if step1 is _OMITTED
                            else f"```html\n{step1}\n```" if step1 is not None
@@ -273,12 +266,11 @@ def subject_images(task: Task, kind: str) -> list[Path]:
 def revision_inputs(task: Task, kind: str, render_dir: Path, render: dict) -> tuple[list[Path], str]:
     """Rendered images of a revision's source sample and the prompt's description of all attachments.
 
-    Animated sources show the reference keyframes first, then the render at the same times; 3D sources add
-    the harness views; a page that failed before rendering shows the harness's screenshot of it."""
+    Animated sources show the reference keyframes first, then the render at the same times; a page that
+    failed before rendering shows the harness's screenshot of it."""
     source = SOURCE[kind]
     references = subject_images(task, kind)
     rendered = [render_dir / f["file"] for f in render.get("frames", [])]
-    views = [render_dir / v["file"] for v in render.get("views", [])]
     parts, n = [], 0
 
     def describe(count: int, what: str) -> None:
@@ -293,12 +285,9 @@ def revision_inputs(task: Task, kind: str, render_dir: Path, render: dict) -> tu
         describe(len(rendered), "your page rendered by the harness at the same times")
     else:
         describe(len(rendered), "your page rendered by the harness")
-    describe(len(views), "your scene at t = 0 from the harness cameras: " + ", ".join(
-        v["view"].replace("_", "-") for v in render.get("views", []))
-        + " (scenery that blocks the view of a character is hidden for these cameras)")
     failed = [render_dir / render["failed_screenshot"]] if render.get("failed_screenshot") else []
     describe(len(failed), "a screenshot of your page when it failed")
-    images = references + rendered + views + failed
+    images = references + rendered + failed
     return images, ("; ".join(parts) + ".") if parts else "none: the page could not be rendered."
 
 
@@ -348,33 +337,23 @@ def static_gates(html: str | None, kind: str, width: int, height: int) -> list[s
             failures.append(name)
     if any(not "".join(m.groups(default="")).strip().startswith("#") for m in _HREF.finditer(html)):
         failures.append("non-fragment href")
-    if dimension(kind) == "2d":
-        svgs = re.findall(r"<\s*svg\b[^>]*>", html, re.I)
-        if len(svgs) != 1:
-            failures.append(f"expected one inline <svg>, found {len(svgs)}")
-        else:
-            box = re.search(r"\bviewBox\s*=\s*[\"']([^\"']*)[\"']", svgs[0])
-            try:
-                numbers = [float(n) for n in re.split(r"[\s,]+", box[1].strip())] if box else []
-            except ValueError:
-                numbers = []
-            if numbers != [0, 0, width, height]:
-                failures.append(f'svg viewBox is not "0 0 {width} {height}"')
-        if re.search(r"<\s*(foreignObject|canvas)\b", html, re.I):
-            failures.append("<foreignObject> or <canvas> in 2D")
-        if not is_animated(kind):
-            failures += [name for name, pattern in _STATIC_2D.items() if re.search(pattern, html, re.I)]
+    if dimension(kind) != "2d":
+        raise ValueError(f"unsupported HTML kind: {kind!r}")
+    svgs = re.findall(r"<\s*svg\b[^>]*>", html, re.I)
+    if len(svgs) != 1:
+        failures.append(f"expected one inline <svg>, found {len(svgs)}")
     else:
-        if re.search(r"<\s*script\b[^>]*type\s*=\s*[\"']?importmap", html, re.I):
-            failures.append("own import map")
-        if not re.search(r"<\s*script\b[^>]*type\s*=\s*[\"']?module", html, re.I):
-            failures.append("no module script")
-        if re.search(r"(?<![\w.$])import\s*\(", html):
-            failures.append("dynamic import")
-        allowed = {"three", *(f"three/addons/{a}" for a in ADDONS)}
-        specifiers = re.findall(r"""\b(?:from|import)\s*["']([^"']+)["']""", html)
-        if bad := sorted(set(specifiers) - allowed):
-            failures.append(f"imports outside the vendored three.js: {', '.join(bad)}")
+        box = re.search(r"\bviewBox\s*=\s*[\"']([^\"']*)[\"']", svgs[0])
+        try:
+            numbers = [float(n) for n in re.split(r"[\s,]+", box[1].strip())] if box else []
+        except ValueError:
+            numbers = []
+        if numbers != [0, 0, width, height]:
+            failures.append(f'svg viewBox is not "0 0 {width} {height}"')
+    if re.search(r"<\s*(foreignObject|canvas)\b", html, re.I):
+        failures.append("<foreignObject> or <canvas> in 2D")
+    if not is_animated(kind):
+        failures += [name for name, pattern in _STATIC_2D.items() if re.search(pattern, html, re.I)]
     return failures
 
 
@@ -688,7 +667,7 @@ def load_sample(run_dir: Path, path: Path, _seen: dict | None = None) -> dict | 
         return seen[path]
     seen[path] = None
     record = read_json(path) if path.is_file() else {"error": "missing"}
-    if record.get("track") != "frontend" or "error" in record:
+    if record.get("track") != "frontend" or "error" in record or record.get("kind") not in KINDS:
         return None
     if is_blender(record["kind"]):
         from nwb.frontend_blender import static_gates_blender
@@ -725,11 +704,21 @@ def samples(run_dir: Path) -> list[tuple[Path, dict]]:
     return found
 
 
+def retired_samples(run_dir: Path) -> list[Path]:
+    """Successful retired three.js (`3d-*`) sample files present in a working run directory."""
+    found = []
+    for path in sorted((run_dir / "frontend").glob("*/*/*__r*.json")):
+        record = read_json(path)
+        if record.get("track") == "frontend" and "error" not in record and record.get("kind") in LEGACY_3D_KINDS:
+            found.append(path)
+    return found
+
+
 def rendered_images(task: Task, record: dict, render_dir: Path) -> list[tuple[str, Path, Frame | None, tuple[str, ...]]]:
     """(name, rendered image, matching reference keyframe, checklist questions) for review."""
     frames = task.frames if is_animated(record["kind"]) else task.frames[:1]
     images = [(f"frame_{i:02d}", render_dir / f"frame_{i:02d}.png", f, f.questions) for i, f in enumerate(frames)]
-    if dimension(record["kind"]) in ("3d", "blender"):
+    if is_blender(record["kind"]):
         images += [(f"view_{v}", render_dir / f"view_{v}.png", None, task.views[v]) for v in VIEWS if v in task.views]
     return images
 
