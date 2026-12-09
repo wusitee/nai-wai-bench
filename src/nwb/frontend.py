@@ -704,6 +704,16 @@ def samples(run_dir: Path) -> list[tuple[Path, dict]]:
     return found
 
 
+def retired_samples(run_dir: Path) -> list[Path]:
+    """Successful retired three.js (`3d-*`) sample files present in a working run directory."""
+    found = []
+    for path in sorted((run_dir / "frontend").glob("*/*/*__r*.json")):
+        record = read_json(path)
+        if record.get("track") == "frontend" and "error" not in record and record.get("kind") in LEGACY_3D_KINDS:
+            found.append(path)
+    return found
+
+
 def rendered_images(task: Task, record: dict, render_dir: Path) -> list[tuple[str, Path, Frame | None, tuple[str, ...]]]:
     """(name, rendered image, matching reference keyframe, checklist questions) for review."""
     frames = task.frames if is_animated(record["kind"]) else task.frames[:1]

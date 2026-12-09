@@ -346,6 +346,32 @@ def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code
     assert (out / "frontend/m/subject/001/2d-s2__r1/preview.webp").is_file()
 
 
+def test_sync_refuses_to_drop_retired_3d_samples(tmp_path):
+    from nwb import frontend_results
+
+    corpus = frontend.load_corpus(ROOT)
+    # Working run containing a retired 3d-* sample is refused so sync cannot drop it silently.
+    run = tmp_path / "runs" / "legacy-run"
+    stem = frontend.sample_stem(run, "subject", "001", "3d-s1", 1)
+    write_json(stem.with_suffix(".json"), {
+        "track": "frontend", "model": "subject", "task": "001", "kind": "3d-s1", "rep": 1,
+        "html": "<html></html>", "width": 240, "height": 242,
+    })
+    with pytest.raises(ValueError, match="retired three.js"):
+        frontend_results.sync(tmp_path, corpus, run, {})
+
+    # Existing saved snapshot containing an archived 3d-* sample is also protected from deletion.
+    clean_run = tmp_path / "runs" / "archived-snap"
+    (clean_run / "frontend").mkdir(parents=True)
+    snap = tmp_path / "results" / "frontend" / "archived-snap"
+    write_json(snap / "snapshot.json", {
+        "format": 1, "track": "frontend", "run": "archived-snap",
+        "files": {"frontend/subject/001/3d-s1__r1.json": "0" * 64},
+    })
+    with pytest.raises(ValueError, match="archived three.js"):
+        frontend_results.sync(tmp_path, corpus, clean_run, {})
+
+
 def _repin(snapshot: Path, changes: dict[str, bytes]) -> str:
     """Rewrite snapshot files with consistent checksums, as a hostile or broken sync could, and return the pin."""
     import hashlib

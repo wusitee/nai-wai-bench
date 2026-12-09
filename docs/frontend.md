@@ -259,8 +259,9 @@ without an unsandboxed fallback.
 ## Rendering and gates (2D SVG)
 
 Model HTML is untrusted. `nwb.frontend_render` renders each 2D sample in its own subprocess with
-Playwright's headless Chromium, using its OS sandbox, main-thread animation (so seeking is exact), and a
-dead proxy. The page is served from memory at `http://nwb.invalid/` with a Content Security Policy that
+Playwright's headless Chromium, using its OS sandbox, software rendering (SwiftShader, so pixels do not
+depend on the host GPU), main-thread animation (so seeking is exact), and a dead proxy. The page is served
+from memory at `http://nwb.invalid/` with a Content Security Policy that
 allows only inline scripts and styles, so images, fonts, frames, and connections are refused; every request
 other than the page itself is also aborted. Pages never see `file://` URLs. A sample that exceeds 180
 seconds is killed.
@@ -314,7 +315,9 @@ uv run --extra frontend nwb frontend report --run pilot
 
 `collect` defaults to the default tasks, `--kinds all` (the 5 2D SVG kinds and 3 Blender 3D kinds), and one rep; `--tasks all`
 selects every task, `--sample 3 --seed 7` draws three tasks as described under [Corpus](#corpus), and `--kinds`
-accepts groups (`2d`, `blender`, `all`) or comma-separated kinds. It
+accepts groups (`2d`, `blender`, `all`) or comma-separated kinds. Because `all` includes Blender, running
+without `--kinds` requires Linux, Blender 5.3, `bwrap`, and a supported MCP backend (`claude`, `codex`, or
+`acp`); pass `--kinds 2d` on Windows, without Blender, or for 2D-only / non-MCP backends. It
 runs in three stages: step 1 and memory samples, then step 2, then the revision kinds, after rendering
 the selected revisions' source samples. Renders are serialized across processes by a lock in the run
 directory. A sample that cannot be collected because its source sample or source render is missing counts
@@ -339,7 +342,9 @@ quality 70 with each frame's delay kept), or kept as the original file when that
 names the saved files. `snapshot.json` lists every file's SHA-256, and `sync` prints the digest that a
 release manifest pins. Unchanged files are left untouched, and files no longer produced are removed. The
 saved results are a publication record: the revision input copies are not saved, and re-rendering or
-collecting more needs the working run.
+collecting more needs the working run. `sync` refuses to run if the working run or the existing saved
+snapshot contains retired `3d-*` samples so archived three.js results are never silently deleted (and
+`report` warns on stderr when retired `3d-*` samples are skipped).
 
 The release manifest's `[frontend]` table selects the saved run and its digest (see
 [releases](releases.md)). `nwb release` verifies every checksum and the digest, then writes `frontend/`:

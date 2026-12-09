@@ -140,6 +140,14 @@ def test_golden_web_compatibility_prompts_settings_and_cli_default(tmp_path, mon
         with pytest.raises(ValueError, match="unknown kind"):
             frontend.select_kinds(bad)
 
+    # Default `--kinds all` runs Blender preflight and hints at `--kinds 2d` on unsupported backends.
+    openai_spec = ModelSpec("oa", "openai", "openai", "gpt-x", frozenset({"vision"}))
+    with pytest.raises(ValueError, match=r"pass --kinds 2d"):
+        cli.cmd_frontend(
+            cli.build_parser().parse_args(["frontend", "collect", "--run", str(tmp_path / "def"), "--models", "oa"]),
+            ROOT, {"oa": openai_spec}, {},
+        )
+
     # Release manifest 0.1.0 builds offline without blender or bwrap installed.
     orig_which = shutil.which
     monkeypatch.setattr("shutil.which", lambda name: None if name in ("blender", "bwrap") else orig_which(name))

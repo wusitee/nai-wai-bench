@@ -24,6 +24,7 @@ from nwb.frontend import (
     is_memory,
     render_current,
     rendered_images,
+    retired_samples,
     samples,
     summary,
 )
@@ -127,11 +128,28 @@ def prepare(corpus: Corpus, run_dir: Path, models: dict[str, ModelSpec]) -> dict
     return files
 
 
+def _retired_snapshot_samples(files: dict[str, str]) -> list[str]:
+    """Retired `3d-*` sample JSON paths recorded in an existing published snapshot."""
+    prefixes = tuple(f"/{k}__r" for k in LEGACY_3D_KINDS)
+    return sorted(name for name in files if name.startswith("frontend/") and name.endswith(".json")
+                  and any(p in name for p in prefixes))
+
+
 def sync(root: Path, corpus: Corpus, run_dir: Path, models: dict[str, ModelSpec]) -> tuple[Path, str]:
     """Write the snapshot, touching only changed files; returns its directory and input digest."""
     snapshot = directory(root, run_dir.name)
-    files = prepare(corpus, run_dir, models)
     previous = read_json(snapshot / METADATA) if (snapshot / METADATA).is_file() else {"files": {}}
+    if retired := retired_samples(run_dir):
+        raise ValueError(
+            f"cannot sync {run_dir}: run contains {len(retired)} retired three.js (3d-*) sample(s) "
+            "that would be dropped; sync from a pre-retirement revision or remove those files explicitly"
+        )
+    if prev_retired := _retired_snapshot_samples(previous.get("files", {})):
+        raise ValueError(
+            f"cannot sync {snapshot}: existing snapshot holds {len(prev_retired)} archived three.js (3d-*) "
+            "sample(s) that would be deleted"
+        )
+    files = prepare(corpus, run_dir, models)
     for name, data in files.items():
         path = _file(snapshot, name)
         if not path.is_file() or path.read_bytes() != data:

@@ -13,12 +13,10 @@ from pathlib import Path
 
 from nwb.frontend import (
     BLENDER_KINDS,
-    LEGACY_3D_KINDS,
     MEMORY,
     REVISIONS,
     SOURCE,
     VIEWS,
-    WEB_2D_KINDS,
     dimension,
     is_blender,
 )
@@ -57,8 +55,10 @@ border-radius:5px;color:var(--muted);font-size:12px}
 .fe-table td.n,.fe-table th.n{text-align:center}
 """
 # Columns of a card: per dimension, the kinds from initial build to optional revision.
-# `"3d"` is kept only to render archived snapshots (such as `frontend-pilot` in `releases/0.1.0.toml`).
-_PUBLISHED_KINDS = (*WEB_2D_KINDS, *LEGACY_3D_KINDS, *BLENDER_KINDS)
+# `"3d"` is kept only to render archived snapshots (such as `frontend-pilot` in `releases/0.1.0.toml`),
+# preserving the historical column order (`2d-s*`, `3d-s*`, `2d-mem*`, `3d-mem*`, `blender-*`).
+_PUBLISHED_KINDS = ("2d-s1", "2d-s2", "2d-s3", "3d-s1", "3d-s2", "3d-s3",
+                    "2d-mem", "2d-mem2", "3d-mem", "3d-mem2", *BLENDER_KINDS)
 _PUBLISHED_SOURCE = {**SOURCE, "3d-s2": "3d-s1", "3d-s3": "3d-s2", "3d-mem2": "3d-mem"}
 _PUBLISHED_REVISIONS = (*REVISIONS, "3d-s3", "3d-mem2")
 STAGES = {
@@ -128,6 +128,12 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
                  "不能用任何图片，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild animated 奶蛙 GIFs as hand-written "
                  "web pages from their keyframes: inline SVG in 2D, and archived three.js geometry built in code in 3D. No raster "
                  "images are allowed, and pages render offline in a sandbox.</span></p>")
+    elif has_legacy_3d and has_blender:
+        intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，把奶蛙动图复刻出来：2D 手写内联 SVG 网页，3D 用 Python 在 Blender 中迭代建模并用 Cycles 渲染"
+                 "（本快照亦包含早期归档的 three.js 3D 样本）。不能用任何外部图片或资产，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild "
+                 "animated 奶蛙 GIFs from their keyframes: hand-written inline SVG pages in 2D, and Blender 3D scenes modeled "
+                 "iteratively in Python with Cycles (this snapshot also includes archived three.js 3D samples). No raster images "
+                 "or external assets are allowed, and everything renders offline in a sandbox.</span></p>")
     else:
         intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，把奶蛙动图复刻出来：2D 手写内联 SVG 网页，3D 用 Python 在 Blender 中迭代建模并用 Cycles 渲染。"
                  "不能用任何外部图片或资产，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild animated 奶蛙 GIFs from their "

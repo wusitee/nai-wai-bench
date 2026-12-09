@@ -177,7 +177,12 @@ def cmd_frontend(args, root, models, defaults) -> int:
         kinds = frontend.select_kinds(args.kinds)
         if any(frontend.is_blender(k) for k in kinds):
             from nwb import frontend_blender
-            frontend_blender.preflight(selected)
+            try:
+                frontend_blender.preflight(selected)
+            except ValueError as e:
+                if args.kinds == "all":
+                    raise ValueError(f"{e} (pass --kinds 2d to collect only 2D SVG samples)") from e
+                raise
         task_ids = (_frontend_sample(args, corpus, run_dir) if args.sample is not None
                     else list(corpus.default_tasks) if args.tasks == "default"
                     else list(corpus.tasks) if args.tasks == "all"
@@ -207,6 +212,8 @@ def cmd_frontend(args, root, models, defaults) -> int:
         snapshot, digest = frontend_results.sync(root, corpus, run_dir, models)
         print(f"saved results to {snapshot}\ninput sha256 (release pin): {digest}")
         return 0
+    if retired := frontend.retired_samples(run_dir):
+        print(f"warning: skipping {len(retired)} retired three.js (3d-*) sample(s) in {run_dir}", file=sys.stderr)
     result = frontend.summary(corpus, run_dir)
     write_json(run_dir / "frontend" / "summary.json", result)
     for row in result["rows"]:

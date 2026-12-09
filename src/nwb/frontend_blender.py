@@ -44,6 +44,7 @@ from nwb.frontend_render import (
     DIFF_LEVEL,
     LOOP_LIMIT,
     MOTION_MIN,
+    VIEW_FOV,
     diff_fraction,
 )
 from nwb.util import read_json, write_json
@@ -71,7 +72,6 @@ MIN_DEPTH_RATIO = 0.3
 MIN_PCA_THICKNESS_RATIO = 0.10
 MIN_CHAR_TRIANGLES = 12
 MAX_IMAGE_DIM = 64
-VIEW_FOV = 35
 
 # Pinned Blender major.minor series stated in prompts so patch upgrades (5.3.0 -> 5.3.1) do not change
 # prompt_sha256 and silently re-collect paid samples.

@@ -1,9 +1,10 @@
 """Sandboxed rendering and runtime gates for 2D SVG frontend samples.
 
 Model-generated HTML is untrusted. Each sample renders in its own subprocess running headless Chromium
-(Playwright) with its OS sandbox and a dead proxy. The page is served from memory at a reserved origin;
-every request except the page itself is aborted and fails the sample. Pages never see file:// URLs. The
-parent kills the subprocess when it exceeds its time budget, which also fails the sample.
+(Playwright) with its OS sandbox, software rendering (SwiftShader, so pixels do not depend on the host
+GPU), and a dead proxy. The page is served from memory at a reserved origin; every request except the page
+itself is aborted and fails the sample. Pages never see file:// URLs. The parent kills the subprocess when
+it exceeds its time budget, which also fails the sample.
 """
 
 import argparse
@@ -30,6 +31,7 @@ DIFF_LEVEL = 8  # a pixel differs when any channel differs by more than this
 DETERMINISM_LIMIT = 0.001  # share of differing pixels allowed when the same time is rendered again
 LOOP_LIMIT = 0.01  # between t = 0 and t = D
 MOTION_MIN = 0.005  # some keyframe must differ from t = 0 by more than this
+VIEW_FOV = 35  # shared with frontend_blender so its harness ID stays unchanged
 
 def _kill_tree_nt(proc: subprocess.Popen) -> None:
     """Kill the renderer and its browser processes on Windows, falling back to proc.kill()."""
@@ -201,8 +203,8 @@ def render_page(html: str, kind: str, width: int, height: int, duration_ms: int,
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, chromium_sandbox=True, proxy={"server": "http://127.0.0.1:9"},
-                                    # Main-thread animation keeps paused, seeked frames exact.
-                                    args=["--disable-threaded-animation",
+                                    # Software rendering keeps 2D SVG pixels GPU-independent; main-thread animation keeps seeks exact.
+                                    args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-threaded-animation",
                                           "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"])
         context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=1,
                                       service_workers="block", accept_downloads=False)
