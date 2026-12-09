@@ -16,6 +16,7 @@ from nwb.bundle import _digest, _json_bytes
 from nwb.config import ModelSpec
 from nwb.frontend import (
     KINDS,
+    LEGACY_3D_KINDS,
     MEMORY,
     VIEWS,
     Corpus,
@@ -39,6 +40,8 @@ NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 TASK = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 MEDIA = re.compile(r"[a-z0-9_]+\.(?:webp|png|gif)")
 STATUSES = ("passed", "gate failed", "unrendered")
+# Archived snapshots (such as `frontend-pilot` pinned in `releases/0.1.0.toml`) contain retired three.js kinds.
+_VALID_KINDS = frozenset(KINDS) | frozenset(LEGACY_3D_KINDS)
 
 
 def directory(root: Path, run: str) -> Path:
@@ -181,7 +184,7 @@ def _validate(files: dict[str, bytes]) -> dict:
     seen = set()
     for entry in summary["samples"]:
         check(isinstance(entry, dict) and entry.get("model") in labels and entry.get("task") in tasks
-              and entry.get("kind") in KINDS and is_memory(entry["kind"]) == (entry["task"] == MEMORY)
+              and entry.get("kind") in _VALID_KINDS and is_memory(entry["kind"]) == (entry["task"] == MEMORY)
               and _count(entry.get("rep"), 1) and entry.get("status") in STATUSES
               and isinstance(entry.get("gates"), list) and all(isinstance(g, str) for g in entry["gates"]),
               f"sample entry {entry!r}")

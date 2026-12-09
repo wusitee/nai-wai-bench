@@ -343,7 +343,7 @@ def build_parser() -> argparse.ArgumentParser:
     with_run(sub.add_parser("restore", help="restore working files from saved repository results"), jobs=False)
     sp = with_run(sub.add_parser("merge", help="combine runs into a new run without model calls"), jobs=False, sync=True)
     sp.add_argument("--from", dest="sources", required=True, help="comma-separated source runs")
-    sp = sub.add_parser("frontend", help="experimental: rebuild GIFs as SVG/three.js pages or Blender 3D scenes (docs/frontend.md)")
+    sp = sub.add_parser("frontend", help="experimental: rebuild GIFs as 2D SVG pages or Blender 3D scenes (docs/frontend.md)")
     sp.add_argument("action", choices=["collect", "render", "report", "sync"],
                     help="sync: save the run as Git-ready results for release builds")
     sp.add_argument("--run", default="frontend", help="run name; results go to runs/<run>/ (default: frontend)")
@@ -357,8 +357,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--focus", help="collect --sample: comma-separated focuses to draw from "
                                     "(expression, motion, scene; default: all)")
     sp.add_argument("--difficulty", help="collect --sample: comma-separated difficulties (easy, medium; default: all)")
-    sp.add_argument("--kinds", default="web",
-                    help="collect: 'web' (default: 2D + three.js), '2d', '3d', 'blender', 'all' (web + blender), "
+    sp.add_argument("--kinds", default="all",
+                    help="collect: 'all' (default: 2D SVG + Blender 3D), '2d', 'blender', "
                          "or comma-separated kinds/groups")
     sp.add_argument("--revise", choices=["failed", "all"], default="failed",
                     help="collect: pages the revision kinds revise: those that failed a gate (default) or all")

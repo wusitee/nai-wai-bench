@@ -98,18 +98,12 @@ obj.keyframe_insert(data_path="location", frame=3000)
 
 def test_golden_web_compatibility_prompts_settings_and_cli_default(tmp_path, monkeypatch):
     corpus = frontend.load_corpus(ROOT)
-    # Existing web prompt hashes must stay identical.
+    # Existing 2D SVG prompt hashes must stay identical.
     assert frontend.sha256_text(frontend.subject_prompt(corpus, corpus.task("001"), "2d-s1")) == (
         "86bf9c71c62f666a92cce42366577815f4c913b887483bf6ef90b10623916f11"
     )
-    assert frontend.sha256_text(frontend.subject_prompt(corpus, corpus.task("001"), "3d-s1")) == (
-        "27df06b215657fd1f6034207261124f41390db0ccedebcd4714566a4bcb65c29"
-    )
     assert frontend.sha256_text(frontend.subject_prompt(corpus, corpus.memory, "2d-mem")) == (
         "4043134c78ee044981c2be36804778d327e237c1419c24e509e07d71bd83a549"
-    )
-    assert frontend.sha256_text(frontend.subject_prompt(corpus, corpus.memory, "3d-mem")) == (
-        "feb4a474cbf9b138f3d3b94df05f15e1b0bcfac81be9f14cfc6ea6a0132d47d6"
     )
 
     # Web model_settings digests stay identical; Blender agent settings match runtime command flags.
@@ -135,15 +129,16 @@ def test_golden_web_compatibility_prompts_settings_and_cli_default(tmp_path, mon
             for t in frontend_blender.BLENDER_MCP_TOOLS:
                 assert f'mcp_servers.nwb_blender.tools.{t}.approval_mode="approve"' in bl_s["command"]
 
-    # CLI --kinds defaults to "web" (the 10 historical 2D + three.js kinds) and expands groups cleanly.
+    # CLI --kinds defaults to "all" (2D SVG + Blender 3D) and rejects retired three.js groups/kinds.
     args = cli.build_parser().parse_args(["frontend", "collect", "--models", "opus-5.5"])
-    assert args.kinds == "web"
-    assert frontend.select_kinds("web") == list(frontend.WEB_KINDS)
+    assert args.kinds == "all"
+    assert frontend.select_kinds("2d") == list(frontend.WEB_2D_KINDS)
     assert frontend.select_kinds("blender") == list(frontend.BLENDER_KINDS)
     assert frontend.select_kinds("2d,blender-s1") == [*frontend.WEB_2D_KINDS, "blender-s1"]
     assert frontend.select_kinds("all") == list(frontend.KINDS)
-    with pytest.raises(ValueError, match="unknown kind"):
-        frontend.select_kinds("bogus")
+    for bad in ("bogus", "3d", "web", "3d-s1"):
+        with pytest.raises(ValueError, match="unknown kind"):
+            frontend.select_kinds(bad)
 
     # Release manifest 0.1.0 builds offline without blender or bwrap installed.
     orig_which = shutil.which

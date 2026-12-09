@@ -1,7 +1,7 @@
 # Experimental frontend track
 
-Models rebuild animated 奶蛙 GIFs as hand-written web pages: inline SVG (2D) or three.js scenes (3D).
-`bench/frontend-v1/` holds the reference corpus, checklists, prompts, and a vendored three.js. The track
+Models rebuild animated 奶蛙 GIFs as hand-written 2D inline SVG pages or Blender 3D scenes modeled
+iteratively in Python. `bench/frontend-v1/` holds the reference corpus, checklists, and prompts. The track
 is outside the NaiWai Index, and the corpus and its checklists await human review. Samples are checked
 by scripted gates; likeness is reviewed by people in a local gallery (`nwb frontend report`) and on the
 release site's 复刻 Rebuild pages, and there is no automatic quality score or ranking.
@@ -75,7 +75,7 @@ Novel-view questions are structural priors: bodies should have volume, facial fe
 front, and visible pale belly patches belong on the front. A single source view does not establish
 hidden geometry. These questions do not claim reference-truth side/back images or require invented
 hidden markings. Novel views apply to the static scene or animation at t=0, so their questions avoid later motion states.
-The view names denote the harness cameras described under [Rendering and gates](#rendering-and-gates).
+The view names denote the Blender harness cameras described under [Scene contract and two-phase sandbox](#scene-contract-and-two-phase-sandbox).
 
 Review points include task `005`'s partially closed eyes, task `007`'s initial eye state, and task
 `009`'s small eye/brow details. Task `006` intentionally avoids the hidden pink character's face and
@@ -120,11 +120,9 @@ this corpus; it has its own `nwb frontend` command.
 |---|---|---|
 | `2d-s1` | `frame_00` | Static inline SVG |
 | `2d-s2` | The same model's `2d-s1` page and all eight keyframes with timestamps | Animated SVG |
-| `3d-s1` | `frame_00` | Static three.js scene |
-| `3d-s2` | The same model's `3d-s1` page and all eight keyframes with timestamps | Animated three.js scene |
-| `2d-mem`, `3d-mem` | No image: "draw 大笑奶龙 from memory" | Static SVG or three.js scene |
-| `2d-s3`, `3d-s3` | Revision of the same model's step 2 page, by default only when it failed a gate: the page, its gate results, the eight keyframes, its render at the same times, and for 3D the four harness views | Revised animated page |
-| `2d-mem2`, `3d-mem2` | Revision of the same model's memory page, by default only when it failed a gate: the page, its gate results, its render, and for 3D the four harness views | Revised static page |
+| `2d-mem` | No image: "draw 大笑奶龙 from memory" | Static inline SVG |
+| `2d-s3` | Revision of the same model's `2d-s2` page, by default only when it failed a gate: the page, its gate results, the eight keyframes, and its render at the same times | Revised animated SVG page |
+| `2d-mem2` | Revision of the same model's `2d-mem` page, by default only when it failed a gate: the page, its gate results, and its render | Revised static SVG page |
 | `blender-s1` | `frame_00` (iterative MCP modeling) | Static Blender Python script (`scene.py`) |
 | `blender-s2` | Workspace pre-populated with `blender-s1`'s `scene.py` and all eight keyframes with timestamps | Animated Blender Python script (`scene.py`) |
 | `blender-mem` | No image: "build 大笑奶龙 in 3D in Blender from memory" | Static Blender Python script (`scene.py`) |
@@ -135,14 +133,14 @@ path, hash, and static gate result under `depends_on`. Recollecting a sample mak
 it, directly or through another sample, stale: they are ignored by rendering, reports, and later
 collection stages until collected again.
 
-The revision kinds give a model one check-and-revise round, used as a repair: by default `collect`
+The 2D revision kinds give a model one check-and-revise round, used as a repair: by default `collect`
 revises only pages that failed a static or runtime gate, including replies without a page. In the runs
 that revised every page, a revision of a passing page was usually a near copy of it and cost about as
 much as the page itself, while revisions of failed pages mostly passed. A page that failed because the
 subject used tools is not revised, since its revision would fail with it. `--revise all` revises every
 page. Revisions already in a run stay part of it under either setting. The prompt embeds the source task's prompt,
 the page, and its static and runtime gate results; the attachments are the reference keyframes (GIF tasks
-only), the harness's rendered frames, and for 3D the harness views. A page that failed before rendering
+only) and the harness's rendered frames. A page that failed before rendering
 contributes the harness's failure screenshot, if any. The model is shown copies of the rendered images,
 kept in `<kind>__r<rep>.inputs/` beside the revision sample, so later re-renders of the source cannot change
 the record of what it saw; `depends_on` also records the render's harness ID, gate results, and the copies'
@@ -151,29 +149,22 @@ complete page, which is gated like its source kind.
 Memory kinds are independent of the GIF tasks (task id `mem`, 240 × 240); their review checklist is
 `[memory]` in the task manifest, which follows the image-generation traits in `bench/rubric.toml`.
 
-[Prompts](../bench/frontend-v1/prompts.toml) state every contract. A reply must contain an
-` ```html ` block; the last one counts. Shared rules: offline, a W × H viewport at device pixel ratio 1,
+[Prompts](../bench/frontend-v1/prompts.toml) state every contract. For 2D kinds, a reply must contain an
+` ```html ` block; the last one counts. Shared 2D rules: offline, a W × H viewport at device pixel ratio 1,
 no raster images (`<img>`, `<image>`, `url()` other than `url(#id)`, `data:` URIs, base64), no external
 resources or network APIs, no timers or animation frames, at most 256 KB, and no uncaught exceptions or
 console errors. Breaking any rule fails the sample's gates.
 
-- **2D:** one inline `<svg viewBox="0 0 W H">`, one named `<g>` per character with nested named
+- **2D (inline SVG):** one inline `<svg viewBox="0 0 W H">`, one named `<g>` per character with nested named
   parts; no `<foreignObject>`, `<canvas>`, or nested `<svg>`. Step 1 and memory pages, including their
   revisions, are static (no script, SMIL, CSS animations, or transitions). Step 2 and its revision use
   exactly one timing method: declarative
   animation (CSS, SMIL, or Web Animations), which the harness pauses and seeks, or
   `window.nwb = { render(t) }`. The loop period is the GIF duration D, and t = 0 is `frame_00`.
-- **3D:** a module script importing only `three` and the vendored addons through the harness import
-  map; geometry built in code; procedural `CanvasTexture`/`DataTexture` up to 64 × 64; a renderer with
-  `preserveDrawingBuffer`. The page sets
-  `window.nwb = { scene, renderer, cameras: { ref }, characters, render(t), ready: true }`.
-  `characters` lists the named character groups the harness cameras are fitted to (an addition to the
-  original contract, so that walls and floors do not dominate the fit). `render(t)` renders
-  synchronously with `cameras.ref` and must be deterministic.
 
-The vendored [three.js r187](../bench/frontend-v1/vendor/three/manifest.json) contains unmodified files
-from the npm tarball; the manifest records the tarball integrity and per-file hashes, which the
-renderer verifies.
+The earlier three.js 3D web track (`3d-*`) has been retired in favor of Blender 3D; historical published
+snapshots that contain `3d-*` samples (such as `frontend-pilot` in `releases/0.1.0.toml`) remain readable
+for release builds.
 
 ## Blender 3D agent modeling
 
@@ -265,55 +256,39 @@ without an unsandboxed fallback.
    `runs/<run>/frontend/` for inspection; `nwb frontend sync` publishes only `scene.py` (in the sample
    record), `render.json`, and WebP renders.
 
-## Rendering and gates
+## Rendering and gates (2D SVG)
 
-Model HTML is untrusted. `nwb.frontend_render` renders each sample in its own subprocess with
-Playwright's headless Chromium, using its OS sandbox, SwiftShader WebGL, main-thread animation (so
-seeking is exact), and a dead proxy. The page is served from memory at `http://nwb.invalid/` with a
-Content Security Policy that allows only inline scripts and styles (and, for 3D, the vendored three.js
-files), so images, fonts, frames, and connections are refused; every request other than the
-page and the vendored files is also aborted. Pages never see `file://` URLs. A sample that exceeds 180
+Model HTML is untrusted. `nwb.frontend_render` renders each 2D sample in its own subprocess with
+Playwright's headless Chromium, using its OS sandbox, main-thread animation (so seeking is exact), and a
+dead proxy. The page is served from memory at `http://nwb.invalid/` with a Content Security Policy that
+allows only inline scripts and styles, so images, fonts, frames, and connections are refused; every request
+other than the page itself is also aborted. Pages never see `file://` URLs. A sample that exceeds 180
 seconds is killed.
 
 Static gates read the source and are recomputed whenever samples are loaded, so gate fixes apply to
 earlier samples. A sample whose subject used or requested a tool (`tools_used` or tool permission requests
 in its metadata) fails, as does every sample built on it. Static gates check the HTML block, size,
-forbidden elements and URLs, the 2D `<svg>` and `viewBox`, static-only rules for step 1 and memory pages
-and their revisions, and 3D import specifiers. APIs that comments
-may mention (`fetch`, timers) are checked at runtime instead. Runtime gates fail a sample on:
+forbidden elements and URLs, the inline `<svg>` and `viewBox`, and static-only rules for step 1 and memory
+pages and their revisions. APIs that comments may mention (`fetch`, timers) are checked at runtime instead.
+Runtime gates fail a sample on:
 
 - requests or WebSockets, CSP violations, page errors, and `console.error`;
-- calls to timers, `fetch`, `XMLHttpRequest`, workers, `Image`, and similar APIs, and WebGL texture
-  data uploads into a texture that was ever allocated larger than 64 × 64 (including tiled and
-  pixel-unpack-buffer uploads);
-  these are replaced or wrapped before page scripts run and report through a console channel the page
-  cannot clear;
+- calls to timers, `fetch`, `XMLHttpRequest`, workers, `Image`, and similar APIs; these are replaced before
+  page scripts run and report through a console channel the page cannot clear;
 - forbidden elements in the live DOM after any render (`img`, `image`, `iframe`, `object`, `video`,
-  `foreignObject`, `link`, ..., and `canvas` in 2D), including elements created by script, and any
-  author shadow root. The DOM is read through the DevTools protocol, which page scripts cannot
-  intercept;
-- 2D: animation in a static page, both or neither timing method in an animated page, rechecked after every
+  `foreignObject`, `canvas`, `link`, ...), including elements created by script, and any author shadow
+  root. The DOM is read through the DevTools protocol, which page scripts cannot intercept;
+- animation in a static page, or both or neither timing method in an animated page, rechecked after every
   render;
-- 3D: `nwb.ready` not true within 20 seconds, a malformed `window.nwb`, a canvas that is not W × H,
-  image textures or textures larger than 64 × 64 (material properties and shader uniforms), and
-  characters that are unnamed, have fewer than two drawn meshes, or are flat (depth/width below 0.3
-  along the reference camera). Hidden, layer-excluded, fully transparent, and empty-draw-range meshes,
-  meshes with no instances, and material groups that paint nothing do not count, and bounds use the
-  drawn vertices of every instance. Vertex-shader displacement is
-  not modeled; the novel-view checklists also ask about visible depth;
 - determinism: rendering every keyframe time again, in a shuffled order after other renders, changes
   more than 0.1% of pixels;
 - animated kinds (step 2 and its revision): no keyframe differs from t = 0 by more than 0.5% of pixels, or any keyframe time t and
   t + D differ by more than 1%. A motion whose period divides D also passes; reviewers compare
   keyframes.
 
-The renderer writes `frame_NN.png` at each keyframe time (only `frame_00` for static kinds), a 12 fps
-`preview.gif` for the animated kinds, and, for 3D, `view_side`, `view_back`, `view_three_quarter`, and `view_top`
-at t = 0. Harness cameras orbit the characters' bounding sphere; "front" is the reference camera's
-horizontal direction. For each view, non-character meshes whose bounds block the line of sight to a
-character's center (walls, a room box) stop drawing for that view (characters parented to them still
-draw), and the near plane sits just in front of the sphere; `render.json` lists the hidden meshes. `render.json` records gates and evidence, and a render whose listed images are missing counts as not rendered; changing the
-renderer or vendored files re-renders every sample.
+The renderer writes `frame_NN.png` at each keyframe time (only `frame_00` for static kinds) and a 12 fps
+`preview.gif` for the animated kinds. `render.json` records gates and evidence, and a render whose listed
+images are missing counts as not rendered; changing the renderer re-renders every 2D sample.
 
 ## Review
 
@@ -337,9 +312,9 @@ uv run --extra frontend nwb frontend render --run pilot
 uv run --extra frontend nwb frontend report --run pilot
 ```
 
-`collect` defaults to the default tasks, `--kinds web` (the 10 2D and three.js kinds), and one rep; `--tasks all`
+`collect` defaults to the default tasks, `--kinds all` (the 5 2D SVG kinds and 3 Blender 3D kinds), and one rep; `--tasks all`
 selects every task, `--sample 3 --seed 7` draws three tasks as described under [Corpus](#corpus), and `--kinds`
-accepts groups (`2d`, `3d`, `web`, `blender`, `all`) or comma-separated kinds. It
+accepts groups (`2d`, `blender`, `all`) or comma-separated kinds. It
 runs in three stages: step 1 and memory samples, then step 2, then the revision kinds, after rendering
 the selected revisions' source samples. Renders are serialized across processes by a lock in the run
 directory. A sample that cannot be collected because its source sample or source render is missing counts

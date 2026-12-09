@@ -1081,9 +1081,9 @@ document.querySelectorAll('#nwbIndexTable th.sort').forEach(th=>th.addEventListe
            f"<a href='{_suite_href('index', 'core')}#gallery'>识梗页的图像生成部分</a>。</span><span class=en> Image "
            f"generation is an experimental track outside the index; see the <a href='{_suite_href('index', 'core')}#gallery'>"
            "Meme ID page</a>.</span></p>" if imagegen else "")
-        + "<p class=muted><span class=zh>前端复刻（用 SVG 和 three.js 手写网页复刻奶蛙动图）也是实验项目，不计入指数，见"
+        + "<p class=muted><span class=zh>前端复刻（用 2D SVG 网页或 Blender 3D 场景复刻奶蛙动图）也是实验项目，不计入指数，见"
         f"<a href='{_suite_href('index', 'frontend')}'>复刻页</a>。</span><span class=en> The "
-        f"<a href='{_suite_href('index', 'frontend')}'>frontend rebuild track</a> (hand-written SVG and three.js pages "
+        f"<a href='{_suite_href('index', 'frontend')}'>frontend rebuild track</a> (inline SVG pages and Blender 3D scenes "
         "that recreate 奶蛙 GIFs) is experimental and outside the index too.</span></p>")
     if bill:
         html.append(bill_site.index_section(*bill))
