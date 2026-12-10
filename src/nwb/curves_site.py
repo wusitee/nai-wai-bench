@@ -488,7 +488,7 @@ const DEF=()=>new Set(M.filter(m=>m.release).map(m=>m.id));
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");S.sel=DEF();
 if(s&&Array.isArray(s.sel)){const known=new Set(Array.isArray(s.known)?s.known:M.map(m=>m.id));
 const sel=new Set(s.sel.filter(i=>BY[i]));M.forEach(m=>{if(m.release&&!known.has(m.id))sel.add(m.id);});
-if(sel.size)S.sel=sel;if(s.color)S.color=s.color;if(s.metric)S.metric=s.metric;}}catch(_e){S.sel=DEF();}
+if(sel.size)S.sel=sel;if(["vendor","family","effort"].includes(s.color))S.color=s.color;if(["score","core","nh","cost","out"].includes(s.metric))S.metric=s.metric;}}catch(_e){S.sel=DEF();}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:M.map(m=>m.id),color:S.color,metric:S.metric}));}catch(_e){}};
 const grow=(n,i,kind)=>{if(calm.matches||!n.animate)return;
   n.animate(kind==="bar"?[{transform:"scaleY(0)"},{transform:"scaleY(1)"}]:[{opacity:0,transform:"scale(.2)"},{opacity:1,transform:"scale(1)"}],
@@ -603,7 +603,7 @@ function drawForest(){const fig=document.getElementById("forest");if(!fig)return
   const rows=M.filter(m=>m.release&&m.ci&&m.rank&&S.sel.has(m.id)).sort((a,b)=>a.rank-b.rank||b.score-a.score);
   const W=1000,L=318,R=70,RH=30,TOP=30,lead=D.lead_lo;box.textContent="";
   if(!rows.length){box.append(el("p","muted",T("所选模型都没有正式榜区间。","None of the selected models has a release interval.")));return;}
-  const lo=Math.min(...rows.map(r=>r.ci[0]),lead??100),hi=Math.max(...rows.map(r=>r.ci[1]));
+  const lo=Math.min(...rows.map(r=>r.ci[0]),lead??100),hi=Math.max(...rows.map(r=>r.ci[1]),lead??0);
   const x0=Math.max(0,Math.floor(lo/10)*10),x1=Math.min(100,Math.ceil(hi/10)*10),sx=v=>L+(v-x0)/((x1-x0)||1)*(W-L-R),H=TOP+rows.length*RH+8;
   const svg=mk("svg",{class:"forest nwb-scope",viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"95% intervals of the NaiWai Index"});
   let ties=0;rows.forEach((r,i)=>{if(r.id!==D.lead&&lead!=null&&r.ci[1]>=lead){ties++;svg.append(mk("rect",{class:"tie",x:0,y:TOP+i*RH,width:W,height:RH,rx:4}));}

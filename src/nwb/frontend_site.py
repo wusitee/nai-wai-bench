@@ -22,7 +22,7 @@ from nwb.frontend import (
 )
 from nwb.lang import bi, bie
 from nwb.report import model_html
-from nwb.site import FRONTEND_NAME, FUN_CSS, _belt, _footer, _head, _header
+from nwb.site import FRONTEND_NAME, FUN_CSS, FUN_JS, _belt, _footer, _head, _header
 
 CSS = """
 .fe-tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;margin-top:12px}
@@ -196,7 +196,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             f"<h2 id=gates>{bi('脚本检查', 'Scripted gates')}</h2>"
             "<p class=muted>" + bi("通过数 / 样本数；s1 静态、s2 动画、s3 与 mem2 为修订。", "Passed / samples. s1 is "
             "the still page, s2 the animation, s3 and mem2 the revisions.") + "</p>" + "".join(table),
-            _footer(repo_url, blob)]
+            FUN_JS + _footer(repo_url, blob)]
     base.mkdir(parents=True, exist_ok=True)
     (base / "index.html").write_text("\n".join(page), encoding="utf-8")
 

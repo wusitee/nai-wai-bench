@@ -954,6 +954,7 @@ td.rr{font:12.5px var(--mono);color:var(--muted);white-space:nowrap}
 .sw-tie{display:inline-block;width:18px;height:11px;background:rgba(242,199,68,.45);border-radius:2px}
 .sw-lo{display:inline-block;width:18px;border-top:1.5px dashed var(--mouth)}
 .belt{margin:30px calc(50% - 50vw) 0;padding:14px 0 16px;background:var(--fg);overflow:hidden;position:relative}
+.belt-stage{position:relative}
 .belt-tag{margin:0 0 10px;padding:0 max(20px,calc(50vw - 600px));font:600 12px var(--mono);color:var(--band);letter-spacing:.04em}
 .belt-track{display:flex;width:max-content}.belt-track.rev{margin-top:10px}
 .belt-track>div{display:flex;gap:12px;padding-right:12px}
@@ -968,6 +969,7 @@ transform:rotate(var(--r));transition:transform .18s}
 border-radius:6px;padding:0 6px;transform:rotate(-2deg);cursor:help;white-space:nowrap}.roast:nth-child(2n){transform:rotate(1.5deg)}
 .ava{transition:transform .15s}tr:hover .ava:not(.laughing){transform:rotate(-10deg) scale(1.18)}
 .nores{display:flex;align-items:center;gap:14px;margin:14px 6px 4px;font-weight:600;color:var(--ink2)}
+.nores[hidden],.quiz-res[hidden]{display:none}
 .nores img{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 25%;border:2px solid var(--fg)}
 .peek{all:unset;position:fixed;right:22px;bottom:-14px;z-index:60;cursor:pointer;transform:translateY(115%);
 transition:transform .35s cubic-bezier(.3,1.5,.5,1)}.peek.on{transform:none}
@@ -983,7 +985,7 @@ border-radius:14px 14px 3px 14px;padding:5px 11px;font:700 13px/1.4 var(--sans);
 padding:3px 11px;border-radius:999px;cursor:pointer}.dm-tog[aria-pressed=true]{background:var(--band);color:var(--fg)}
 .dm-send{display:inline-flex;gap:5px}.dm-send input{width:170px;background:rgba(255,255,255,.1);border:1.5px solid rgba(242,199,68,.6);color:#fff;
 border-radius:999px;padding:3px 12px;font:12.5px var(--sans);outline:none}.dm-send input::placeholder{color:rgba(255,255,255,.55)}
-.dm{position:absolute;left:0;right:0;top:44px;bottom:6px;overflow:hidden;pointer-events:none;z-index:3}
+.dm{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
 .dm-i{position:absolute;left:0;white-space:nowrap;font:800 18px/1.3 var(--sans);color:#fff;will-change:transform;
 text-shadow:0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
 .dm-i.hot{color:var(--band)}.dm-i.mine{border:2px solid var(--band);border-radius:8px;padding:0 8px;background:rgba(42,33,28,.55)}
@@ -1010,7 +1012,7 @@ border-radius:14px;cursor:pointer;box-shadow:3px 3px 0 var(--fg);transition:tran
 .quiz-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0 0;font-size:12px}
 @media(max-width:700px){.quiz{grid-template-columns:1fr;padding:18px}.quiz-pic{max-width:240px}.dm-send input{width:120px}}
 @media print{.peek{display:none}}
-@media(prefers-reduced-motion:reduce){.peek{transition:none}.ava{transition:none}.belt{overflow-x:auto}}
+@media(prefers-reduced-motion:reduce){.peek{transition:none}.ava{transition:none}.belt-stage{overflow-x:auto}.belt-track>div[aria-hidden=true]{display:none}}
 @media(max-width:1080px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){.nl-hero{grid-template-columns:1fr}.nl-hero h1{font-size:46px}}
 @media(max-width:560px){.cards{grid-template-columns:1fr}.champ{grid-template-columns:96px minmax(0,1fr);gap:14px;padding:16px}
@@ -1029,16 +1031,24 @@ const can=()=>!calm.matches&&!!document.body.animate;
 // Looping motion (the laughing faces, the image belt) runs on Web Animations, not CSS animations, and only
 // plays while its element is on screen.
 function onScreen(el,anim){if(!('IntersectionObserver' in window))return;anim.pause();
-new IntersectionObserver(es=>{es[0].isIntersecting?anim.play():anim.pause();}).observe(el);}
+new IntersectionObserver(es=>{es[es.length-1].isIntersecting?anim.play():anim.pause();}).observe(el);}
 if(can()){document.querySelectorAll('.laughing,.peek img').forEach(el=>onScreen(el,el.animate(
 [{transform:'rotate(-4deg) translateY(1px)'},{transform:'rotate(4deg) translateY(-2px)'}],
 {duration:440,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})));
-document.querySelectorAll('.belt').forEach(belt=>{const anims=[...belt.querySelectorAll('.belt-track')].map(t=>t.animate(
-[{transform:'translateX(0)'},{transform:'translateX(-50%)'}],{duration:140000,iterations:Infinity,easing:'linear',
-direction:t.classList.contains('rev')?'reverse':'normal'}));let seen=true,over=false;
+document.querySelectorAll('.belt').forEach(belt=>{let seen=true,over=false,anims=[];
 const sync=()=>anims.forEach(a=>seen&&!over?a.play():a.pause());
+const start=()=>{anims.forEach(a=>a.cancel());anims=[...belt.querySelectorAll('.belt-track')].map(t=>{
+const first=t.firstElementChild,w=first?first.offsetWidth:0;if(!w)return null;
+const need=Math.max(2,Math.ceil(belt.clientWidth/w)+1);
+while(t.children.length<need){const c=first.cloneNode(true);c.setAttribute('aria-hidden','true');
+c.querySelectorAll('a').forEach(a=>a.tabIndex=-1);t.appendChild(c);}
+const n=t.children.length;return t.animate([{transform:'translateX(0)'},{transform:`translateX(-${100/n}%)`}],
+{duration:Math.max(40000,Math.round(w*90)),iterations:Infinity,easing:'linear',
+direction:t.classList.contains('rev')?'reverse':'normal'});}).filter(Boolean);sync();};
+start();let bw=belt.clientWidth;
+addEventListener('resize',()=>{if(Math.abs(belt.clientWidth-bw)>40){bw=belt.clientWidth;start();}},{passive:true});
 belt.addEventListener('mouseenter',()=>{over=true;sync();});belt.addEventListener('mouseleave',()=>{over=false;sync();});
-if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;sync();}).observe(belt);});}
+if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;sync();}).observe(belt);});}
 function burst(el){if(!can())return;const r=el.getBoundingClientRect(),p=pics();
 for(let i=0;i<18;i++){let h;if(p.length&&i%3===0){h=document.createElement('img');h.className='ha pic';h.alt='';
 h.src=p[Math.floor(Math.random()*p.length)];}else{h=document.createElement('span');h.className='ha';h.textContent=i%5?'哈':'HA';}
@@ -1058,7 +1068,7 @@ const pk=document.getElementById('nwbPeek');
 if(pk){const say=pk.querySelector('.peek-b');let idle=0;
 const set=(t,ms)=>{say.textContent=t;clearTimeout(idle);if(ms)idle=setTimeout(()=>{say.textContent='';},ms);};
 const hero=document.querySelector('.champ');
-if(hero&&'IntersectionObserver' in window)new IntersectionObserver(es=>pk.classList.toggle('on',!es[0].isIntersecting)).observe(hero);
+if(hero&&'IntersectionObserver' in window)new IntersectionObserver(es=>pk.classList.toggle('on',!es[es.length-1].isIntersecting)).observe(hero);
 else pk.classList.add('on');
 pk.addEventListener('click',()=>{burst(pk);laughOut();const l=zh()?['哈哈哈哈哈','笑死我了','还往下翻？','别点了，笑不动了','哈哈，谁也甩不开谁']:['HAHAHAHA','I can’t breathe','Still scrolling?','Stop, I can’t laugh any harder','HAHA, nobody pulls clear'];
 set(l[Math.floor(Math.random()*l.length)],2600);});
@@ -1084,7 +1094,7 @@ s.style.top=(use.length>1?lane*(h-26)/(use.length-1):Math.max(0,(h-26)/2))+'px';
 const w=layer.clientWidth,sw=s.offsetWidth,speed=120+Math.random()*60,dur=(w+sw)/speed*1000;lanes[lane]=now+(sw+70)/speed*1000;
 s.animate([{transform:`translateX(${w}px)`},{transform:`translateX(${-sw-10}px)`}],{duration:dur,easing:'linear'}).onfinish=()=>s.remove();}
 function tick(){if(on&&seen&&!document.hidden){const l=lines[k++%lines.length];fly(zh()?l[0]:l[1],l[2]);}setTimeout(tick,900+Math.random()*900);}
-if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;}).observe(belt);
+if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;}).observe(belt);
 if(tog){label();tog.addEventListener('click',()=>{on=!on;try{localStorage.setItem('nwb-dm',on?'on':'off');}catch(_e){}label();if(!on)layer.textContent='';});
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.lang button'))setTimeout(label,0);});}
 if(form)form.addEventListener('submit',ev=>{ev.preventDefault();const i=form.querySelector('input'),t=(i.value||'').trim();if(!t)return;
@@ -1413,7 +1423,8 @@ def _belt(stickers: list[tuple[str, str, str]], tag: str, danmaku: list[list[str
         cells = "".join(
             f"<a href='{e(href, quote=True)}' title='{e(name, quote=True)}' style='--r:{((k * 37) % 13 - 6) * 0.9:.1f}deg'>"
             f"<img src='{e(src)}' alt='' loading=lazy decoding=async></a>" for k, (src, href, name) in enumerate(items))
-        return f"<div class='belt-track{' rev' if reverse else ''}'><div>{cells}</div><div aria-hidden=true>{cells}</div></div>"
+        dup = cells.replace("<a ", "<a tabindex=-1 ")
+        return f"<div class='belt-track{' rev' if reverse else ''}'><div>{cells}</div><div aria-hidden=true>{dup}</div></div>"
     rows = [stickers[0::2], stickers[1::2]] if len(stickers) > 12 else [stickers]
     dm = ""
     if danmaku:
@@ -1421,11 +1432,13 @@ def _belt(stickers: list[tuple[str, str, str]], tag: str, danmaku: list[list[str
         dm = (f"<span class=dm-ctl><button type=button class=dm-tog aria-pressed=true>{bi('弹幕 开', 'Comments on')}</button>"
               f"<form class=dm-send><input maxlength=30 placeholder='发条弹幕… / Say something…' aria-label='Send a comment'>"
               f"<button>{bi('发送', 'Send')}</button></form></span>")
-        tail = f"<div class=dm aria-hidden=true></div><script type=application/json class=dm-data>{data}</script>"
+        dm_layer = "<div class=dm aria-hidden=true></div>"
+        dm_data = f"<script type=application/json class=dm-data>{data}</script>"
     else:
-        tail = ""
+        dm_layer = dm_data = ""
     return (f"<section class=belt aria-label='{len(stickers)} test images'><div class=belt-tag><span>{tag}</span>{dm}</div>"
-            + "".join(row(r, i % 2 == 1) for i, r in enumerate(rows)) + tail + "</section>")
+            f"<div class=belt-stage>{''.join(row(r, i % 2 == 1) for i, r in enumerate(rows))}{dm_layer}</div>"
+            f"{dm_data}</section>")
 
 
 def _vendor_color(models: dict[str, ModelSpec]):
@@ -1684,7 +1697,7 @@ const rows=[...tb.rows],none=document.getElementById('nwbNone');let sel=null,kno
 function apply(){
   const s=(q.value||'').trim().toLowerCase();
   // Rows the model picker cannot select (partial or unranked models) always show.
-  rows.forEach(r=>{r.style.display=(!sel||!known.has(r.dataset.m)||sel.has(r.dataset.m))&&(!s||r.dataset.name.includes(s))?'':'none';});
+  rows.forEach(r=>{r.style.display=(!sel||!known||!known.has(r.dataset.m)||sel.has(r.dataset.m))&&(!s||r.dataset.name.includes(s))?'':'none';});
   if(none)none.hidden=rows.some(r=>r.style.display!=='none');
 }
 q.addEventListener('input',apply);

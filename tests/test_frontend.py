@@ -344,6 +344,8 @@ def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code
     assert "Subject" in page and "loading=lazy" in page and "prefers-reduced-motion" in page
     assert "passed, not revised" in page  # the missing revision of a passing page is not a gap
     assert (out / "frontend/m/subject/001/2d-s2__r1/preview.webp").is_file()
+    overview = (out / "frontend/index.html").read_text()
+    assert "class=belt-stage" in overview and "querySelectorAll('.belt-track')" in overview and "@keyframes" not in overview
 
 
 def test_sync_refuses_to_drop_retired_3d_samples(tmp_path):
