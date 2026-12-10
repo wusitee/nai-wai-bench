@@ -11,7 +11,15 @@ import shutil
 from html import escape as e
 from pathlib import Path
 
-from nwb.frontend import KINDS, MEMORY, REVISIONS, SOURCE, VIEWS, dimension, is_blender
+from nwb.frontend import (
+    BLENDER_KINDS,
+    MEMORY,
+    REVISIONS,
+    SOURCE,
+    VIEWS,
+    dimension,
+    is_blender,
+)
 from nwb.lang import bi, bie
 from nwb.report import model_html
 from nwb.site import FRONTEND_NAME, FUN_CSS, _belt, _footer, _head, _header
@@ -47,6 +55,12 @@ border-radius:5px;color:var(--muted);font-size:12px}
 .fe-table td.n,.fe-table th.n{text-align:center}
 """
 # Columns of a card: per dimension, the kinds from initial build to optional revision.
+# `"3d"` is kept only to render archived snapshots (such as `frontend-pilot` in `releases/0.1.0.toml`),
+# preserving the historical column order (`2d-s*`, `3d-s*`, `2d-mem*`, `3d-mem*`, `blender-*`).
+_PUBLISHED_KINDS = ("2d-s1", "2d-s2", "2d-s3", "3d-s1", "3d-s2", "3d-s3",
+                    "2d-mem", "2d-mem2", "3d-mem", "3d-mem2", *BLENDER_KINDS)
+_PUBLISHED_SOURCE = {**SOURCE, "3d-s2": "3d-s1", "3d-s3": "3d-s2", "3d-mem2": "3d-mem"}
+_PUBLISHED_REVISIONS = (*REVISIONS, "3d-s3", "3d-mem2")
 STAGES = {
     "2d": {"gif": (("s1", "静态", "Still"), ("s2", "动画", "Animated"), ("s3", "修订", "Revision")),
            "mem": (("mem", "初稿", "First page"), ("mem2", "修订", "Revision"))},
@@ -107,10 +121,24 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
 
     docs = f"<a href='{e(blob, quote=True)}/docs/frontend.md'>{bi('方法', 'Method')}</a>" if blob else ""
     head = _head(*FRONTEND_NAME) + f"<style>{CSS}</style><style>{FUN_CSS}</style>"
-    intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，手写网页把奶蛙动图复刻出来：2D 用内联 SVG，3D 用 three.js 在代码里搭几何体。"
-             "不能用任何图片，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild animated 奶蛙 GIFs as hand-written "
-             "web pages from their keyframes: inline SVG in 2D, three.js geometry built in code in 3D. No raster "
-             "images are allowed, and pages render offline in a sandbox.</span></p>")
+    has_legacy_3d = any(dimension(s["kind"]) == "3d" for s in summary["samples"])
+    has_blender = any(is_blender(s["kind"]) for s in summary["samples"])
+    if has_legacy_3d and not has_blender:
+        intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，手写网页把奶蛙动图复刻出来：2D 用内联 SVG，3D 用早期归档的 three.js 在代码里搭几何体。"
+                 "不能用任何图片，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild animated 奶蛙 GIFs as hand-written "
+                 "web pages from their keyframes: inline SVG in 2D, and archived three.js geometry built in code in 3D. No raster "
+                 "images are allowed, and pages render offline in a sandbox.</span></p>")
+    elif has_legacy_3d and has_blender:
+        intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，把奶蛙动图复刻出来：2D 手写内联 SVG 网页，3D 用 Python 在 Blender 中迭代建模并用 Cycles 渲染"
+                 "（本快照亦包含早期归档的 three.js 3D 样本）。不能用任何外部图片或资产，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild "
+                 "animated 奶蛙 GIFs from their keyframes: hand-written inline SVG pages in 2D, and Blender 3D scenes modeled "
+                 "iteratively in Python with Cycles (this snapshot also includes archived three.js 3D samples). No raster images "
+                 "or external assets are allowed, and everything renders offline in a sandbox.</span></p>")
+    else:
+        intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，把奶蛙动图复刻出来：2D 手写内联 SVG 网页，3D 用 Python 在 Blender 中迭代建模并用 Cycles 渲染。"
+                 "不能用任何外部图片或资产，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild animated 奶蛙 GIFs from their "
+                 "keyframes: hand-written inline SVG pages in 2D, and Blender 3D scenes modeled iteratively in Python with Cycles. "
+                 "No raster images or external assets are allowed, and everything renders offline in a sandbox.</span></p>")
     note = ("<div class=note><span class=zh>实验项目，不计入奶蛙指数，也没有分数或名次：脚本只检查硬性规则（离线、无图片、确定性、循环周期、3D 的立体感等），"
             "像不像由人来看。LLM 评审试过，会给布局对但画得粗糙的作品满分，所以没有采用。每个模型每题一次采样；"
             "“修订”是模型看过自己的渲染和检查结果后的一次修改，默认只修订未通过检查的作品，也可以让每个作品都修订。</span><span class=en><br>Experimental and outside the NaiWai Index, "
@@ -126,7 +154,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
         row = rows.setdefault((entry["model"], entry["kind"]), {"samples": 0, "passed": 0})
         row["samples"] += 1
         row["passed"] += entry["status"] == "passed"
-    kinds = [k for k in KINDS if any(kind == k for _, kind in rows)]
+    kinds = [k for k in _PUBLISHED_KINDS if any(kind == k for _, kind in rows)]
     table = [f"<div class='scroll card-table'><table class=fe-table><tr><th>{bi('模型', 'Model')}</th>"
              + "".join(f"<th class=n>{e(k)}</th>" for k in kinds) + "</tr>"]
     for model in models:
@@ -184,7 +212,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             path = by_key.get((model, task_id, kind, rep))
             if path is None:
                 # A page that passed its gates usually has no revision; only failed pages are revised by default.
-                source = by_key.get((model, task_id, SOURCE[kind], rep)) if kind in REVISIONS else None
+                source = by_key.get((model, task_id, _PUBLISHED_SOURCE[kind], rep)) if kind in _PUBLISHED_REVISIONS else None
                 text = (bi("已通过，未修订", "passed, not revised", True) if source and status[source]["status"] == "passed"
                         else bi("未采集", "not collected", True))
                 return (f"<figure class=fe-cell><div class=fe-none style='aspect-ratio:{width}/{height}'>{text}</div>"

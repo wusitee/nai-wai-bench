@@ -5,6 +5,16 @@ Software releases use semantic versions; suite ids version the evaluation panels
 
 ## Unreleased
 
+- Retire the three.js 3D web track (`3d-*`) in the experimental frontend track in favor of Blender 3D
+  (`blender-*`), removing the vendored three.js package, three.js prompts, and browser 3D rendering/gates.
+  `nwb frontend collect --kinds` now defaults to `all` (`2d` SVG + `blender` 3D; pass `--kinds 2d` on
+  Windows, without Blender, or for non-MCP backends). The 2D rendering harness ID changes (existing 2D
+  renders in working runs will be re-rendered on the next `nwb frontend render`), while `blender_harness_id()`
+  is unchanged. Retired `3d-*` files in working runs are skipped by `render` and `report` (with a warning),
+  `sync` refuses to drop retired `3d-*` samples from working runs or existing snapshots, and historical
+  published snapshots containing `3d-*` samples (such as `frontend-pilot` pinned in `releases/0.1.0.toml`)
+  remain readable for release builds.
+
 - Tag frontend panel tasks with a focus (`expression`, `motion`, `scene`) next to their difficulty, and add
   `nwb frontend collect --sample N [--seed S] [--focus ...] [--difficulty ...]`, which draws N tasks spread
   across focuses and difficulties instead of running a fixed list. The draw is recorded in the run, so
