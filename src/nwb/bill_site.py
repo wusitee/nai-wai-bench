@@ -9,14 +9,15 @@ from nwb.bill import BUCKETS
 from nwb.config import ModelSpec
 from nwb.contributions import UNCOMMITTED
 from nwb.lang import bi, bie
-from nwb.site import BILL_NAME, FRONTEND_NAME, SUITE_TEXT, _footer, _head, _header, _suite_href
+from nwb.site import (BILL_NAME, FRONTEND_NAME, FUN_CSS, SUITE_TEXT, _copy_image, _footer, _head, _header, _mascot,
+                      _suite_href)
 
 CSS = """
 .bill-chip{display:inline-flex;gap:7px;font:10.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--ink2);
-border:1px solid var(--line);background:var(--card);border-radius:4px;padding:3px 9px;text-decoration:none;white-space:nowrap}
-.bill-chip b{color:var(--yellow)}.bill-chip:hover{border-color:rgba(250,204,21,.3)}
+border:1px solid var(--line-2);background:var(--card);border-radius:999px;padding:3px 10px;text-decoration:none;white-space:nowrap}
+.bill-chip b{color:var(--mouth)}.bill-chip:hover{border-color:var(--fg)}
 .bill-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
-.bill-big strong{font:800 64px/1 var(--sans);letter-spacing:-.04em}
+.bill-big strong{font:600 72px/1 var(--serif);letter-spacing:-.02em}
 .bill-big span{font:12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .bill-split,.bill-types{display:flex;gap:2px}.bill-split{height:26px;margin:18px 0 8px}.bill-types{height:10px;margin:18px 0 10px}
 .bill-split i,.bill-types i{display:block;height:100%;border-radius:3px;min-width:3px}
@@ -25,14 +26,14 @@ border:1px solid var(--line);background:var(--card);border-radius:4px;padding:3p
 .bill-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 22px;font:12px var(--mono);color:var(--muted)}
 .bill-legend div{display:flex;align-items:center;gap:8px;white-space:nowrap}.bill-legend b{margin-left:auto}
 .sw{display:inline-block;width:9px;height:9px;border-radius:2px;flex:none}
-.b-build{background:#8b8b94}.b-run{background:var(--yellow)}
-.b-input{background:var(--ink2)}.b-cache_read{background:#71717a}.b-cache_write{background:var(--orange)}.b-output{background:var(--blue)}
+.b-build{background:#b9ab95}.b-run{background:var(--band-2)}
+.b-input{background:var(--ink2)}.b-cache_read{background:#b9ab95}.b-cache_write{background:var(--blush)}.b-output{background:var(--mouth)}
 .bill-rows td{vertical-align:middle}.bill-rows td.m{width:32%}.bill-rows .track{display:block;min-width:60px}
-.bill-rows .fill{background:#8b8b94;box-shadow:none}.bill-rows.run .fill{background:var(--yellow)}
+.bill-rows .fill{background:#b9ab95;box-shadow:none}.bill-rows.run .fill{background:var(--band-2)}
 .ladders{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin:14px 0}
 .ladders .panel{padding:14px 18px}.ladders td{padding:6px 4px;vertical-align:middle;border:0}
 .ladders td:first-child{width:1%;padding-left:0;white-space:nowrap}.ladders .track{display:block;min-width:60px}
-.ladders .fill{background:var(--blue);box-shadow:none}.ladders td.n:last-child{color:var(--muted);width:1%}
+.ladders .fill{background:var(--mouth);box-shadow:none}.ladders td.n:last-child{color:var(--muted);width:1%}
 .usage td.n{white-space:nowrap}.usage td:first-child{min-width:170px}
 .credits td{vertical-align:middle}.credits .names{color:var(--muted);font-size:12.5px;line-height:1.5}
 """
@@ -214,8 +215,15 @@ def _credits(board: dict, entry_label) -> str:
 
 
 def build(summary: dict, board: dict, models: dict[str, ModelSpec], out: Path, repo_url: str | None = None,
-          blob: str | None = None) -> Path:
+          blob: str | None = None, mascot: Path | None = None) -> Path:
+    """Write out/bill/; `mascot` is an optional 奶龙 sticker image for the page header."""
     entry_label, agent_label = _labels(models)
+    target = out / "bill"
+    target.mkdir(parents=True, exist_ok=True)
+    side = (_mascot(_copy_image(mascot, target, "images/facepalm"), bi("又烧了…", "Burned again…"),
+                         bi("奶龙看完账单", "奶龙 read the bill"), bi("每一个 token 都记在这里，包括评审和写代码的 AI。",
+                            "Every token is here, judges and coding agents included."))
+            if mascot and mascot.is_file() else "")
     agents = summary["agents"]
     links = (f"<a href='#where'>{bi('去向', 'Breakdown')}</a><a href='#effort'>{bi('强度', 'Effort')}</a>"
              f"<a href='#models'>{bi('模型', 'Models')}</a><a href='#credits'>{bi('贡献者', 'Credits')}</a>")
@@ -223,13 +231,13 @@ def build(summary: dict, board: dict, models: dict[str, ModelSpec], out: Path, r
              f"<a href='{e(blob, quote=True)}/docs/contributing-results.md'>Contributing results</a>")
             if blob else ("docs/contributing-results.md",) * 2)
     page = [
-        _head(f"Token {BILL_NAME[0]}", "Token bill") + f"<style>{CSS}</style>",
+        _head(f"Token {BILL_NAME[0]}", "Token bill") + f"<style>{CSS}</style><style>{FUN_CSS}</style>",
         _header("bill", links, True),
-        f"<div class='hero solo'><div><h1>{TITLE}</h1>"
+        f"<div class=nl-hero><div><h1>{TITLE}</h1>"
         "<p class=lede><span class=zh>这个 bench 一共烧掉了多少 token：跑分本身"
         + ("，加上写代码、审代码的 AI 编程助手" if agents else "") + "。</span><span class=en><br>Every token that went "
         "into this bench: running it" + (", plus the coding agents that built and reviewed it" if agents else "")
-        + ".</span></p></div></div>",
+        + ".</span></p></div>" + side + "</div>",
         headline(summary),
         "<p class=muted><span class=zh>跑分用量来自仓库里每一次已保存调用的记录，合并运行中重复的调用只算一次；没有报告用量的客户端"
         f"（{summary['no_usage_calls']:,} 次调用）不计入。"
@@ -273,8 +281,6 @@ def build(summary: dict, board: dict, models: dict[str, ModelSpec], out: Path, r
         "The value is an estimate at pay-as-you-go prices, not what anyone paid.</span></p>",
         _footer(repo_url, blob),
     ]
-    target = out / "bill"
-    target.mkdir(parents=True, exist_ok=True)
     path = target / "index.html"
     path.write_text("\n".join(page), encoding="utf-8")
     return path

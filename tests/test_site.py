@@ -203,11 +203,13 @@ def test_ranking_discloses_intervals_conditions_and_display_judges():
 
 def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workload_and_verification(tmp_path, monkeypatch):
     import hashlib
-    from nwb import bundle, curves_site
-    assert "feTurbulence" not in site.CSS
-    assert "backdrop-filter" not in site.CSS
-    assert "@keyframes" not in site.CSS
+    from nwb import bill_site, bundle, curves_site, frontend_site
+    all_css = site.CSS + site.FUN_CSS + curves_site.CSS + frontend_site.CSS + bill_site.CSS
+    assert "feTurbulence" not in all_css
+    assert "backdrop-filter" not in all_css
+    assert "@keyframes" not in all_css
     assert "content-visibility:auto" in site.CSS
+    assert ".nores[hidden],.quiz-res[hidden]{display:none}" in site.FUN_CSS
     models, _ = load_models(find_root())
 
     def vu_entry(tasks, out_tok, in_tok, cost, *, out_count=None, in_count=None, cost_tasks=None):

@@ -22,15 +22,15 @@ from nwb.frontend import (
 )
 from nwb.lang import bi, bie
 from nwb.report import model_html
-from nwb.site import FRONTEND_NAME, _footer, _head, _header
+from nwb.site import FRONTEND_NAME, FUN_CSS, FUN_JS, _belt, _footer, _head, _header
 
 CSS = """
 .fe-tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;margin-top:12px}
-.fe-task{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;
-text-decoration:none;color:var(--fg);transition:border-color .15s}.fe-task:hover{border-color:rgba(250,204,21,.45)}
+.fe-task{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line-2);border-radius:12px;overflow:hidden;
+text-decoration:none;color:var(--fg);transition:border-color .15s}.fe-task:hover{border-color:var(--fg)}
 .fe-task img,.fe-task .fe-mem{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:var(--soft)}
-.fe-mem{display:flex!important;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:var(--yellow)}
-.fe-task div{padding:10px 12px;font-size:13px;line-height:1.35}.fe-task b{display:block;font:700 12px var(--mono);color:var(--yellow)}
+.fe-mem{display:flex!important;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:var(--mouth)}
+.fe-task div{padding:10px 12px;font-size:13px;line-height:1.35}.fe-task b{display:block;font:700 12px var(--mono);color:var(--yellow-ink)}
 .fe-ref{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin-top:16px}
 .fe-ref figure{margin:0}.fe-ref img{display:block;height:auto;border-radius:6px;background:var(--soft)}
 .fe-ref figcaption,.fe-cell figcaption,.fe-pair figcaption{font:11px/1.4 var(--mono);color:var(--muted);margin-top:4px}
@@ -38,14 +38,14 @@ text-decoration:none;color:var(--fg);transition:border-color .15s}.fe-task:hover
 .fe-strip img{width:100%}.fe-ref>figure{max-width:100%}
 @media(max-width:760px){.fe-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .fe-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:14px;margin-top:12px}
-.fe-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0;
+.fe-card{background:var(--card);border:1px solid var(--line-2);border-radius:12px;padding:12px 14px;min-width:0;
 content-visibility:auto;contain-intrinsic-size:auto 340px}
 .fe-card h3{margin:0 0 10px;font-size:14px;text-transform:none;letter-spacing:0}
 .fe-row{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px}
 .fe-cell{margin:0;min-width:0}.fe-cell img,.fe-pair img{display:block;width:100%;height:auto;border-radius:5px;background:var(--soft)}
 .fe-none{display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;border:1px dashed var(--line);
 border-radius:5px;color:var(--muted);font-size:12px}
-.fe-none.bad{color:var(--bad-ink);border-color:rgba(239,68,68,.35)}
+.fe-none.bad{color:var(--bad-ink);border-color:rgba(216,54,42,.4)}
 .fe-card details{margin:10px 0 0;background:none;padding:6px 10px}
 .fe-card h4{margin:12px 0 6px;font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
 .fe-pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
@@ -120,7 +120,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
         return depth + write(stem, name, files[f"{stem}/{name}"]) if name else None
 
     docs = f"<a href='{e(blob, quote=True)}/docs/frontend.md'>{bi('方法', 'Method')}</a>" if blob else ""
-    head = _head(*FRONTEND_NAME) + f"<style>{CSS}</style>"
+    head = _head(*FRONTEND_NAME) + f"<style>{CSS}</style><style>{FUN_CSS}</style>"
     has_legacy_3d = any(dimension(s["kind"]) == "3d" for s in summary["samples"])
     has_blender = any(is_blender(s["kind"]) for s in summary["samples"])
     if has_legacy_3d and not has_blender:
@@ -179,6 +179,10 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             thumb, name = "<span class=fe-mem>?</span>", bi("凭记忆", "From memory")
         cards.append(f"<a class=fe-task href='{e(task_id, quote=True)}/'>{thumb}<div><b>{name}</b>{e(task['title'])}"
                      f"<br><span class=muted>{bi(f'{count} 个样本', f'{count} samples')}</span></div></a>")
+    stickers = [(media(frame["file"], f"reference/{task_id}", ""), f"{task_id}/", f"{task_id} · {task['title']}")
+                for task_id, task in tasks.items() for frame in task["frames"][::3]]
+    belt = _belt(stickers, bi(f"全部参考帧 · {len(stickers)} 张，模型就看着这些手写动画",
+                              f"Reference frames · {len(stickers)}. Models wrote animations from these"))
     blender_stamp = (f" · blender harness <code>{e(summary['harness_blender'])}</code>"
                      if summary.get("harness_blender") else "")
     page = [head, _header("frontend", f"<a href='#tasks'>{bi('题目', 'Tasks')}</a><a href='#gates'>{bi('检查', 'Gates')}</a>"
@@ -187,12 +191,12 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             f"<h1>{bi('前端复刻', 'Frontend rebuild')}</h1>{intro}"
             f"<span class=badge>{bi('实验', 'Experimental')}</span> <span class=stamp>run <code>{e(summary['run'])}</code> · "
             f"corpus <code>{e(summary['corpus'])}</code> · harness <code>{e(summary['harness'])}</code>{blender_stamp}</span>"
-            f"</div></div>{note}",
+            f"</div></div>{belt}{note}",
             f"<h2 id=tasks>{bi('题目', 'Tasks')}</h2><div class=fe-tasks>{''.join(cards)}</div>",
             f"<h2 id=gates>{bi('脚本检查', 'Scripted gates')}</h2>"
             "<p class=muted>" + bi("通过数 / 样本数；s1 静态、s2 动画、s3 与 mem2 为修订。", "Passed / samples. s1 is "
             "the still page, s2 the animation, s3 and mem2 the revisions.") + "</p>" + "".join(table),
-            _footer(repo_url, blob)]
+            FUN_JS + _footer(repo_url, blob)]
     base.mkdir(parents=True, exist_ok=True)
     (base / "index.html").write_text("\n".join(page), encoding="utf-8")
 
