@@ -482,9 +482,14 @@ const effIdx=m=>{const e=m.effort==="off"?"none":m.effort;return EFFS.indexOf(e)
 const S={sel:new Set(),hl:new Set(),color:"vendor",metric:"score",curvesOnly:false,labels:true,quad:true};
 const colorOf=m=>S.color==="family"?FC[m.family]:S.color==="effort"?(effIdx(m)<0?"#b5a899":ERAMP[effIdx(m)]):(VC[m.vk]||"#9c8f80");
 const KEY="nwb-studio-v1";
-try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.sel)){S.sel=new Set(s.sel.filter(i=>BY[i]));if(s.color)S.color=s.color;if(s.metric)S.metric=s.metric;}
-else S.sel=new Set(M.filter(m=>m.release).map(m=>m.id));}catch(_e){S.sel=new Set(M.filter(m=>m.release).map(m=>m.id));}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],color:S.color,metric:S.metric}));}catch(_e){}};
+// A saved selection remembers which models existed when it was saved, so release models added later still
+// show up for returning visitors; an empty saved selection falls back to the release default.
+const DEF=()=>new Set(M.filter(m=>m.release).map(m=>m.id));
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");S.sel=DEF();
+if(s&&Array.isArray(s.sel)){const known=new Set(Array.isArray(s.known)?s.known:M.map(m=>m.id));
+const sel=new Set(s.sel.filter(i=>BY[i]));M.forEach(m=>{if(m.release&&!known.has(m.id))sel.add(m.id);});
+if(sel.size)S.sel=sel;if(s.color)S.color=s.color;if(s.metric)S.metric=s.metric;}}catch(_e){S.sel=DEF();}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({sel:[...S.sel],known:M.map(m=>m.id),color:S.color,metric:S.metric}));}catch(_e){}};
 const grow=(n,i,kind)=>{if(calm.matches||!n.animate)return;
   n.animate(kind==="bar"?[{transform:"scaleY(0)"},{transform:"scaleY(1)"}]:[{opacity:0,transform:"scale(.2)"},{opacity:1,transform:"scale(1)"}],
   {duration:kind==="bar"?560:420,delay:Math.min(i*22,600),easing:"cubic-bezier(.2,.9,.25,1)",fill:"backwards"});};
@@ -561,14 +566,14 @@ const METRIC={
   nh:{get:m=>m.nh,ci:m=>m.nh_ci,hi:true,f:v=>v.toFixed(1),max:100,zh:"看图得分（七项全对才得分），越高越好；须线是 95% 区间。",en:"Visual detail score (all seven fields right), higher is better; whiskers are 95% intervals."},
   cost:{get:m=>m.cost,ci:()=>null,hi:false,f:v=>"$"+v.toFixed(2),zh:`单轮 ${D.total_n} 题估算 API 费用（美元），越低越好；按 models.toml 标价估算，不是订阅账单。`,en:`Estimated API cost for one pass over ${D.total_n} tasks (USD), lower is better; list prices, not subscription bills.`},
   out:{get:m=>m.out,ci:()=>null,hi:false,f:toks,zh:`单轮 ${D.total_n} 题输出 token（含思考），越低越省。`,en:`Output tokens for one pass over ${D.total_n} tasks (incl. thinking), lower is leaner.`}};
-function nice(v){const p=Math.pow(10,Math.floor(Math.log10(v))),r=v/p;return(r<=1?1:r<=2?2:r<=2.5?2.5:r<=5?5:10)*p;}
+function nice(v){if(!(v>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(v))),r=v/p;return(r<=1?1:r<=2?2:r<=2.5?2.5:r<=5?5:10)*p;}
 function drawRank(animate){const svg=document.getElementById("nwbRankChart");if(!svg)return;svg.textContent="";
   const mt=METRIC[S.metric];document.getElementById("nwbMetricHint").textContent=T(mt.zh,mt.en);
   document.querySelectorAll("[data-metric]").forEach(b=>b.classList.toggle("on",b.dataset.metric===S.metric));
   const pts=M.filter(m=>S.sel.has(m.id)&&mt.get(m)!=null).sort((a,b)=>mt.hi?mt.get(b)-mt.get(a):mt.get(a)-mt.get(b));
   const W=1060,H=460,narrow=pts.length&&(1060-106)/pts.length<36,pad={l:92,r:14,t:narrow?104:68,b:150},pw=W-pad.l-pad.r,ph=H-pad.t-pad.b,base=pad.t+ph;
   if(!pts.length){svg.append(mk("text",{x:W/2,y:H/2,"text-anchor":"middle",class:"tick"},T("没选模型，或所选模型没有这项数据。上方点「正式榜」试试。","No selected model has this metric. Try “Release” above.")));return;}
-  const top=Math.max(...pts.map(p=>Math.max(mt.get(p),(mt.ci(p)||[0,0])[1])));
+  const top=Math.max(...pts.map(p=>Math.max(mt.get(p),(mt.ci(p)||[0,0])[1])))||1;
   const step=nice(top*1.08/5),vmax=mt.max?Math.min(100,Math.ceil(top*1.02/step)*step):Math.ceil(top*1.08/step)*step,sy=v=>base-ph*v/vmax;
   const defs=mk("defs");defs.innerHTML="<pattern id=nwbHatch width=6 height=6 patternUnits=userSpaceOnUse patternTransform='rotate(45)'><rect width=3 height=6 fill='rgba(255,253,247,.55)'/></pattern>";svg.append(defs);
   for(let v=0;v<=vmax+1e-9;v+=step){const y=sy(v);svg.append(mk("line",{x1:pad.l,x2:W-pad.r,y1:y,y2:y,class:v?"grid":"axis"}));
@@ -673,7 +678,7 @@ function renderAll(animate,rankOnly){drawPicker();drawRank(animate||rankOnly);if
   document.querySelectorAll("[data-color]").forEach(b=>b.classList.toggle("on",b.dataset.color===S.color));
   document.querySelectorAll("[data-ctoggle]").forEach(b=>b.classList.toggle("on",!!S[b.dataset.ctoggle]));
   hlKey="";setHl([...S.hl]);}
-function commit(){save();renderAll(true);document.dispatchEvent(new CustomEvent("nwb:sel",{detail:{sel:S.sel}}));}
+function commit(){save();renderAll(true);document.dispatchEvent(new CustomEvent("nwb:sel",{detail:{sel:S.sel,known:new Set(M.map(m=>m.id))}}));}
 document.addEventListener("click",ev=>{if(ev.target.closest&&ev.target.closest(".lang button"))setTimeout(()=>renderAll(false),0);});
-renderAll(true);document.dispatchEvent(new CustomEvent("nwb:sel",{detail:{sel:S.sel}}));
+renderAll(true);document.dispatchEvent(new CustomEvent("nwb:sel",{detail:{sel:S.sel,known:new Set(M.map(m=>m.id))}}));
 })();"""

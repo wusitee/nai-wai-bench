@@ -206,7 +206,7 @@ def test_site_css_has_no_heavy_compositor_filters_and_curves_enforce_equal_workl
     from nwb import bundle, curves_site
     assert "feTurbulence" not in site.CSS
     assert "backdrop-filter" not in site.CSS
-    assert "@keyframes" not in site.CSS
+    assert "@keyframes" not in site.CSS + site.FUN_CSS + curves_site.CSS
     assert "content-visibility:auto" in site.CSS
     models, _ = load_models(find_root())
 

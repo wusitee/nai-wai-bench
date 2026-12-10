@@ -78,7 +78,7 @@ def build(root: Path, manifest_path: Path, out: Path) -> Path:
     calls = contributions.credited_calls(root, models)
     usage, board = bill.summary(root, models, calls), contributions.leaderboard(root, models, calls=calls)
     site.build_index({suite: (bench, scores) for suite, bench, _, scores, _ in prepared}, index, models, out,
-                     repo_url=manifest.get("repo_url"), bill=(usage, board))
+                     repo_url=manifest.get("repo_url"), bill=(usage, board), frontend_tasks=set(frontend[1]["tasks"]))
     revision = site._revision(root)
     blob = f"{manifest['repo_url']}/blob/{revision.split()[0]}" if manifest.get("repo_url") and revision else None
     bill_site.build(usage, board, models, out, repo_url=manifest.get("repo_url"), blob=blob,

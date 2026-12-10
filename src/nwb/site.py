@@ -917,8 +917,6 @@ border:1.5px solid var(--fg);border-radius:20px;padding:20px;box-shadow:5px 5px 
 .champ-face:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .champ img{display:block;width:148px;aspect-ratio:1;object-fit:cover;object-position:50% 18%;border-radius:50%;border:2px solid var(--fg);
 background:#fff;transform-origin:50% 92%}
-.laughing{animation:nl-laugh .44s ease-in-out infinite alternate}
-@keyframes nl-laugh{from{transform:rotate(-4deg) translateY(1px)}to{transform:rotate(4deg) translateY(-2px)}}
 .bubble{position:absolute;top:-14px;left:96px;background:#fff;border:1.5px solid var(--fg);border-radius:14px;padding:1px 11px;
 font:800 14px var(--sans);transform:rotate(-7deg);white-space:nowrap}
 .champ-k{font:600 11px var(--mono);letter-spacing:.06em;color:var(--ink2);text-transform:uppercase}
@@ -957,13 +955,12 @@ td.rr{font:12.5px var(--mono);color:var(--muted);white-space:nowrap}
 .sw-lo{display:inline-block;width:18px;border-top:1.5px dashed var(--mouth)}
 .belt{margin:30px calc(50% - 50vw) 0;padding:14px 0 16px;background:var(--fg);overflow:hidden;position:relative}
 .belt-tag{margin:0 0 10px;padding:0 max(20px,calc(50vw - 600px));font:600 12px var(--mono);color:var(--band);letter-spacing:.04em}
-.belt-track{display:flex;width:max-content;animation:nl-belt 140s linear infinite}.belt-track.rev{animation-direction:reverse;margin-top:10px}
-.belt-track>div{display:flex;gap:12px;padding-right:12px}.belt:hover .belt-track{animation-play-state:paused}
+.belt-track{display:flex;width:max-content}.belt-track.rev{margin-top:10px}
+.belt-track>div{display:flex;gap:12px;padding-right:12px}
 .belt a{display:block;flex:none;width:74px;height:74px;border-radius:12px;border:2px solid var(--band);background:#fff;overflow:hidden;
 transform:rotate(var(--r));transition:transform .18s}
 .belt a:hover,.belt a:focus-visible{transform:rotate(0) scale(1.35);position:relative;z-index:2;outline:none}
 .belt img{display:block;width:100%;height:100%;object-fit:cover}
-@keyframes nl-belt{to{transform:translateX(-50%)}}
 .ava.nem{border-radius:9px;object-position:50% 40%}
 .ha.pic{width:56px;height:56px;border-radius:10px;border:2px solid var(--fg);object-fit:cover;background:#fff}
 .roasts{display:flex;flex-wrap:wrap;gap:3px 5px;margin-top:4px}
@@ -977,7 +974,6 @@ transition:transform .35s cubic-bezier(.3,1.5,.5,1)}.peek.on{transform:none}
 .peek:focus-visible img{outline:2px solid var(--fg);outline-offset:3px}
 .peek img{display:block;width:86px;height:86px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:2px solid var(--fg);
 background:var(--band);box-shadow:3px 3px 0 var(--fg);transform-origin:50% 92%}
-.peek.on img{animation:nl-laugh .44s ease-in-out infinite alternate}
 .peek-b{position:absolute;right:74px;bottom:70px;width:max-content;max-width:250px;background:#fff;border:1.5px solid var(--fg);
 border-radius:14px 14px 3px 14px;padding:5px 11px;font:700 13px/1.4 var(--sans);color:var(--fg);box-shadow:2px 2px 0 var(--fg)}
 .peek-b:empty{display:none}
@@ -1014,9 +1010,7 @@ border-radius:14px;cursor:pointer;box-shadow:3px 3px 0 var(--fg);transition:tran
 .quiz-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0 0;font-size:12px}
 @media(max-width:700px){.quiz{grid-template-columns:1fr;padding:18px}.quiz-pic{max-width:240px}.dm-send input{width:120px}}
 @media print{.peek{display:none}}
-@media(prefers-reduced-motion:reduce){.peek{transition:none}.peek.on img{animation:none}.ava{transition:none}}
-@media(prefers-reduced-motion:reduce){.belt-track{animation:none}.belt{overflow-x:auto}}
-@media(prefers-reduced-motion:reduce){.laughing{animation:none}}
+@media(prefers-reduced-motion:reduce){.peek{transition:none}.ava{transition:none}.belt{overflow-x:auto}}
 @media(max-width:1080px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){.nl-hero{grid-template-columns:1fr}.nl-hero h1{font-size:46px}}
 @media(max-width:560px){.cards{grid-template-columns:1fr}.champ{grid-template-columns:96px minmax(0,1fr);gap:14px;padding:16px}
@@ -1027,11 +1021,24 @@ border-radius:14px;cursor:pointer;box-shadow:3px 3px 0 var(--fg);transition:tran
 # The page's jokes, all idle until used: clicking the laughing leader (or the corner 奶龙) bursts 哈 and test
 # images; the corner 奶龙 appears once the hero scrolls away and mocks whichever model row is hovered (honestly:
 # it hushes when the row's interval overlaps the leader's); five quick clicks on the logo rain every test image;
-# and the tab title calls out when the page is hidden. Motion is skipped under prefers-reduced-motion.
+# and the tab title calls out (keeping the page's name) when the page is hidden. Motion is skipped under prefers-reduced-motion.
 FUN_JS = """<script>(()=>{
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),zh=()=>document.documentElement.dataset.lang!=='en';
 const pics=()=>[...document.querySelectorAll('.belt-track>div:first-child img')].map(x=>x.currentSrc||x.src);
 const can=()=>!calm.matches&&!!document.body.animate;
+// Looping motion (the laughing faces, the image belt) runs on Web Animations, not CSS animations, and only
+// plays while its element is on screen.
+function onScreen(el,anim){if(!('IntersectionObserver' in window))return;anim.pause();
+new IntersectionObserver(es=>{es[0].isIntersecting?anim.play():anim.pause();}).observe(el);}
+if(can()){document.querySelectorAll('.laughing,.peek img').forEach(el=>onScreen(el,el.animate(
+[{transform:'rotate(-4deg) translateY(1px)'},{transform:'rotate(4deg) translateY(-2px)'}],
+{duration:440,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})));
+document.querySelectorAll('.belt').forEach(belt=>{const anims=[...belt.querySelectorAll('.belt-track')].map(t=>t.animate(
+[{transform:'translateX(0)'},{transform:'translateX(-50%)'}],{duration:140000,iterations:Infinity,easing:'linear',
+direction:t.classList.contains('rev')?'reverse':'normal'}));let seen=true,over=false;
+const sync=()=>anims.forEach(a=>seen&&!over?a.play():a.pause());
+belt.addEventListener('mouseenter',()=>{over=true;sync();});belt.addEventListener('mouseleave',()=>{over=false;sync();});
+if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;sync();}).observe(belt);});}
 function burst(el){if(!can())return;const r=el.getBoundingClientRect(),p=pics();
 for(let i=0;i<18;i++){let h;if(p.length&&i%3===0){h=document.createElement('img');h.className='ha pic';h.alt='';
 h.src=p[Math.floor(Math.random()*p.length)];}else{h=document.createElement('span');h.className='ha';h.textContent=i%5?'哈':'HA';}
@@ -1063,16 +1070,17 @@ set(r.dataset.rank==='1'?(zh()?`看，${n}，是我！哈哈哈`:`Look, ${n}. Th
 addEventListener('scroll',()=>{if(innerHeight+scrollY>=document.documentElement.scrollHeight-6)set(zh()?'到底了。笑累了，歇会儿':'The end. Laughed myself out',3200);},{passive:true});}
 const brand=document.querySelector('.brand');let n=0,t0=0;
 if(brand)brand.addEventListener('click',ev=>{if(new URL(brand.href,location.href).pathname!==location.pathname)return;
-ev.preventDefault();const now=Date.now();n=now-t0<1500?n+1:1;t0=now;if(n>=5){n=0;rain();}});
+ev.preventDefault();scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});const now=Date.now();n=now-t0<1500?n+1:1;t0=now;if(n>=5){n=0;rain();}});
 let saved='';document.addEventListener('visibilitychange',()=>{if(document.hidden){saved=document.title;
-document.title=zh()?'奶龙：别走！哈哈哈哈':'Nailong: come back! HAHAHA';}else if(saved){document.title=saved;saved='';}});
+document.title=(zh()?'奶龙：别走！· ':'Nailong: come back! · ')+saved;}else if(saved){document.title=saved;saved='';}});
 document.querySelectorAll('.belt').forEach(belt=>{const src=belt.querySelector('.dm-data'),layer=belt.querySelector('.dm');if(!src||!layer)return;
 const lines=JSON.parse(src.textContent),tog=belt.querySelector('.dm-tog'),form=belt.querySelector('.dm-send');
 let on=!calm.matches,seen=true,k=0;try{on=on&&localStorage.getItem('nwb-dm')!=='off';}catch(_e){}const lanes=[0,0,0,0,0];
 const label=()=>{tog.setAttribute('aria-pressed',String(on));tog.textContent=zh()?(on?'弹幕 开':'弹幕 关'):(on?'Comments on':'Comments off');};
 function fly(text,cls){if(!layer.animate||calm.matches)return;const s=document.createElement('span');s.className='dm-i'+(cls?' '+cls:'');s.textContent=text;layer.appendChild(s);
-const now=performance.now(),free=lanes.findIndex(t=>t<=now),lane=free>=0?free:lanes.indexOf(Math.min(...lanes));
-const gap=(layer.clientHeight-26)/(lanes.length-1);s.style.top=(lane*gap)+'px';
+const h=layer.clientHeight,use=lanes.slice(0,Math.max(1,Math.min(lanes.length,Math.floor(h/26)))),now=performance.now();
+const free=use.findIndex(t=>t<=now),lane=free>=0?free:use.indexOf(Math.min(...use));
+s.style.top=(use.length>1?lane*(h-26)/(use.length-1):Math.max(0,(h-26)/2))+'px';
 const w=layer.clientWidth,sw=s.offsetWidth,speed=120+Math.random()*60,dur=(w+sw)/speed*1000;lanes[lane]=now+(sw+70)/speed*1000;
 s.animate([{transform:`translateX(${w}px)`},{transform:`translateX(${-sw-10}px)`}],{duration:dur,easing:'linear'}).onfinish=()=>s.remove();}
 function tick(){if(on&&seen&&!document.hidden){const l=lines[k++%lines.length];fly(zh()?l[0]:l[1],l[2]);}setTimeout(tick,900+Math.random()*900);}
@@ -1106,7 +1114,7 @@ const who=(arr,cls,head)=>{const d=document.createElement('div');d.className='qu
 arr.forEach(([nm,c])=>{const s=document.createElement('span'),i=document.createElement('i');i.style.background=c;s.append(i,nm);d.append(s);});
 if(!arr.length){const s=document.createElement('span');s.textContent=zh()?'没有':'nobody';d.append(s);}return d;};
 res.append(f,big,s2,who(cur.right,'',zh()?'全对：':'Right:'),who(cur.wrong,'no',zh()?'栽了：':'Missed:'));res.hidden=false;
-if(!ok){burst(f);laughOut();}
+if(!ok)burst(f);
 else if(!calm.matches&&f.animate)f.animate([{transform:'scale(.4) rotate(-20deg)'},{transform:'scale(1) rotate(0)'}],{duration:380,easing:'cubic-bezier(.2,.9,.3,1.4)'});}
 document.getElementById('nwbQuizNext').onclick=ask;ask();}
 console.log('%c奶蛙bench%c 哈哈哈哈。连点左上角 logo 五下试试 · Click the logo five times','background:#f2c744;color:#2a211c;font:700 14px sans-serif;padding:2px 6px;border:1px solid #2a211c','color:#4a1a24;font:600 12px sans-serif');
@@ -1230,10 +1238,16 @@ def _forest(rows: list[dict], label, vc, faces: dict[str, str]) -> str:
 
 def _case_no(item_id: str) -> str:
     """A readable item number for captions: the trailing digits of the id without leading zeros
-    (`naihub_v1_024` → `24`), or the id's last part when it has none."""
-    tail = item_id.split(".", 1)[-1]
-    digits = re.search(r"(\d+)$", tail)
-    return str(int(digits.group(1))) if digits else tail
+    (`naihub_v1_024` → `24`), or "" when the id has none (`grounding.laugh`)."""
+    digits = re.search(r"(\d+)$", item_id.split(".", 1)[-1])
+    return str(int(digits.group(1))) if digits else ""
+
+
+def _case_name(item_id: str, suite: str) -> tuple[str, str]:
+    """Caption name of an item, (zh, en): 「看图第 24 题」 when its id ends in a number, else just 「识梗题」."""
+    zh, en = SUITE_TEXT[suite]["name"]
+    no = _case_no(item_id)
+    return (f"{zh}第 {no} 题", f"{en} item {no}") if no else (f"{zh}题", f"a {en} item")
 
 
 def _nemeses(bench: Bench, scores: dict, asset) -> dict[str, tuple[str, str]]:
@@ -1256,11 +1270,10 @@ def _nemeses(bench: Bench, scores: dict, asset) -> dict[str, tuple[str, str]]:
             continue
         worst = max(misses, key=lambda i: (solved[i], i))
         total = sum(1 for (i, _) in first if i == worst)
-        case = _case_no(worst)
-        zh, en = SUITE_TEXT[bench.suite]["name"]
+        zh, en = _case_name(worst, bench.suite)
         out[m] = (asset(items[worst].images[0]),
-                  f"栽在{zh}第 {case} 题：{total} 个模型里 {solved[worst]} 个答对了 · "
-                  f"Missed {en} item {case}, which {solved[worst]} of {total} models got right")
+                  f"栽在{zh}：{total} 个模型里 {solved[worst]} 个答对了 · "
+                  f"Missed {en}, which {solved[worst]} of {total} models got right")
     return out
 
 
@@ -1272,16 +1285,15 @@ def _quiz_items(bench: Bench, scores: dict, asset, label, vc) -> list[dict]:
     for smp in sorted(scores["samples"]["understanding"], key=lambda smp: smp["rep"]):
         if smp["item"] in items and smp.get("fields"):
             first.setdefault((smp["item"], smp["model"]), smp)
-    zh, en = SUITE_TEXT[bench.suite]["name"]
     out = []
     for iid, item in items.items():
         res = {m: all(v == 100 for v in smp["fields"].values()) for (i, m), smp in first.items() if i == iid}
         if not res:
             continue
         case = iid.split(".", 1)[-1]
-        no = _case_no(iid)
+        zh, en = _case_name(iid, bench.suite)
         who = lambda ok: sorted(([label(m), vc(m)] for m, r in res.items() if r == ok), key=lambda x: x[0])
-        out.append({"img": asset(item.images[0]), "zh": f"{zh}第 {no} 题", "en": f"{en} item {no}",
+        out.append({"img": asset(item.images[0]), "zh": zh, "en": en[0].upper() + en[1:],
                     "href": _suite_href("index", bench.suite) + f"#case-{case}", "right": who(True), "wrong": who(False)})
     return out
 
@@ -1304,16 +1316,13 @@ def _quiz_html(quiz: list[dict], faces: dict[str, str]) -> str:
 
 
 def _sticker_src(ranked: list[dict], faces: dict[str, str], nemesis: dict[str, tuple[str, str]]) -> dict[str, list[str]]:
-    """Model → [sticker image, hover text], by the rules of `_avatars` (used above the ranking chart's bars)."""
-    last = ranked[-1]["model"] if len(ranked) > 3 else None
+    """Model → [sticker image, hover text] for the ranking chart's bars: the image the model most embarrassingly
+    missed, or the smug face when it missed none. The chart itself gives the laughing and facepalm faces to
+    whichever bars come first and last under the metric shown, so they are not stored per model here."""
     out = {}
     for r in ranked:
         m = r["model"]
-        if r.get("rank") == 1 and "laugh" in faces:
-            out[m] = [faces["laugh"], MOOD_TITLE["laugh"]]
-        elif m == last and "facepalm" in faces:
-            out[m] = [faces["facepalm"], MOOD_TITLE["facepalm"]]
-        elif m in nemesis:
+        if m in nemesis:
             out[m] = list(nemesis[m])
         elif nemesis and "smug" in faces:
             out[m] = [faces["smug"], MOOD_TITLE["smug"]]
@@ -1484,9 +1493,11 @@ def _champ(ranked: list[dict], n_others: int, label, faces: dict[str, str], boar
         + "</div></aside>")
 
 def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict[str, ModelSpec], out: Path,
-                repo_url: str | None = None, bill: tuple[dict, dict] | None = None) -> Path:
+                repo_url: str | None = None, bill: tuple[dict, dict] | None = None,
+                frontend_tasks: set[str] | frozenset[str] = frozenset()) -> Path:
     """Release overview page: KPI highlights, sortable/filterable capability leaderboard,
-    interactive Tokens & Cost vs Index curves, component rankings, and token bill summary."""
+    interactive Tokens & Cost vs Index curves, component rankings, and token bill summary.
+    `frontend_tasks` names the frontend tasks this release publishes pages for; only those join the image belt."""
     from nwb import bill_site, curves_site  # imported here: both build on this module's page chrome
     (out / "images").mkdir(parents=True, exist_ok=True)
     root = next(iter(suites.values()))[0].root
@@ -1501,7 +1512,8 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
     nemesis = _nemeses(suites["naihub-v1"][0], suites["naihub-v1"][1], asset)
     stickers = _stickers(suites["naihub-v1"][0], "index", asset) + _stickers(suites["core"][0], "index", asset)
     stickers += [(asset(f), f"{_suite_href('index', 'frontend')}{f.parent.name}/", f"{FRONTEND_NAME[0]} · {f.parent.name}")
-                 for f in sorted((root / "bench" / "frontend-v1" / "assets").glob("*/frame_00.png"))]
+                 for f in sorted((root / "bench" / "frontend-v1" / "assets").glob("*/frame_00.png"))
+                 if f.parent.name in frontend_tasks]
     labels = {m: label for _, scores in suites.values() for m, label in scores.get("labels", {}).items()}
     label = lambda m: labels.get(m, models[m].label if m in models else m)
     judge_label = lambda m: models[m].label if m in models else m
@@ -1668,14 +1680,15 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
     table_js = """<script>(()=>{
 const tb=document.querySelector('#nwbIndexTable tbody'),q=document.getElementById('nwbSearch');
 if(!tb)return;
-const rows=[...tb.rows],none=document.getElementById('nwbNone');let sel=null;
+const rows=[...tb.rows],none=document.getElementById('nwbNone');let sel=null,known=null;
 function apply(){
   const s=(q.value||'').trim().toLowerCase();
-  rows.forEach(r=>{r.style.display=(!sel||sel.has(r.dataset.m))&&(!s||r.dataset.name.includes(s))?'':'none';});
+  // Rows the model picker cannot select (partial or unranked models) always show.
+  rows.forEach(r=>{r.style.display=(!sel||!known.has(r.dataset.m)||sel.has(r.dataset.m))&&(!s||r.dataset.name.includes(s))?'':'none';});
   if(none)none.hidden=rows.some(r=>r.style.display!=='none');
 }
 q.addEventListener('input',apply);
-document.addEventListener('nwb:sel',ev=>{sel=ev.detail.sel;apply();});
+document.addEventListener('nwb:sel',ev=>{sel=ev.detail.sel;known=ev.detail.known;apply();});
 document.querySelectorAll('#nwbIndexTable th.sort').forEach(th=>th.addEventListener('click',ev=>{
   if(ev.target.closest&&ev.target.closest('a'))return;
   const col=th.dataset.col,defAsc=col==='rank'||col==='cost'||col==='out';

@@ -259,24 +259,31 @@ on, hushing when that model's interval reaches the leader's. The overview table 
 short verdicts that restate a fact from the table (priciest, cheapest, most and fewest output tokens, widest
 rank range, the largest gap between the two component ranks, annotator of its own keys), each with the
 number on hover. The jokes never change a mark's length, position or color, and motion stops under
-`prefers-reduced-motion`.
+`prefers-reduced-motion`. Looping motion (the laughing faces, the image band) runs on Web Animations and
+plays only while on screen; the site's CSS has no `@keyframes`.
 
 The overview's charts share one sticky model picker (`nwb.curves_site.parts`). It toggles single models or
 whole makers, and has presets for the release models, the top ten, the effort ladders, all and none. The
 selection is saved per browser and drives the ranking bar chart, the forest plot, both efficiency scatters
-and the leaderboard table. Saved effort sweeps outside the release appear in the picker, start unselected,
+and the leaderboard table. A saved selection remembers which models existed, so release models added later
+still start selected, and an empty one falls back to the release models. Models the picker cannot select
+(partial or unranked rows) always stay in the table. Saved effort sweeps outside the release appear in the picker, start unselected,
 and draw hatched or hollow. The ranking bar chart switches between the index, the two components, 1-pass
 cost and 1-pass output tokens; its bars start at zero and carry 95% intervals where they exist. Marks can be
 colored by maker, model family or reasoning effort. Hovering a model anywhere lights it, or its effort
 ladder, in every chart. The scatters shade the corner that is cheaper and stronger than the median of the
-models shown. Each bar in the ranking chart wears its model's sticker.
+models shown. Under whichever metric is shown, the ranking chart's first bar laughs and its last
+facepalms; the other bars wear their model's sticker.
 
 The test-image band also scrolls danmaku-style comments. Readers can turn them off or post their own, which
 stay in their browser. Every highlighted comment restates a number from the page: the leader, ties with
 it, last place, cost, tokens, component gaps and the hardest and easiest item. The rest are filler
 laughter. On the overview, 「奶龙考你」 shows a random answer-keyed image. The reader guesses how many
 models got every field right on their first repetition, and the card then reveals the count and who got
-it. Clicking the laughing leader also says 哈哈哈 through the browser's speech synthesis. The remaining sections appear when the run has data for them, with the experimental generation
+it. Clicking the laughing leader or the corner 奶龙 also says 哈哈哈 through the browser's speech synthesis;
+the page makes no other sound. Clicking the logo on the page it links to scrolls to the top, and five quick
+clicks rain every test image. While the tab is hidden its title calls out, keeping the page's name. The
+image band on the overview holds the frontend tasks only when the release publishes their pages. The remaining sections appear when the run has data for them, with the experimental generation
 tracks after the understanding results:
 
 - **Casebook:** one card per answer-keyed image item, grouped by the task file's `category`. Each card shows
