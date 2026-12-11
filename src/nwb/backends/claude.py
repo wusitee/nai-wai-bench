@@ -130,26 +130,33 @@ class ClaudeBackend:
                 elif event.get("type") == "result":
                     result = event
         max_turns_reached = bool(req.mcp_servers and result is not None and result.get("subtype") == "error_max_turns")
+
+        def call_meta() -> dict:
+            # Claude Code also lists auxiliary models in modelUsage, sometimes first; the answer costs the most.
+            usage_by_model = result.get("modelUsage") or {}
+            # Claude Code's cost estimate uses Anthropic prices, which do not apply to other providers' models.
+            cost = None if custom else result.get("total_cost_usd")
+            return {
+                "backend": "claude", "model": self.spec.model, "client": _client(),
+                "seconds": round(time.monotonic() - started, 1), "turns": result.get("num_turns"),
+                "tokens": tokens("claude", result.get("usage")),
+                "resolved_model": max(usage_by_model, key=lambda m: usage_by_model[m].get("costUSD") or 0,
+                                      default=None),
+                "cost_usd_reported": cost, "tools_used": tools_used, "cost_usd": cost, "usage": result.get("usage"),
+            }
+
         if not max_turns_reached and (proc.returncode != 0 or result is None or result.get("is_error")):
             detail = (result or {}).get("result") or proc.stderr.strip()[-800:]
-            raise BackendError(f"claude exited {proc.returncode}: {detail}")
-        # Claude Code also lists auxiliary models in modelUsage, sometimes first; the answer costs the most.
-        usage_by_model = result.get("modelUsage") or {}
-        # Claude Code's cost estimate uses Anthropic prices, which do not apply to other providers' models.
-        cost = None if custom else result.get("total_cost_usd")
+            # A call that fails after the model ran (output limit, mid-run API error) is still billed: keep
+            # the usage Claude Code reported, so the sample record and the --max-cost budget count it.
+            raise BackendError(f"claude exited {proc.returncode}: {detail}",
+                               meta=call_meta() if result is not None else None)
         text = result.get("result") or ""
         if earlier:
             text = "".join(earlier) + ("".join(turn) or text)
         elif not text and turn:
             text = "".join(turn)
-        meta = {
-            "backend": "claude", "model": self.spec.model, "client": _client(),
-            "seconds": round(time.monotonic() - started, 1), "turns": result.get("num_turns"),
-            "tokens": tokens("claude", result.get("usage")),
-            "resolved_model": max(usage_by_model, key=lambda m: usage_by_model[m].get("costUSD") or 0,
-                                  default=None),
-            "cost_usd_reported": cost, "tools_used": tools_used, "cost_usd": cost, "usage": result.get("usage"),
-        }
+        meta = call_meta()
         if max_turns_reached:
             meta["stop_reason"] = "max_turns"
         return Response(text=text, meta=meta)

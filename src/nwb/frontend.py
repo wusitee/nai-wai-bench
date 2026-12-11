@@ -557,7 +557,7 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                                 raw_script = scene_file.read_text(encoding="utf-8") if scene_file.is_file() else None
                                 script = raw_script if (isinstance(raw_script, str) and raw_script.strip()) else None
                                 if script is None and not resp.text.strip():
-                                    raise BackendError("empty answer")
+                                    raise BackendError("empty answer", meta=resp.meta)
                                 script_sha = sha256_text(script) if script is not None else None
                                 audit = summarize_audit(audit_path, final_script_sha256=script_sha)
                                 meta = {
@@ -587,7 +587,7 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                                     raise BackendError(f"feedback image {src.name} changed since the job was built")
                             resp = backend.run(Request(prompt=prompt, images=images))
                             if not resp.text.strip():
-                                raise BackendError("empty answer")
+                                raise BackendError("empty answer", meta=resp.meta)
                             html = extract_html(resp.text)
                             return {"prompt": prompt, "text": resp.text, "html": html,
                                     "html_sha256": sha256_text(html) if html is not None else None,
