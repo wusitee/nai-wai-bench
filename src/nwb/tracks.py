@@ -7,6 +7,7 @@ stopped; samples that errored are retried on the next invocation.
 import json
 import shutil
 import sys
+import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -48,7 +49,36 @@ def is_done(job: Job) -> bool:
     return "error" not in record and all(record.get(k) == v for k, v in job.base.items())
 
 
-def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None = None) -> tuple[int, int]:
+class Budget:
+    """A spending cap for one collection command, in US dollars at the models' list prices (`price` in
+    models.toml). Once spent reaches the limit, jobs that have not started are skipped; calls already running
+    finish, so a run can end over the limit by up to its parallel calls. Failed calls count when the client
+    reported their usage."""
+
+    def __init__(self, limit: float, prices: dict[str, dict]):
+        self.limit, self.prices, self.spent, self.skipped = limit, prices, 0.0, 0
+        self._lock = threading.Lock()
+
+    def cost(self, record: dict) -> float:
+        from nwb.scoring import token_cost  # scoring builds on this module's records, not the reverse
+
+        meta = record.get("meta") or {}
+        price = self.prices.get(record.get("model"))
+        usd = token_cost(meta.get("tokens") or {}, price) if price else None
+        return usd if usd is not None else float(meta.get("cost_usd_reported") or 0)
+
+    def exhausted(self) -> bool:
+        return self.spent >= self.limit
+
+    def charge(self, record: dict) -> None:
+        with self._lock:
+            self.spent += self.cost(record)
+
+
+def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None = None,
+             budget: Budget | None = None) -> tuple[int, int]:
+    """Run the jobs not yet done and return (succeeded, failed). Jobs skipped by `budget` count as neither;
+    the budget keeps their number."""
     # Preflight the whole batch before logging or starting any paid calls.
     if not force:
         for job in jobs:
@@ -95,28 +125,49 @@ def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None
                                      "settings": involved}, ensure_ascii=False) + "\n")
     failed = 0
 
-    def execute(job: Job) -> tuple[Job, dict, float]:
+    log_lock = threading.Lock()
+
+    def execute(job: Job) -> tuple[Job, dict | None, float]:
+        if budget is not None and budget.exhausted():
+            return job, None, 0.0
         started = time.monotonic()
         started_at = utc_now()
         try:
             record = {**job.base, **job.fn()}
         except Exception as e:  # recorded per sample so one failure doesn't stop the run
             record = {**job.base, "error": f"{type(e).__name__}: {e}"}
+            if isinstance(getattr(e, "meta", None), dict):
+                # The provider billed this call. A retry overwrites the sample, so its usage is also kept in
+                # the run's append-only failed_calls.jsonl.
+                record["meta"] = e.meta
+                if job.run_dir is not None:
+                    with log_lock, (job.run_dir / "failed_calls.jsonl").open("a", encoding="utf-8") as stream:
+                        stream.write(json.dumps({"time": utc_now(), "sample": (job.out.relative_to(job.run_dir) if job.out.is_relative_to(job.run_dir) else job.out).as_posix(),
+                                                 "model": record.get("model"), "error": record["error"][:500],
+                                                 "meta": e.meta}, ensure_ascii=False) + "\n")
         record.update(settings=job.settings, collected={"started_at": started_at,
                       "finished_at": utc_now(), **identity})
         write_json(job.out, record)
+        if budget is not None:
+            budget.charge(record)
         return job, record, time.monotonic() - started
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = [pool.submit(execute, j) for j in todo]
         for n, fut in enumerate(as_completed(futures), 1):
             job, record, seconds = fut.result()
+            if record is None:
+                budget.skipped += 1
+                continue
             status = "ok"
             if "error" in record:
                 failed += 1
                 status = "ERROR " + record["error"][:300]
             print(f"[{n}/{len(todo)}] {job.label} ({seconds:.0f}s) {status}", file=sys.stderr)
-    return len(todo) - failed, failed
+    if budget is not None and budget.skipped:
+        print(f"budget reached (${budget.spent:.2f} of ${budget.limit:.2f}): {budget.skipped} job(s) not started",
+              file=sys.stderr)
+    return len(todo) - failed - (budget.skipped if budget is not None else 0), failed
 
 
 def rel(path: Path, run_dir: Path) -> str:

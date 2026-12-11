@@ -191,18 +191,29 @@ def cmd_frontend(args, root, models, defaults) -> int:
             raise ValueError("--tasks cannot be empty")
         if unknown := [t for t in task_ids if t not in corpus.tasks]:
             raise ValueError(f"unknown frontend task(s) {unknown}; choose from: {', '.join(corpus.tasks)}")
+        budget = _frontend_budget(args, root, corpus, run_dir, selected, task_ids, kinds)
+        if budget is False:
+            return 1
         ok = failed = 0
+        stopped = False  # by the budget, with work left
         for stage_no in (1, 2, 3):  # later prompts embed or pre-populate the collected stage they build on
             if not any(frontend.stage(k) == stage_no for k in kinds):
                 continue
+            if budget is not None and budget.exhausted():
+                stopped = True
+                break
             if stage_no == 3:  # revisions are shown the renders of the pages they revise
                 sources = frontend.revision_sources(selected, task_ids, kinds, args.reps, run_dir, args.revise)
                 failed += frontend.render_all(corpus, run_dir, only=sources)[1]
             jobs, blocked = frontend.collect_jobs(corpus, selected, task_ids, kinds, args.reps, run_dir,
                                                   stage_no=stage_no, revise=args.revise)
-            done, bad = tracks.run_jobs(jobs, args.jobs, args.force, run_dir=run_dir)
+            done, bad = tracks.run_jobs(jobs, args.jobs, args.force, run_dir=run_dir, budget=budget)
             # A sample that cannot be collected because its source is missing counts as a failure.
             ok, failed = ok + done, failed + bad + blocked
+        if budget is not None and (stopped or budget.skipped):
+            print(f"stopped by --max-cost after ${budget.spent:.2f}: later samples were not collected; "
+                  "rerun with a larger budget to resume", file=sys.stderr)
+            return _finish(ok, failed) or 1
         return _finish(ok, failed)
     if args.action == "render":
         return _finish(*frontend.render_all(corpus, run_dir, args.force))
@@ -221,6 +232,29 @@ def cmd_frontend(args, root, models, defaults) -> int:
               + (f" ({row['unrendered']} unrendered)" if row["unrendered"] else ""))
     print(f"wrote {frontend_report.gallery(corpus, run_dir, result)}")
     return 0
+
+
+def _frontend_budget(args, root, corpus, run_dir, selected, task_ids, kinds):
+    """Print the collection's cost estimate and, on a terminal, ask before starting. Returns the --max-cost
+    budget (None without one), or False when the user declines."""
+    from nwb import frontend_cost
+
+    if args.max_cost is not None:
+        if not args.max_cost > 0:
+            raise ValueError("--max-cost must be a positive amount in US dollars")
+        if unpriced := [m.name for m in selected if not m.options.get("price")]:
+            raise ValueError(f"--max-cost needs a list price for {', '.join(unpriced)} (`price` in models.toml)")
+    planned = frontend_cost.plan(corpus, selected, task_ids, kinds, args.reps, run_dir, args.force)
+    rows = frontend_cost.estimate(planned, selected, frontend_cost.history(root, run_dir))
+    print(f"tasks: {', '.join(task_ids)} | kinds: {', '.join(kinds)} | reps: {args.reps}", file=sys.stderr)
+    print(frontend_cost.report(rows, args.jobs, args.max_cost), file=sys.stderr)
+    if not args.yes and sys.stdin.isatty() and sum(r["samples"] for r in rows.values()):
+        if input("Start collecting? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("cancelled; nothing was collected", file=sys.stderr)
+            return False
+    if args.max_cost is None:
+        return None
+    return tracks.Budget(args.max_cost, {m.name: m.options["price"] for m in selected})
 
 
 def _frontend_sample(args, corpus, run_dir) -> list[str]:
@@ -371,6 +405,10 @@ def build_parser() -> argparse.ArgumentParser:
                     help="collect: pages the revision kinds revise: those that failed a gate (default) or all")
     sp.add_argument("--reps", type=int, default=1, help="collect: samples per task and kind (default: 1)")
     sp.add_argument("--jobs", type=int, default=2, help="collect: parallel calls (default: 2)")
+    sp.add_argument("--max-cost", type=float, metavar="USD",
+                    help="collect: start no new call once this much is spent at the models' list prices")
+    sp.add_argument("-y", "--yes", action="store_true",
+                    help="collect: start without asking after the cost estimate (non-interactive runs never ask)")
     sp.add_argument("--force", action="store_true", help="redo work that already succeeded")
     sp = sub.add_parser("contributions", help="rank contributors by the API list-price value of their saved calls")
     sp.add_argument("--json", action="store_true", help="print the full ranking as JSON")

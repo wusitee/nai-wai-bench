@@ -45,6 +45,15 @@ You can judge with models you do have (`nwb judge --judges NAME`). The saved sna
 and exports still count only the configured judge pool, so these judgments do not change shared scores;
 view them with `nwb report --judges NAME --no-sync`, which leaves the snapshot unchanged. They are retained in the shared results.
 
+## The frontend track is optional
+
+The [experimental frontend track](frontend.md) is not part of the NaiWai Index, and a contribution does
+not need it. It costs far more than the ranked suites: a page takes tens of thousands of output tokens
+and up to 30 minutes, and one model's run can cost from a few dollars to over $100, depending on the
+model and the tasks selected. See [Cost and budget](frontend.md#cost-and-budget) for measured figures. If
+you do run it, `nwb frontend collect` prints a cost estimate and asks before starting. Keep runs small
+with `--sample 3 --kinds 2d`, and set `--max-cost` to the most you are willing to spend.
+
 ## Judging shared results
 
 With shared results in `results/<suite>/<run>/`, the judge command restores the working run when

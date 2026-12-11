@@ -447,3 +447,25 @@ def test_windows_kill_tree_falls_back_to_proc_kill_when_taskkill_cannot_launch(m
     monkeypatch.setattr(frontend_render.subprocess, "run", missing_taskkill)
     frontend_render._kill_tree_nt(proc)
     assert killed == [True]
+
+
+def test_cost_estimate_prices_history_and_skips_finished_samples(tmp_path):
+    from nwb import frontend_cost
+    from nwb.config import ModelSpec
+
+    corpus = frontend.load_corpus(find_root())
+    task = next(iter(corpus.default_tasks))
+    snap = tmp_path / "results" / "frontend" / "pilot" / "frontend" / "m"
+    for i, out in enumerate((80_000, 100_000, 120_000)):  # $0.80, $1.00, $1.20 at $10 per million output
+        write_json(snap / f"t{i}" / "2d-s1__r1.json", {"model": "m", "kind": "2d-s1",
+                                                       "meta": {"tokens": {"input": 0, "output": out}, "seconds": 60}})
+    run_dir = tmp_path / "runs" / "r"
+    write_json(frontend.sample_stem(run_dir, "m", task, "2d-s1", 1).with_suffix(".json"), {"html": "<html>"})
+    spec = ModelSpec("m", "claude", "x", "m", frozenset({"vision"}), {"price": {"input": 1.0, "output": 10.0}})
+    planned = frontend_cost.plan(corpus, [spec], [task], ["2d-s1", "blender-s1"], 2, run_dir, force=False)
+    assert planned == {("m", "2d-s1"): 1, ("m", "blender-s1"): 2}  # r1 of 2d-s1 is already done
+    row = frontend_cost.estimate(planned, [spec], frontend_cost.history(tmp_path, run_dir))["m"]
+    assert row["samples"] == 3 and row["typical"] == pytest.approx(1.0) and row["high"] == pytest.approx(1.16)
+    assert row["unknown"] == ["blender-s1"]
+    text = frontend_cost.report({"m": row}, 2, 0.5)
+    assert "$1.00" in text and "not estimated" in text and "stop partway" in text

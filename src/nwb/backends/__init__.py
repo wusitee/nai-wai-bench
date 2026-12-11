@@ -17,7 +17,12 @@ from nwb.util import expand
 
 
 class BackendError(RuntimeError):
-    pass
+    """A call that produced no usable answer. `meta`, when set, is the usage the client reported for it: a
+    call can fail after the provider has billed it (an output-limit error, for one), and that is recorded."""
+
+    def __init__(self, message: str = "", meta: dict | None = None):
+        super().__init__(message)
+        self.meta = meta
 
 
 class ProviderRefusal(BackendError):
@@ -25,8 +30,7 @@ class ProviderRefusal(BackendError):
     infrastructure error: it is recorded and scored instead of retried."""
 
     def __init__(self, message: str, meta: dict):
-        super().__init__(message)
-        self.meta = meta
+        super().__init__(message, meta)
 
 
 @dataclass(frozen=True)
