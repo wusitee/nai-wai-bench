@@ -100,6 +100,19 @@ Text and vision LLMs answer questions about the meme. Items are defined in `[und
 | `grounding.<case>` | vision | Reporting pose and eye state from four existing stimuli using fixed JSON labels |
 | `grounding.<case>.blind` | text | The identical question with the image withheld; a diagnostic control |
 
+The [GPT-6.3-Astra core image review](../bench/annotations/core-gpt-6.3-astra.json) covers the
+eight distinct images behind all 13 visual tasks. A fresh context received neutral filenames,
+a recognition question and the four applicable grounding probes. All four pose and eye pairs
+matched the keys. The forehead touch supports `facepalm` among the offered poses, though the
+gesture alone does not establish intent. Likewise, the downturned mouth in `recognize_smug`
+does not establish a mood. Neither interpretation is a separate recognition criterion.
+
+The nine free-form questions still use the [source-backed](../bench/reference/SOURCE.md)
+checklists. The review supports the panda's shared pose and the official character's distinctive
+design. The documented generation history establishes the panda reference, and the creator's site
+establishes the official control. Visual resemblance alone cannot verify those origins, the family
+aliases or the production method of a sticker. The review does not change judge prompts or verdicts.
+
 The [origin evidence guide](naiwa-origins.md) records sources, timestamped claims, uncertainties, and
 newly written reproduction prompts. The two origin-evidence items are text diagnostics outside all
 rankings. They use separate checklist ids so retained questions and judge requests remain reproducible;
@@ -302,13 +315,14 @@ tracks after the understanding results:
   `meta.fill_note` labels images made through another route, with the hover text naming it); diagnostic
   tier means and matched knowledge ratios.
 - **State transfer (experimental):** each source image beside its generated outputs, unscored.
-- **Models** (access metadata, C2PA provenance, and the answer-key annotator when the suite names one)
+- **Models** (access metadata, C2PA provenance, and annotator status for participating models)
   and **judge health** when the run has judgments.
 
 Missing judgments appear as dashes. With repetitions, galleries and casebook cards show the first
 repetition while summaries include every sample. Heatmap cells take on stronger color as scores fall below
-100. When a suite's `[dataset].annotation_record` names an annotator model, that model is flagged in the
-ranking: its score measures agreement with its own labels.
+100. The site flags models named by the active `[dataset].annotation_record` and
+`prior_annotation_records` for the same keys. This includes effort aliases that use the same model
+ID. Their scores include agreement with their own labels.
 
 The header records the software version, suite, collection date range, run name, build date, and build repository commit (`git rev-parse --short HEAD`,
 marked when `bench/` or `src/` have uncommitted changes). With `--repo-url`, the methodology and

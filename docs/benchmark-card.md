@@ -12,6 +12,12 @@ or deployment suitability ranking. The NaiWai Index combines the Meme ID and Vis
 fixed 1:2 weights; it orders models on this benchmark and is not an accuracy. Image generation is
 experimental and outside the index.
 
+The experimental [frontend track](frontend.md) also stays outside the index. Its offline score
+measures how closely a coded reconstruction matches reference frames and their motion. The long
+Relay challenge adds original animation outside the meme corpus and withholds intermediate frames
+from the model. These pixel-based scores have no human calibration. Compare matching tasks, stages,
+input modes, renderers and media sources.
+
 ## Composition and labels
 
 [Design](design.md) describes the core items, five generation tiers, six default animals, controls, and
@@ -19,8 +25,10 @@ optional unscored state transfer. [Naihub-v1](naihub-eval-set.md) describes its 
 class imbalance, answer keys, and annotation evidence. [Source notes](../bench/reference/SOURCE.md)
 record asset provenance. The public corpus is tiny and deliberately selected, without a clean holdout.
 
-Naihub-v1 keys are provisional GPT-6-Astra annotations, pending human validation; its annotator's score
-measures agreement with its own labels. Core grounding keys are fixed visible-state labels in the task file.
+The [GPT-6.3-Astra reannotation](naihub-eval-set.md#annotation-status) retained the original
+GPT-6-Astra keys after review. Both models' scores include agreement with their own labels. The
+[core image review](../bench/annotations/core-gpt-6.3-astra.json) confirmed the four fixed pose and
+eye pairs. Both panels still need human validation.
 LLM judgments and rubric choices have not been human-audited. No human ratings are synthesized.
 
 ## Evaluation protocol

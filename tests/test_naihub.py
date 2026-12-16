@@ -1,4 +1,5 @@
 from collections import Counter
+import hashlib
 import json
 from types import SimpleNamespace
 import tomllib
@@ -27,12 +28,18 @@ def test_naihub_panel_has_paired_controls_distinct_assets_and_provenance():
         assert image_item.images[0].stem.isdigit()
     data = tomllib.loads((bench.root / "bench/naihub-v1/tasks.toml").read_text())
     cases = list(data["grounding"]["cases"].values())
-    annotation = json.loads((bench.root / "bench" / data["dataset"]["annotation_record"]).read_text())
-    assert annotation["annotator"] == {"model": "gpt-6-astra", "reasoning_effort": "xhigh"}
-    assert annotation["protocol"] == {"prompt": data["grounding"]["prompt"], "labels": data["grounding"]["labels"]}
-    assert len(annotation["annotations"]) == len(cases)
-    assert {a["id"]: (a["image"], a["sha256"], a["answers"]) for a in annotation["annotations"]} == {
-        name: (c["image"], c["sha256"], c["answers"]) for name, c in data["grounding"]["cases"].items()}
+    dataset = data["dataset"]
+    assert bench.annotators == ("gpt-6.3-astra", "gpt-6-astra")
+    protocol = {k: data["grounding"][k] for k in ("prompt", "labels")}
+    digest = hashlib.sha256(json.dumps(protocol, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    for path in [dataset["annotation_record"], *dataset["prior_annotation_records"]]:
+        annotation = json.loads((bench.root / "bench" / path).read_text())
+        assert annotation["protocol"] == protocol and annotation["protocol_sha256"] == digest
+        assert len(annotation["annotations"]) == len(cases)
+        assert {a["id"]: (a["image"], a["sha256"], a["answers"]) for a in annotation["annotations"]} == {
+            name: (c["image"], c["sha256"], c["answers"]) for name, c in data["grounding"]["cases"].items()}
+        for a in annotation["annotations"]:
+            assert a["answers"].keys() == a["confidence"].keys() == a["evidence"].keys()
     assert len({c["sha256"] for c in cases}) == 24
     assert all(c.get("source_url") or c.get("source_document") for c in cases)
     answers_by_image = {c["image"]: c["answers"] for c in cases}

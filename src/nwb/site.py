@@ -318,6 +318,22 @@ def _rank_cells(row: dict) -> tuple[str, str]:
     return tier, f"<td><span class=rank>{rank:02d}</span></td>"
 
 
+def _annotator_flags(bench: Bench, models: dict[str, ModelSpec]) -> dict[str, str]:
+    """Effort-specific entries can point to the same model as an annotation pass."""
+    names = set(bench.annotators)
+    names.update(name for name, spec in models.items() if spec.model in bench.annotators)
+    return {name: f"<br><span class=flag>{bi('答案键标注者', 'Key annotator')}</span>" for name in names}
+
+
+def _annotation_note(bench: Bench) -> str:
+    if not bench.annotators:
+        return ""
+    names = e(", ".join(bench.annotators))
+    return bi(f"看图答案键标注者（最近一次在前）为 {names}。标注尚未经过人工验证，这些模型的得分包含与自身标注的一致性。",
+              f"Visual detail key annotators (latest first) include {names}. Human validation is pending. "
+              "These models’ scores include agreement with their own labels.")
+
+
 def _ranking(rows: list[dict], label, flags: dict[str, str], judge_label, judged: bool = True,
              avatar=None, vc=None) -> str:
     """Ranking table; `avatar` (row → sticker HTML) and `vc` (model → maker color) dress the model cells."""
@@ -590,6 +606,7 @@ def build(bench: Bench, models: dict[str, ModelSpec], run_dir: Path, scores: dic
     stamp = (e(collection_text(scores)) + f" · suite <code>{e(bench.suite)}</code> · run <code>{e(run_dir.name)}</code>"
              f" · {datetime.date.today().isoformat()}")
     stamp += f" · revision <code>{e(revision)}</code>" if revision else ""
+    flags = _annotator_flags(bench, models)
     faces = _faces(bench.root, asset)
     vc = _vendor_color(models)
     ranked = [r for r in boards.get("visual_understanding", []) if r["rank"] is not None and r["score"] is not None]
@@ -603,11 +620,7 @@ def build(bench: Bench, models: dict[str, ModelSpec], run_dir: Path, scores: dic
     quiz = _quiz_items(bench, scores, asset, label, vc) if keyed else []
     html.append(_belt(shown, bi(f"本页考题 · {len(shown)} 张，点一张看谁栽了",
                                 f"This page's test images · {len(shown)}. Click one to see who missed it"),
-                      _danmaku(ranked, label, {}, {bench.annotator} if bench.annotator else set(), quiz, 0)))
-    annotated = ("答案键由 GPT-6-Astra 标注、尚未经人工校验，所以 Astra 的得分只反映与自己标注的一致程度。"
-                 if bench.annotator else "")
-    annotated_en = ("Answer keys are GPT-6-Astra annotations not yet checked by a person, so Astra's score measures "
-                    "agreement with its own labels. " if bench.annotator else "")
+                      _danmaku(ranked, label, {}, set(flags), quiz, 0)))
     counts = (f"共 {len(img_samples)} 个生成样本、{len(und_samples)} 条回答。" if img_samples
               else f"共 {len(und_samples)} 条回答。")
     counts_en = (f"{len(img_samples)} generation samples and {len(und_samples)} answers. " if img_samples
@@ -615,14 +628,15 @@ def build(bench: Bench, models: dict[str, ModelSpec], run_dir: Path, scores: dic
     html.append(
         f"<div class=note><span class=zh>0.1.0 版结果：{counts}"
         "自由回答与标准图像生成优先采用其他厂商的 LLM 评审；没有独立评审时使用现有评审。看图核对题按答案键本地计分。"
-        f"{annotated}方括号是 95% 自助法区间，名次范围表示重抽样时名次的波动；区间大幅重叠的模型不宜硬分高下。"
+        "方括号是 95% 自助法区间，名次范围表示重抽样时名次的波动；区间大幅重叠的模型不宜硬分高下。"
         "只有在同一设置下完整跑完固定题组的模型才有名次。</span><span class=en><br>"
         f"Release 0.1.0 results: {counts_en}"
         "Free-form answers and standard generation prefer LLM judges from other vendors, falling back to available judges; "
-        f"answer-keyed checks are scored locally. {annotated_en}"
+        "answer-keyed checks are scored locally. "
         "Brackets show 95% bootstrap intervals, and the rank range shows how a rank moves under resampling; "
         "models whose intervals largely overlap are not clearly ordered. "
-        "Only models that complete the fixed panel under one setting are ranked.</span></div>")
+        "Only models that complete the fixed panel under one setting are ranked.</span>"
+        f" {_annotation_note(bench)}</div>")
     profiles = collection_profiles_text(scores)
     if profiles:
         html.append(f"<p class=note>{e(profiles)}</p>")
@@ -632,8 +646,6 @@ def build(bench: Bench, models: dict[str, ModelSpec], run_dir: Path, scores: dic
     panel_animals = bench.select_animals("default")
     vision_items = [i for i in bench.items if i.modality == "vision"]
     grounding = sum(1 for i in vision_items if i.answers)
-    flags = ({bench.annotator: f"<br><span class=flag>{bi('答案键标注者', 'Key annotator')}</span>"}
-             if bench.annotator else {})
     joint = (bi("七项全部答对才得分。", "All seven fields must be correct for a sample to score.")
              if bench.suite == "naihub-v1" else "")
     judge_label = lambda m: models[m].label if m in models else m
@@ -820,8 +832,8 @@ def build(bench: Bench, models: dict[str, ModelSpec], run_dir: Path, scores: dic
         roles[s["model"]].add(("理解", "Understanding"))
     for j in scores["judges"]:
         roles[j].add(("评审", "Judge"))
-    if bench.annotator:
-        roles[bench.annotator].add(("答案键标注", "Key annotator"))
+    for name in roles.keys() & flags.keys():
+        roles[name].add(("答案键标注", "Key annotator"))
     first_meta = {}
     for s in img_samples + und_samples:
         first_meta.setdefault(s["model"], meta_of[s["target"]])
@@ -1527,18 +1539,22 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
     stickers += [(asset(f), f"{_suite_href('index', 'frontend')}{f.parent.name}/", f"{FRONTEND_NAME[0]} · {f.parent.name}")
                  for f in sorted((root / "bench" / "frontend-v1" / "assets").glob("*/frame_00.png"))
                  if f.parent.name in frontend_tasks]
+    if "relay" in frontend_tasks:
+        stickers.append((asset(root / "bench/frontend-relay-v1/frame_00.png"),
+                         f"{_suite_href('index', 'frontend')}relay/", f"{FRONTEND_NAME[0]} · relay"))
     labels = {m: label for _, scores in suites.values() for m, label in scores.get("labels", {}).items()}
     label = lambda m: labels.get(m, models[m].label if m in models else m)
     judge_label = lambda m: models[m].label if m in models else m
     revision = _revision(root)
     blob = f"{repo_url}/blob/{revision.split()[0]}" if repo_url and revision else None
     total = sum(index["weights"].values())
-    annotators = {bench.annotator for bench, _ in suites.values() if bench.annotator}
 
     # Pre-compute 1-pass normalized output tokens & estimated API cost across the ranked visual panel
     # (13 Meme ID + 24 Visual detail tasks) so runs with different repetition counts compare equally.
     core_bench, core_sc = suites["core"]
     nh_bench, nh_sc = suites["naihub-v1"]
+    annotator_flags = _annotator_flags(nh_bench, models)
+    annotators = set(annotator_flags)
     core_n = curves_site._panel_size("core", core_bench)
     nh_n = curves_site._panel_size("naihub-v1", nh_bench)
     panel_n = core_n + nh_n
@@ -1662,7 +1678,7 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
         meter = (f"<div class=meter><span class=track><span class=fill style='width:{row['score']:.1f}%;background:{vc(row['model'])}'></span>"
                  f"{interval}</span><b>{score_text(row)}</b></div>" if row["score"] is not None else "–")
         meta = ("<div class=row-meta><span class=status>partial</span></div>" if row["status"] != "complete" else "")
-        flag = f"<br><span class=flag>{bi('答案键标注者', 'Key annotator')}</span>" if row["model"] in annotators else ""
+        flag = annotator_flags.get(row["model"], "")
         c_s = row["components"].get("core", {}).get("score")
         n_s = row["components"].get("naihub-v1", {}).get("score")
         c_cell = (f"<div class=mini><span class=track><span class='fill m-core' style='width:{c_s:.1f}%'></span></span>"
@@ -1737,9 +1753,7 @@ document.querySelectorAll('#nwbIndexTable th.sort').forEach(th=>th.addEventListe
         "除以各自重复轮次归一，且仅在所有计分调用均具备完整 token 统计时显示。</span>"
         f"<span class=en> 1-pass output tokens and cost normalize the {panel_n} ranked visual tasks ({core_n} Meme ID + "
         f"{nh_n} Visual detail) by each run's repetition count, and appear only when every ranked call has complete telemetry.</span></p>"
-        + ("<p class=muted><span class=zh>看图的答案键由 GPT-6-Astra 标注、尚未经人工校验，Astra 的看图得分只反映与自己标注的一致程度。</span>"
-           "<span class=en> Visual detail answer keys are GPT-6-Astra annotations not yet checked by a person, so "
-           "Astra's Visual detail score measures agreement with its own labels.</span></p>" if annotators else "")
+        + f"<p class=muted>{_annotation_note(nh_bench)}</p>"
         + "</details>")
 
     if curves_html:
@@ -1751,7 +1765,7 @@ document.querySelectorAll('#nwbIndexTable th.sort').forEach(th=>th.addEventListe
         bench, scores = suites[suite]
         name = SUITE_TEXT[suite]["name"]
         vision_items = [i for i in bench.items if i.modality == "vision"]
-        flags = ({bench.annotator: f"<br><span class=flag>{bi('答案键标注者', 'Key annotator')}</span>"} if bench.annotator else {})
+        flags = _annotator_flags(bench, models)
         board = scores["leaderboards"].get("visual_understanding", [])
         panels.append(
             f"<div class=panel><h3><a href='{_suite_href('index', suite)}'>"

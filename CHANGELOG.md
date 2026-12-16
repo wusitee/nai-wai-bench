@@ -5,6 +5,14 @@ Software releases use semantic versions; suite ids version the evaluation panels
 
 ## Unreleased
 
+- Record GPT-6.3-Astra annotations for all 24 Visual detail images and a review of all eight distinct
+  core images. Both Astra annotators and their effort variants are flagged in the Visual detail and
+  index rankings. The scoring keys and judge prompts are unchanged.
+- Add offline appearance and motion scoring to frontend reports and release pages. Use
+  `nwb frontend score --snapshot` to evaluate existing saved renders. Building the release now
+  requires Pillow (`uv run --extra data nwb release`). The NaiWai Index and release pins are unchanged.
+- Add the opt-in 18-second `relay` reconstruction task with 18 visible poses and 18 withheld frames.
+  `nwb frontend collect --input gif` sends an animated reference to compatible clients.
 - Retire the three.js 3D web track (`3d-*`) in the experimental frontend track in favor of Blender 3D
   (`blender-*`), removing the vendored three.js package, three.js prompts, and browser 3D rendering/gates.
   `nwb frontend collect --kinds` now defaults to `all` (`2d` SVG + `blender` 3D; pass `--kinds 2d` on
@@ -14,7 +22,6 @@ Software releases use semantic versions; suite ids version the evaluation panels
   `sync` refuses to drop retired `3d-*` samples from working runs or existing snapshots, and historical
   published snapshots containing `3d-*` samples (such as `frontend-pilot` pinned in `releases/0.1.0.toml`)
   remain readable for release builds.
-
 - Tag frontend panel tasks with a focus (`expression`, `motion`, `scene`) next to their difficulty, and add
   `nwb frontend collect --sample N [--seed S] [--focus ...] [--difficulty ...]`, which draws N tasks spread
   across focuses and difficulties instead of running a fixed list. The draw is recorded in the run, so
@@ -33,13 +40,11 @@ Software releases use semantic versions; suite ids version the evaluation panels
   origin-confirmation follow-up. Distinguish the early Xingye avatar from the later laughing variant,
   and historical prompt speculation from newly written reconstruction guidance. Existing ranked panels,
   generation prompts, retained judgments, and release inputs remain unchanged.
-- Add the experimental frontend track (`nwb frontend collect|render|report|sync`, `bench/frontend-v1/`):
-  models rebuild animated 奶蛙 GIFs as hand-written inline SVG or three.js pages, with a step-2 animation
-  and one revision round for pages that fail a gate (`--revise all` revises every page), rendered in a
-  sandboxed browser and checked by scripted gates; likeness is reviewed by people. `collect` runs the
-  manifest's four default tasks unless `--tasks` selects others. Release manifests select a saved frontend run under `[frontend]`, and release
-  sites add the 复刻 Rebuild pages (`frontend/`) with lazy-loaded WebP renders. The 0.1.0 comparison
-  selects `frontend-pilot`; the track is outside the NaiWai Index.
+- Add the experimental frontend track (`nwb frontend collect|render|score|report|sync`).
+  Models rebuild animated GIFs as inline SVG pages or Blender scenes. SVG pages that fail a
+  gate get one revision by default (`--revise all` revises every page). Release manifests select
+  a saved frontend run under `[frontend]` for the 复刻 Rebuild pages (`frontend/`). The 0.1.0
+  comparison uses `frontend-pilot`. The track stays outside the NaiWai Index.
 - Present the `core` and `naihub-v1` visual rankings as 识梗 Meme ID and 看图 Visual detail, and combine them
   in the versioned 奶蛙指数 · NaiWai Index (Meme ID 1/3, Visual detail 2/3, with paired bootstrap intervals).
   Release sites open with the index and write `index.json`; suite pages move to `meme-id/` and

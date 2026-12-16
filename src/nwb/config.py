@@ -96,7 +96,11 @@ class Bench:
     state_tiers: dict[str, Tier] = field(default_factory=dict)
     state_animals: tuple[str, ...] = ()
     suite: str = "core"
-    annotator: str = ""  # model whose annotations are the suite's answer keys, if any
+    annotators: tuple[str, ...] = ()  # active record first, followed by earlier authors of the same keys
+
+    @property
+    def annotator(self) -> str:
+        return self.annotators[0] if self.annotators else ""
 
     @property
     def all_items(self) -> list[UnderstandingItem]:
@@ -132,15 +136,16 @@ def load_bench(root: Path, suite: str = "core") -> Bench:
     bench_dir = root / "bench"
     rubric = _load(bench_dir / "rubric.toml")
     tasks = _load(bench_dir / "tasks.toml")
-    annotator = ""
+    annotators = []
     if suite != "core":
         extension = _load(bench_dir / suite / "tasks.toml")
         for section in ("understanding", "grounding", "state_transfer"):
             tasks[section] = extension.get(section, {})
-        record = extension.get("dataset", {}).get("annotation_record")
-        if record:
-            with open(bench_dir / record, encoding="utf-8") as f:
-                annotator = json.load(f).get("annotator", {}).get("model", "")
+        dataset = extension.get("dataset", {})
+        if record := dataset.get("annotation_record"):
+            for path in (record, *dataset.get("prior_annotation_records", ())):
+                with open(bench_dir / path, encoding="utf-8") as f:
+                    annotators.append(json.load(f)["annotator"]["model"])
 
     facts = {k: v["text"] for k, v in rubric.get("facts", {}).items()}
     traits = {k: v["text"] for k, v in rubric.get("traits", {}).items()}
@@ -234,7 +239,7 @@ def load_bench(root: Path, suite: str = "core") -> Bench:
         failure_modes=dict(rubric.get("failure_modes", {})),
         items=items, tiers=tiers, animals=animals, reference_image=reference_image,
         state_items=state_items, state_tiers=state_tiers, state_animals=state_animals,
-        suite=suite, annotator=annotator,
+        suite=suite, annotators=tuple(dict.fromkeys(annotators)),
     )
 
 
@@ -369,8 +374,11 @@ def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool 
         settings["endpoint"] = endpoint(spec)
     if spec.backend in ("openai", "claude") and opts.get("cc_switch"):
         settings["cc_switch"] = opts["cc_switch"]
-    digest = hashlib.sha256(json.dumps(settings, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
-    return settings, digest
+    return settings, settings_digest(settings)
+
+
+def settings_digest(settings: dict) -> str:
+    return hashlib.sha256(json.dumps(settings, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
 def load_models(root: Path) -> tuple[dict[str, ModelSpec], dict]:

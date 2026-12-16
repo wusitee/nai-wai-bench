@@ -106,6 +106,8 @@ suite identity, input SHA-256 digests, `scores.json` checksums, recomputed curre
 zero stale judgments via `scoring.aggregate`, matching judge pool, and consistent model settings across
 both suites), and raw
 bundles. It also verifies the pinned saved frontend run and builds its pages (`frontend_site.py`), which
-show recorded renders and never run model code; see the [frontend track](frontend.md#publishing). The
+show recorded renders and never run model code. `frontend_scoring.py` matches timestamps and groups
+scores by task, settings and input mode. `frontend_metrics.py` measures appearance and motion on
+working PNGs or verified publication media. See [render fidelity](frontend.md#render-fidelity). The
 token bill page (`bill_site.py`) covers every saved call rather than the selected runs. After each
 push to `main`, CI builds the published manifest and deploys it to GitHub Pages. See [release operations](releases.md) and [scoring details](design.md).

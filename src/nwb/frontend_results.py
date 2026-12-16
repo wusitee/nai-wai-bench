@@ -29,6 +29,7 @@ from nwb.frontend import (
     summary,
 )
 from nwb.frontend_render import harness_id
+from nwb.frontend_scoring import snapshot_scores
 from nwb.results import METADATA, _file
 from nwb.util import read_json, write_bytes, write_json
 
@@ -99,8 +100,10 @@ def prepare(corpus: Corpus, run_dir: Path, models: dict[str, ModelSpec]) -> dict
                           "duration_ms": task.duration_ms, "eligibility": task.eligibility, "frames": []}
         if task.gif is not None:
             tasks[task_id]["gif"] = add(f"reference/{task_id}/reference", task.gif)
-            tasks[task_id]["frames"] = [{"t": f.timestamp_ms, "file": add(f"reference/{task_id}/frame_{i:02d}", f.image)}
-                                        for i, f in enumerate(task.frames)]
+            tasks[task_id]["frames"] = [
+                {"t": f.timestamp_ms, "file": add(f"reference/{task_id}/frame_{i:02d}", f.image),
+                 **({"withheld": True} if f in task.inbetweens else {})}
+                for i, f in enumerate(task.evaluation_frames)]
     for path, record in found:
         stem = path.relative_to(run_dir).with_suffix("").as_posix()
         files[f"{stem}.json"] = _json_bytes(record)
@@ -193,7 +196,8 @@ def _validate(files: dict[str, bytes]) -> dict:
               # GIF tasks show their reference; the memory task has none.
               and (task_id == MEMORY) == (not task["frames"]), f"task {task_id!r}")
         for frame in task["frames"]:
-            check(isinstance(frame, dict) and _count(frame.get("t")), f"task {task_id!r} frame time")
+            check(isinstance(frame, dict) and _count(frame.get("t"))
+                  and isinstance(frame.get("withheld", False), bool), f"task {task_id!r} frame time")
             media(frame.get("file"), f"reference/{task_id}", "reference frame")
         if task["frames"]:
             media(task.get("gif"), f"reference/{task_id}", "reference GIF")
@@ -235,9 +239,10 @@ def _validate(files: dict[str, bytes]) -> dict:
     return summary
 
 
-def load(root: Path, run: str, sha256: str) -> tuple[dict[str, bytes], dict]:
-    """Verify a saved snapshot against its checksums and a release pin; returns its verified files, which are
-    all that pages may use, and its validated summary."""
+def load(root: Path, run: str, sha256: str | None = None) -> tuple[dict[str, bytes], dict]:
+    """Verify the release pin or standalone digest, then score only the verified media."""
+    if not NAME.fullmatch(run):
+        raise ValueError("expected a frontend snapshot name under results/frontend/")
     snapshot = directory(root, run)
     if not (snapshot / METADATA).is_file():
         raise FileNotFoundError(f"saved frontend results not found: {snapshot}; run nwb frontend sync --run {run}")
@@ -252,7 +257,12 @@ def load(root: Path, run: str, sha256: str) -> tuple[dict[str, bytes], dict]:
             raise ValueError(f"saved frontend result checksum mismatch: {snapshot / name}")
         files[name] = data
     digest = _digest(files)
+    if sha256 is None:
+        sha256 = meta.get("input_sha256")
     if digest != sha256:
         raise ValueError(f"release frontend: saved results changed (expected {sha256}, got {digest}); "
                          "review the changed run before updating the manifest")
-    return files, _validate(files)
+    summary = _validate(files)
+    if summary["run"] != run:
+        raise ValueError(f"frontend snapshot summary does not match run {run!r}")
+    return files, snapshot_scores(files, summary)

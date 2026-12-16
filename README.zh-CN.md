@@ -62,7 +62,7 @@ uv run nwb site                                   # 写入 site/index.html
 版本发布、验证状态和勘误见[更新日志](CHANGELOG.md)（英文）和 [Benchmark card](docs/benchmark-card.md)（英文）。
 `uv run nwb --version` 显示已安装的版本；`uv run nwb export --run RUN --suite SUITE` 导出原始结果，用于离线重新计分。
 
-要用保留的原始结果重建选定的对比，运行 `uv run nwb release --manifest releases/0.1.0.toml`。
+要用保留的原始结果重建选定的对比，运行 `uv run --extra data nwb release --manifest releases/0.1.0.toml`。
 它会构建两个题组和可下载的数据包，不调用任何模型。恢复输入和发布的方法见[发布流程](docs/releases.md)（英文）。
 
 只有条件一致的模型才能排名，旧版设置会被标出。暴露 effort 控制时使用 high，否则使用默认值，标签显示实际记录的设置。

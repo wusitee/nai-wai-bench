@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from nwb import CANARY, cli, report, scoring, site
-from nwb.config import find_root, load_bench, load_models
+from nwb.config import ModelSpec, find_root, load_bench, load_models
 from nwb.lang import bi
 from nwb.provenance import c2pa_summary
 from nwb.util import write_json
@@ -51,6 +51,12 @@ def test_site_builds_portable_assets_and_shows_recorded_provenance(tmp_path, mon
         "answer": answer,
     })
     if suite == "naihub-v1":
+        # An effort alias is still the model that supplied the labels.
+        write_json(run / "understanding/astra-review/answer__r1.json", {
+            "track": "understanding", "model": "astra-review", "vendor": "openai", "item": item.id,
+            "suite": suite, "modality": "vision", "lang": item.lang, "rep": 1, "prompt": item.prompt,
+            "answer": json.dumps(item.answers)})
+        models["astra-review"] = ModelSpec("astra-review", "codex", "openai", "gpt-6.3-astra", frozenset({"vision"}))
         # A text-only model answers only the no-image control of an image nobody saw; its card and reply
         # must still be shown.
         text_model, unseen = models["deepseek-v4-pro"], bench.items[2]
@@ -106,8 +112,8 @@ def test_site_builds_portable_assets_and_shows_recorded_provenance(tmp_path, mon
         assert "all seven fields" in html and "Family macro" in html and f"id='case-{item.id.split('.')[1]}'" in html
         ranking = html.split("<table class=ranking>", 1)[1].split("</table>", 1)[0]
         assert bi("评审", "Judges") not in ranking
-        assert "Answer keys are GPT-6-Astra annotations not yet checked by a person" in html
-        assert "Key annotator" in html and "href='../meme-id/'" in html and "blind-only reply" in html
+        assert "gpt-6.3-astra, gpt-6-astra" in html and "Human validation is pending" in html
+        assert "Key annotator" in ranking and "href='../meme-id/'" in html and "blind-only reply" in html
         assert f"id='case-{unseen.id.split('.')[1]}'" in html
     else:
         assert "Answer-key diagnostics" not in html and "href='../visual-detail/'" in html and "href='../'" in html

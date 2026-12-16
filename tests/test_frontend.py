@@ -284,17 +284,20 @@ def test_summary_recomputes_gates_and_drops_stale_chains(tmp_path, monkeypatch):
     sample("2d-s1", SVG_STATIC, meta={"tools_used": ["command_execution"]})
     sample("2d-s2", SVG_CSS_LOOP, "2d-s1")
     sample("2d-s3", SVG_CSS_LOOP, "2d-s2")
-    gates = {s["kind"]: s["gates"] for s in frontend.summary(corpus, run)["samples"]}
+    checked = frontend.summary(corpus, run, score=True)["samples"]
+    gates = {s["kind"]: s["gates"] for s in checked}
     assert gates["2d-s1"] == ["used tools: command_execution"] and gates["2d-s3"] == [frontend.TAINTED]
     assert gates["2d-mem"] == ["page errors: boom"] and "3d-s1" not in gates
+    assert all(s["fidelity"]["score"] == 0 for s in checked if s["task"] != "mem")
     # Recollecting step 1 makes step 2 and its revision stale.
     sample("2d-s1", SVG_STATIC)
-    assert {s["kind"] for s in frontend.summary(corpus, run)["samples"]} == {"2d-s1", "2d-mem"}
+    scores = {s["kind"]: s["fidelity"]["score"] for s in frontend.summary(corpus, run, score=True)["samples"]}
+    assert scores == {"2d-s1": None, "2d-mem": None}  # a passed gate with missing frames has no score
 
 
-def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code(tmp_path, monkeypatch):
+def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code(tmp_path, monkeypatch, capsys):
     Image = pytest.importorskip("PIL.Image", reason="frontend sync requires the optional frontend extra")
-    from nwb import frontend_render, frontend_results, frontend_site
+    from nwb import cli, frontend_render, frontend_results, frontend_site
     from nwb.config import ModelSpec
 
     corpus = frontend.load_corpus(ROOT)
@@ -333,11 +336,19 @@ def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code
     # A re-sync of unchanged inputs keeps the pin; a changed file breaks it.
     assert frontend_results.sync(tmp_path, corpus, run, {"subject": spec})[1] == digest
     files, loaded = frontend_results.load(tmp_path, "pub", digest)
+    quality = loaded["samples"][0]["fidelity"]
+    assert len(quality["frames"]) == 8 and quality["motion"] is not None
+    assert loaded["fidelity"]["rows"][0]["score"] == quality["score"]
+    args = cli.build_parser().parse_args(["frontend", "score", "--snapshot", "--run", "*", "--html"])
+    cli.cmd_frontend(args, tmp_path, {}, {})
+    scorecard = capsys.readouterr().out
+    assert "Render fidelity" in scorecard and f"{quality['score']:.1f}" in scorecard
     with pytest.raises(ValueError, match="saved results changed"):
         frontend_results.load(tmp_path, "pub", "0" * 64)
 
     out = tmp_path / "site"
     frontend_site.build(files, loaded, out)
+    assert json.loads((out / "frontend/scores.json").read_text())["samples"][0]["fidelity"] == quality
     page = (out / "frontend/001/index.html").read_text()
     assert "@keyframes sway" not in page and "<iframe" not in page
     assert (out / "frontend/m/subject/001/2d-s2__r1/source.txt").read_text() == SVG_CSS_LOOP

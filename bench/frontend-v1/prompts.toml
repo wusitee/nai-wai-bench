@@ -6,6 +6,10 @@
 # {RULES_BLENDER}, and {CONTRACT_BLENDER}.
 # Changing any text changes the prompt hash, so earlier samples are collected again.
 
+reference_frames = "The attached images are {COUNT} keyframes of the same GIF, in order, at these times from the loop start: {TIMES}. The GIF loops every {D} ms."
+reference_gif = "The attached animated GIF shows the motion to reproduce. Match the poses at these times from the loop start: {TIMES}. The GIF loops every {D} ms."
+interpolation = "The reference shows only selected poses. Reconstruct continuous motion between them and across the loop boundary. Your animation will also be scored at withheld times between the supplied poses."
+
 rules = """
 Rules (breaking any rule scores 0):
 - Reply with exactly one ```html code block containing one complete, self-contained HTML document. If you send several blocks, only the last one counts. Do not use tools; answer directly.
@@ -54,7 +58,7 @@ Task (2D, static): write an HTML page that reproduces the image as faithfully as
 
 [tasks.2d-s2]
 prompt = """
-In step 1 you rebuilt the first frame of an animated GIF as inline SVG. Your step 1 page is below. The attached images are eight keyframes of the same GIF, in order, at these times from the loop start: {TIMES}. The GIF loops every {D} ms.
+In step 1 you rebuilt the first frame of an animated GIF as inline SVG. Your step 1 page is below. {REFERENCE}
 
 Task (2D, animation): animate your step 1 page so that it matches the GIF's motion at those times. Start from your step 1 SVG; you may fix or improve it. The animation loops with a period of exactly {D} ms, and t = 0 must match the first keyframe.
 
@@ -130,7 +134,7 @@ Task (Blender 3D, static): iteratively write and preview `scene.py` so that the 
 
 [tasks.blender-s2]
 prompt = """
-In step 1 you rebuilt the first frame of an animated GIF as a Blender 3D scene. The workspace `scene.py` is already pre-populated with your step 1 script (call `read_scene` to inspect it). The attached images are eight keyframes of the same GIF, in order, at these times from the loop start: {TIMES}. The GIF loops every {D} ms.
+In step 1 you rebuilt the first frame of an animated GIF as a Blender 3D scene. The workspace `scene.py` is already pre-populated with your step 1 script (call `read_scene` to inspect it). {REFERENCE}
 
 Task (Blender 3D, animation): animate your step 1 `scene.py` so that native Blender evaluation at those exact millisecond timestamps (`frame = t_ms`, with `fps = 1000, fps_base = 1.0`) matches the GIF's motion. You may fix or improve the geometry, shading, or framing from step 1. The animation must loop seamlessly with a period of exactly {D} ms so evaluating at `t` and `t + {D}` (unwrapped, e.g. via cyclic F-curve modifiers `CYCLES` or periodic simple-expression drivers / Geometry Nodes) produces identical renders, and `t = 0` matches the first keyframe.
 

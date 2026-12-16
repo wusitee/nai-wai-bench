@@ -116,7 +116,7 @@ uv run nwb site --suite naihub-v1 --run naihub-v1 --out site/naihub-v1
 ```
 
 The site page shows its ranking, then a casebook of all 24 images with each model's wrong fields, and
-flags the answer-key annotator in the ranking. The release site publishes it as Visual detail
+flags both answer-key annotators in the ranking. The release site publishes it as Visual detail
 under `visual-detail/`, with `naihub-v1/` redirecting there; see
 [Results site](design.md#results-site-nwb-site).
 
@@ -146,20 +146,23 @@ six-animal, five-tier generation panel remains available separately from these t
 
 ## Annotation status
 
-The answer keys use GPT-6-Astra with `xhigh` reasoning. The
-[annotation record](../bench/naihub-v1/annotations/astra-xhigh.json) preserves the shared protocol,
-image hashes, per-field visual evidence, qualitative confidence, and ambiguous alternatives.
-The annotator received neutral image IDs and the protocol without previous answer keys, titles,
-or collection metadata. This was a procedural separation within a shared workspace, not an
-access-isolated or contamination-free blind experiment. Confidence is not a calibrated probability.
+The [GPT-6.3-Astra reannotation](../bench/naihub-v1/annotations/gpt-6.3-astra.json) of 2026-12-16
+covers all 24 images. Two fresh contexts reviewed images 001–012 and 013–024 using neutral filenames
+and the same prompt and label set as the [original GPT-6-Astra pass](../bench/naihub-v1/annotations/astra-xhigh.json).
+Reviewers received no prior answers, item titles, collection metadata or subject scores. They shared
+a workspace, so the separation was procedural. Each record includes image hashes, visual evidence,
+qualitative confidence and uncertain alternatives.
 
-The record flags nine field ambiguities across eight images, including possible tears in 007
-and differing eye openings in 010. The active keys adopt Astra's best labels even where flagged;
-alternatives remain review notes and do not receive credit under exact-match scoring.
+The first pass matched 167 of 168 previous field values. The one difference was the family of
+[004](../bench/naihub-v1/images/004.jpg), a tightly cropped portrait. The first reading favored
+`official_nailong`. Two fresh GPT-6.3-Astra contexts classified family alone on 004 and four comparison
+images (007, 010, 017, 021) in different orders, with letter IDs. Both assigned 004 to
+`mutated_nailong`, citing the pronounced cheek bulges and projecting eyes. Both identified 021
+as the official design. The [documented sticker collection](../bench/reference/SOURCE.md) also
+supports the meme attribution for 004. The record retains the first reading and both follow-ups.
 
-These are provisional model annotations, without independent human calibration. Review uncertain
-fields before publishing a calibrated comparison. Evaluating Astra against its own labels
-measures agreement with those annotations, not independent ground truth. No benchmark evaluation
-is claimed by the annotation pass. Changes to the frozen panel or keys require a new suite
-version and run. Source links do not establish reuse permission; original authorship remains
-unknown for many remixes.
+The final keys match the existing v1 panel, including the eight reused state references. Alternatives
+receive no credit. Uncertainties include reflections versus tears in 007 and differing eyelid openings
+in 010. These labels still need human review. Repeated judgments from the same model cannot establish
+accuracy. Both Astra versions' scores include agreement with their own labels. Any future change to
+a scored key or panel requires a new suite ID.

@@ -31,6 +31,10 @@ animals from five prompt tiers (its Chinese name, its English name, a brief desc
 description of its 3D look, and the reference image). An optional, unscored set also tests transferring
 other 奶蛙 expressions (angry, facepalm, smug) to other animals.
 
+**Frontend reconstruction** measures how closely code-generated renders match an animation's
+appearance and motion. [Score saved runs offline or try the 18-second Relay challenge](docs/frontend.md)
+with timestamped frames or GIF input. This experimental track stays outside the index.
+
 Claude Opus 5.5 judges free-form answers and generated images by default; answer-keyed tasks are scored
 locally. Reports use the configured judge pool unless `--judges` selects another. Collecting results needs
 no judge access: [contributors](docs/contributing-results.md) can share results for judging elsewhere.
@@ -70,7 +74,7 @@ validation status, and corrections. `uv run nwb --version` prints the installed 
 `uv run nwb export --run RUN --suite SUITE` exports raw results for offline re-scoring.
 
 To rebuild the selected comparison from retained raw results, run
-`uv run nwb release --manifest releases/0.1.0.toml`. It builds both suites and downloadable bundles
+`uv run --extra data nwb release --manifest releases/0.1.0.toml`. It builds both suites and downloadable bundles
 without model calls. See the [release workflow](docs/releases.md) for restoring inputs and publishing.
 
 Ranked rows require homogeneous conditions; legacy settings are flagged. Effective effort is high where
@@ -84,9 +88,8 @@ not significance claims or subscription bills. See the [methodology](docs/method
 - [Release workflow](docs/releases.md): pinned comparison inputs, offline builds, raw bundles, and publishing
 - [Visual detail set (Nai-hub v1)](docs/naihub-eval-set.md): the 24-image answer-keyed panel with
   no-image controls and eight transfer references (`--suite naihub-v1`)
-- [Experimental frontend track](docs/frontend.md): models rebuild GIFs as 2D inline SVG pages or Blender
-  3D scenes, rendered in sandboxes, gate-checked, and reviewed by people in a gallery and on the release
-  site (`nwb frontend`)
+- [Experimental frontend track](docs/frontend.md) covers SVG and Blender reconstruction,
+  sandboxed rendering, offline scoring and visual review (`nwb frontend`).
 - [Benchmark design](docs/design.md): items, tiers, rubrics, scoring, results site, and run layout
 - [Evaluation methodology](docs/methodology.md): research basis, budget, controls, and limitations
 - [Optional state transfer](docs/design.md#optional-state-transfer): transfer angry, facepalm, and smug

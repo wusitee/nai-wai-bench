@@ -120,8 +120,8 @@ frozen comparison's input pins.
 ## Build and review offline
 
 ```sh
-uv sync
-uv run nwb release --manifest releases/0.1.0.toml --out site
+uv sync --extra data
+uv run --extra data nwb release --manifest releases/0.1.0.toml --out site
 ```
 
 This command makes no model requests and restores missing working runs from repository snapshots.
@@ -143,7 +143,7 @@ The output contains:
 | `index.html`, `images/`, `index.json` | NaiWai Index overview and its versioned rows |
 | `meme-id/` | Meme ID (`core`) page, assets, and scores |
 | `visual-detail/` | Visual detail (`naihub-v1`) page, assets, and scores |
-| `frontend/` | Experimental frontend track (复刻 Rebuild): gate table and one page per task, with WebP renders |
+| `frontend/` | Experimental frontend track (复刻 Rebuild): fidelity and gate tables, `scores.json` and per-task renders |
 | `bill/` | Token bill: total tokens, usage by model and reasoning effort, contributor credits, and `bill.json` |
 | `naihub-v1/` | Redirect to `visual-detail/` for earlier links |
 | `bundles/` | Portable raw bundles linked from each suite's page |
