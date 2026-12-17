@@ -165,8 +165,30 @@ def cmd_merge(args, root, bench, models, defaults):
 
 
 def cmd_frontend(args, root, models, defaults) -> int:
-    from nwb import frontend, frontend_report
+    from nwb import frontend, frontend_report, frontend_results, frontend_scoring
 
+    if args.action == "score":
+        all_saved = args.snapshot and args.run == "*"
+        runs = ([p.parent.name for p in sorted((root / "results/frontend").glob("*/snapshot.json"))]
+                if all_saved else [args.run])
+        summaries = {}
+        for name in runs:
+            if args.snapshot:
+                summaries[name] = frontend_results.load(root, name)[1]
+            else:
+                summaries[name] = frontend.summary(frontend.load_corpus(root), root / "runs" / name, score=True)
+        if not any(s["samples"] for s in summaries.values()):
+            raise ValueError(f"no current frontend samples for run {args.run!r}")
+        if args.json:
+            print(json.dumps(summaries if all_saved else summaries[args.run], ensure_ascii=False, indent=2))
+        elif args.html:
+            print(frontend_report.scorecard(summaries))
+        else:
+            for name, summary in summaries.items():
+                print(name, frontend_scoring.text_table(summary), sep="\n")
+        return 0
+    if args.snapshot or args.json or args.html:
+        raise ValueError("--snapshot, --html and --json require frontend score")
     corpus = frontend.load_corpus(root)
     run_dir = root / "runs" / args.run
     if args.action != "collect" and not run_dir.is_dir():
@@ -187,12 +209,15 @@ def cmd_frontend(args, root, models, defaults) -> int:
         draw = _frontend_sample(args, corpus, run_dir) if args.sample is not None else None
         task_ids = (draw["tasks"] if draw
                     else list(corpus.default_tasks) if args.tasks == "default"
-                    else list(corpus.tasks) if args.tasks == "all"
+                    else [t.id for t in corpus.tasks.values() if t.eligibility != "challenge"] if args.tasks == "all"
                     else [t.strip() for t in args.tasks.split(",") if t.strip()])
         if not task_ids:
             raise ValueError("--tasks cannot be empty")
         if unknown := [t for t in task_ids if t not in corpus.tasks]:
             raise ValueError(f"unknown frontend task(s) {unknown}; choose from: {', '.join(corpus.tasks)}")
+        if args.input_mode == "gif" and any(frontend.is_animated(k) for k in kinds):
+            print("warning: sending animated GIFs. Some clients or providers reject them or read only the "
+                  "first frame. Use --input frames for stills.", file=sys.stderr)
         budget = _frontend_budget(args, root, corpus, run_dir, selected, task_ids, kinds)
         if budget is False:
             return 1
@@ -215,7 +240,7 @@ def cmd_frontend(args, root, models, defaults) -> int:
                 sources = frontend.revision_sources(selected, task_ids, kinds, args.reps, run_dir, args.revise)
                 failed += frontend.render_all(corpus, run_dir, only=sources)[1]
             jobs, blocked = frontend.collect_jobs(corpus, selected, task_ids, kinds, args.reps, run_dir,
-                                                  stage_no=stage_no, revise=args.revise)
+                                                  stage_no=stage_no, revise=args.revise, input_mode=args.input_mode)
             done, bad = tracks.run_jobs(jobs, args.jobs, args.force, run_dir=run_dir, budget=budget)
             # A sample that cannot be collected because its source is missing counts as a failure.
             ok, failed = ok + done, failed + bad + blocked
@@ -230,18 +255,17 @@ def cmd_frontend(args, root, models, defaults) -> int:
     if args.action == "render":
         return _finish(*frontend.render_all(corpus, run_dir, args.force))
     if args.action == "sync":
-        from nwb import frontend_results
-
         snapshot, digest = frontend_results.sync(root, corpus, run_dir, models)
         print(f"saved results to {snapshot}\ninput sha256 (release pin): {digest}")
         return 0
     if retired := frontend.retired_samples(run_dir):
         print(f"warning: skipping {len(retired)} retired three.js (3d-*) sample(s) in {run_dir}", file=sys.stderr)
-    result = frontend.summary(corpus, run_dir)
+    result = frontend.summary(corpus, run_dir, score=True)
     write_json(run_dir / "frontend" / "summary.json", result)
     for row in result["rows"]:
         print(f"  {row['model']:20} {row['kind']:11} gates passed {row['passed']}/{row['samples']}"
               + (f" ({row['unrendered']} unrendered)" if row["unrendered"] else ""))
+    print(frontend_scoring.text_table(result))
     print(f"wrote {frontend_report.gallery(corpus, run_dir, result)}")
     return 0
 
@@ -256,7 +280,7 @@ def _frontend_budget(args, root, corpus, run_dir, selected, task_ids, kinds):
             raise ValueError("--max-cost must be a positive amount in US dollars")
         if unpriced := [m.name for m in selected if not frontend_cost.price_for(m)]:
             raise ValueError(f"--max-cost needs a list price for {', '.join(unpriced)} (`price` in models.toml)")
-    planned = frontend_cost.plan(corpus, selected, task_ids, kinds, args.reps, run_dir, args.force)
+    planned = frontend_cost.plan(corpus, selected, task_ids, kinds, args.reps, run_dir, args.force, input_mode=args.input_mode)
     rows = frontend_cost.estimate(planned, selected, frontend_cost.history(root, run_dir))
     print(f"tasks: {', '.join(task_ids)} | kinds: {', '.join(kinds)} | reps: {args.reps}", file=sys.stderr)
     print(frontend_cost.report(rows, args.jobs, args.max_cost), file=sys.stderr)
@@ -404,12 +428,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp = with_run(sub.add_parser("merge", help="combine runs into a new run without model calls"), jobs=False, sync=True)
     sp.add_argument("--from", dest="sources", required=True, help="comma-separated source runs")
     sp = sub.add_parser("frontend", help="experimental: rebuild GIFs as 2D SVG pages or Blender 3D scenes (docs/frontend.md)")
-    sp.add_argument("action", choices=["collect", "render", "report", "sync"],
-                    help="sync: save the run as Git-ready results for release builds")
+    sp.add_argument("action", choices=["collect", "render", "score", "report", "sync"],
+                    help="score measures render fidelity offline, report adds a gallery, sync saves release inputs")
+    sp.add_argument("--snapshot", action="store_true",
+                    help="score saved media under results/frontend/<run>. Use --run '*' for all snapshots")
+    output = sp.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="score: print the full per-sample results as JSON")
+    output.add_argument("--html", action="store_true", help="score: print a standalone interactive HTML scorecard")
     sp.add_argument("--run", default="frontend", help="run name; results go to runs/<run>/ (default: frontend)")
     sp.add_argument("--models", help="collect: comma-separated subject models")
     sp.add_argument("--tasks", default="default",
-                    help="collect: 'default' (the manifest's default_tasks), 'all', or comma-separated task ids")
+                    help="collect: 'default', 'all' (panel and showcase), or task ids such as '001,007' or 'relay'")
+    sp.add_argument("--input", dest="input_mode", choices=["frames", "gif"], default="frames",
+                    help="collect: animation reference as timestamped stills (default) or one animated GIF "
+                         "for clients and models that support it")
     sp.add_argument("--sample", type=int, metavar="N",
                     help="collect: draw N panel tasks spread across focuses and difficulties instead of --tasks; "
                          "the draw is recorded in the run and reused for every model")

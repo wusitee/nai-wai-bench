@@ -53,7 +53,7 @@ def history(root: Path, run_dir: Path) -> dict[str, list[dict]]:
 
 
 def plan(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], kinds: list[str], reps: int,
-         run_dir: Path, force: bool) -> dict[tuple[str, str], int]:
+         run_dir: Path, force: bool, *, input_mode: str = "frames") -> dict[tuple[str, str], int]:
     """Count potential calls. Only skip current jobs whose source will also be reused.
 
     Revisions depend on future renders, so always include them in the upper bound.
@@ -70,7 +70,8 @@ def plan(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], kinds: li
             existing = {kind for path, (_, kind) in pending.items() if stage(kind) == number and path.is_file()}
             if not existing:
                 continue
-            jobs, _ = frontend.collect_jobs(corpus, models, task_ids, sorted(existing), reps, run_dir, stage_no=number)
+            jobs, _ = frontend.collect_jobs(corpus, models, task_ids, sorted(existing), reps, run_dir,
+                                            stage_no=number, input_mode=input_mode)
             for job in jobs:
                 source = job.base.get("depends_on", {}).get("sample")
                 if (not source or run_dir / source not in pending) and is_done(job):

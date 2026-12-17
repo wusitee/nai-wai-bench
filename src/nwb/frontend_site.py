@@ -20,9 +20,11 @@ from nwb.frontend import (
     dimension,
     is_blender,
 )
+from nwb.frontend_report import FIDELITY_STYLE, fidelity_table
 from nwb.lang import bi, bie
 from nwb.report import model_html
 from nwb.site import FRONTEND_NAME, FUN_CSS, FUN_JS, _belt, _footer, _head, _header
+from nwb.util import write_json
 
 CSS = """
 .fe-tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;margin-top:12px}
@@ -93,7 +95,7 @@ def _number(value, pattern: str) -> str:
 
 def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | None = None,
           blob: str | None = None) -> Path:
-    """Write out/frontend/: an overview with the gate table and one page per task."""
+    """Write out/frontend/: the fidelity and gate tables, scores.json and a page per task."""
     base = out / "frontend"
     if base.exists():
         shutil.rmtree(base)
@@ -120,33 +122,20 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
         return depth + write(stem, name, files[f"{stem}/{name}"]) if name else None
 
     docs = f"<a href='{e(blob, quote=True)}/docs/frontend.md'>{bi('方法', 'Method')}</a>" if blob else ""
-    head = _head(*FRONTEND_NAME) + f"<style>{CSS}</style><style>{FUN_CSS}</style>"
-    has_legacy_3d = any(dimension(s["kind"]) == "3d" for s in summary["samples"])
-    has_blender = any(is_blender(s["kind"]) for s in summary["samples"])
-    if has_legacy_3d and not has_blender:
-        intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，手写网页把奶蛙动图复刻出来：2D 用内联 SVG，3D 用早期归档的 three.js 在代码里搭几何体。"
-                 "不能用任何图片，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild animated 奶蛙 GIFs as hand-written "
-                 "web pages from their keyframes: inline SVG in 2D, and archived three.js geometry built in code in 3D. No raster "
-                 "images are allowed, and pages render offline in a sandbox.</span></p>")
-    elif has_legacy_3d and has_blender:
-        intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，把奶蛙动图复刻出来：2D 手写内联 SVG 网页，3D 用 Python 在 Blender 中迭代建模并用 Cycles 渲染"
-                 "（本快照亦包含早期归档的 three.js 3D 样本）。不能用任何外部图片或资产，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild "
-                 "animated 奶蛙 GIFs from their keyframes: hand-written inline SVG pages in 2D, and Blender 3D scenes modeled "
-                 "iteratively in Python with Cycles (this snapshot also includes archived three.js 3D samples). No raster images "
-                 "or external assets are allowed, and everything renders offline in a sandbox.</span></p>")
-    else:
-        intro = ("<p class=lede><span class=zh>模型只看 GIF 的关键帧，把奶蛙动图复刻出来：2D 手写内联 SVG 网页，3D 用 Python 在 Blender 中迭代建模并用 Cycles 渲染。"
-                 "不能用任何外部图片或资产，渲染在沙箱里离线进行。</span><span class=en><br>Models rebuild animated 奶蛙 GIFs from their "
-                 "keyframes: hand-written inline SVG pages in 2D, and Blender 3D scenes modeled iteratively in Python with Cycles. "
-                 "No raster images or external assets are allowed, and everything renders offline in a sandbox.</span></p>")
-    note = ("<div class=note><span class=zh>实验项目，不计入奶蛙指数，也没有分数或名次：脚本只检查硬性规则（离线、无图片、确定性、循环周期、3D 的立体感等），"
-            "像不像由人来看。LLM 评审试过，会给布局对但画得粗糙的作品满分，所以没有采用。每个模型每题一次采样；"
-            "“修订”是模型看过自己的渲染和检查结果后的一次修改，默认只修订未通过检查的作品，也可以让每个作品都修订。</span><span class=en><br>Experimental and outside the NaiWai Index, "
-            "with no score or rank. Scripted gates check only hard rules (offline, no raster images, determinism, "
-            "loop period, 3D depth, ...); likeness is for people to judge. LLM checklist judging was tried and "
-            "dropped because it gave rough drawings with the right layout full marks. One sample per model and task; "
-            "a revision is the model's one change after seeing its own render and gate results. By default only "
-            "pages that failed a gate are revised; a run may also revise every page.</span></div>")
+    head = _head(*FRONTEND_NAME) + f"<style>{CSS}{FIDELITY_STYLE}</style><style>{FUN_CSS}</style>"
+    intro = bi(
+        "模型根据参考帧或动图编写代码，用内联 SVG 或 Blender 复刻动画。渲染在离线沙箱中进行，不能直接贴图。",
+        "Models reconstruct an animation from stills or a GIF using inline SVG or Blender. "
+        "Renders run in an offline sandbox with no embedded images.")
+    if any(dimension(s["kind"]) == "3d" for s in summary["samples"]):
+        intro += bi("本页也展示已归档的 three.js 样本。", "This snapshot includes archived three.js samples.")
+    intro = f"<p class=lede>{intro}</p>"
+    note = '<div class=note>' + bi(
+        "实验项目，不计入奶蛙指数。复刻分为 0–100 分，静态图比较颜色与轮廓，动画取外观和运动的几何平均。"
+        "分数来自已保存的渲染，压缩可能影响结果。请对照原图检查表情和动作细节。凭记忆绘制及新视角没有参考图，不计分。",
+        "Experimental and outside the NaiWai Index. Stills score 0–100 on color and structure. Animation scores "
+        "use the geometric mean of appearance and motion. Compression of saved frames can affect scores. "
+        "Check expressions and interactions visually. Memory tasks and novel views have no reference score.") + '</div>'
 
     # --- overview ---
     rows: dict[tuple[str, str], dict] = {}
@@ -180,12 +169,14 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
         cards.append(f"<a class=fe-task href='{e(task_id, quote=True)}/'>{thumb}<div><b>{name}</b>{e(task['title'])}"
                      f"<br><span class=muted>{bi(f'{count} 个样本', f'{count} samples')}</span></div></a>")
     stickers = [(media(frame["file"], f"reference/{task_id}", ""), f"{task_id}/", f"{task_id} · {task['title']}")
-                for task_id, task in tasks.items() for frame in task["frames"][::3]]
-    belt = _belt(stickers, bi(f"全部参考帧 · {len(stickers)} 张，模型就看着这些手写动画",
-                              f"Reference frames · {len(stickers)}. Models wrote animations from these"))
+                for task_id, task in tasks.items() for frame in task["frames"][::3] if not frame.get("withheld")]
+    belt = _belt(stickers, bi(f"参考帧选集 · {len(stickers)} 张",
+                              f"Selected reference frames · {len(stickers)}"))
     blender_stamp = (f" · blender harness <code>{e(summary['harness_blender'])}</code>"
                      if summary.get("harness_blender") else "")
-    page = [head, _header("frontend", f"<a href='#tasks'>{bi('题目', 'Tasks')}</a><a href='#gates'>{bi('检查', 'Gates')}</a>"
+    fidelity = fidelity_table(summary, bilingual=True)
+    score_link = f"<a href='#fidelity'>{bi('复刻分', 'Fidelity')}</a>" if fidelity else ""
+    page = [head, _header("frontend", score_link + f"<a href='#tasks'>{bi('题目', 'Tasks')}</a><a href='#gates'>{bi('检查', 'Gates')}</a>"
                           + docs, True),
             "<div class='hero solo'><div>"
             f"<h1>{bi('前端复刻', 'Frontend rebuild')}</h1>{intro}"
@@ -193,11 +184,14 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             f"corpus <code>{e(summary['corpus'])}</code> · harness <code>{e(summary['harness'])}</code>{blender_stamp}</span>"
             f"</div></div>{belt}{note}",
             f"<h2 id=tasks>{bi('题目', 'Tasks')}</h2><div class=fe-tasks>{''.join(cards)}</div>",
+            fidelity,
+            f"<a href='scores.json'>{bi('下载分数', 'Download scores')} · JSON</a>",
             f"<h2 id=gates>{bi('脚本检查', 'Scripted gates')}</h2>"
             "<p class=muted>" + bi("通过数 / 样本数；s1 静态、s2 动画、s3 与 mem2 为修订。", "Passed / samples. s1 is "
             "the still page, s2 the animation, s3 and mem2 the revisions.") + "</p>" + "".join(table),
             FUN_JS + _footer(repo_url, blob)]
     base.mkdir(parents=True, exist_ok=True)
+    write_json(base / "scores.json", summary)
     (base / "index.html").write_text("\n".join(page), encoding="utf-8")
 
     # --- one page per task ---
@@ -205,6 +199,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
         width, height = task["width"], task["height"]
         memory = task_id == MEMORY
         ref_frames = task["frames"]
+        by_time = {f["t"]: f for f in ref_frames}
 
         def sample_figure(model: str, kind: str, rep: int, caption: tuple[str, str]) -> tuple[str, str]:
             """A card cell and the detail section for one sample."""
@@ -224,6 +219,13 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
             meta = record.get("meta") if isinstance(record.get("meta"), dict) else {}
             tokens = meta.get("tokens") if isinstance(meta.get("tokens"), dict) else {}
             facts = [_number(meta.get("seconds"), "{:.0f} s"), _number(tokens.get("output"), "{:,} tok")]
+            quality = entry["fidelity"]
+            if not memory:
+                facts.insert(0, quality["input"])
+            if quality["score"] is not None:
+                facts.insert(0, f"<b>{quality['score']:.1f}</b>")
+            elif quality.get("reason"):
+                facts.insert(0, bi("帧不完整或时间不符", "Missing or mismatched frames"))
             mark = {"passed": "<span class=mark-ok>✓</span>", "gate failed": "<span class=mark-no>✗</span>"}.get(
                 entry["status"], "<span class=muted>–</span>")
             frames = (render or {}).get("frames", [])
@@ -239,7 +241,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
                 text = bi("未通过", "gates failed") if entry["status"] == "gate failed" else bi("未渲染", "not rendered")
                 main = f"<div class='fe-none bad' style='aspect-ratio:{width}/{height}'>{text}</div>"
             cell = (f"<figure class=fe-cell>{main}<figcaption>{mark} {label}<br>"
-                    + " · ".join(e(f) for f in facts if f) + "</figcaption></figure>")
+                    + " · ".join(f for f in facts if f) + "</figcaption></figure>")
             source_key = "script" if is_blender(kind) else "html"
             page_source = record.get(source_key) if isinstance(record.get(source_key), str) else ""
             source = write(stem, "source.txt", page_source.encode())
@@ -253,11 +255,16 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
                 if not frame["file"]:
                     continue
                 render_img = _img(media(frame["file"], stem, "../"), width, height, "render")
-                reference = ref_frames[index] if index < len(ref_frames) else None
+                reference = by_time.get(frame["t"])
                 if reference:
                     ref = _img(media(reference["file"], f"reference/{task_id}", "../"), width, height, "reference")
+                    frame_caption = f"{int(reference['t'])} ms"
+                    if reference.get("withheld"):
+                        frame_caption += " · " + bi("隐藏帧", "withheld")
+                    if index < len(quality["frames"]):
+                        frame_caption += f" · {quality['frames'][index]:.1f}"
                     pairs.append(f"<figure class=fe-pair><div>{ref}{render_img}</div>"
-                                 f"<figcaption>{int(reference['t'])} ms</figcaption></figure>")
+                                 f"<figcaption>{frame_caption}</figcaption></figure>")
                 else:
                     singles.append(f"<figure class=fe-pair>{render_img}<figcaption>{int(frame['t'])} ms</figcaption></figure>")
             for view in (render or {}).get("views", []):
@@ -285,7 +292,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
                     dim_cards.append(
                         f"<div class=fe-card><h3>{name}</h3><div class=fe-row style='--cols:{len(dim_stages)}'>{''.join(cells)}</div>"
                         + (f"<details><summary>{bi('关键帧、视角与源码', 'Keyframes, views, source')}</summary>"
-                           f"<p class=muted>{bi('关键帧左为参考、右为渲染。', 'Keyframes: reference left, render right.')}</p>"
+                           f"<p class=muted>{bi('左为参考，右为渲染。帧下方为外观分。', 'Reference left, render right. Frame captions show appearance.')}</p>"
                            f"{''.join(details)}</details>" if any(details) else "") + "</div>")
             if dim_cards:
                 present_nav.append((anchor, nav_label))
@@ -296,7 +303,7 @@ def build(files: dict[str, bytes], summary: dict, out: Path, repo_url: str | Non
                          "prompt only asks to draw 大笑奶龙 from memory.") + "</p>")
         else:
             strip = "".join(f"<figure>{_img(media(f['file'], f'reference/{task_id}', '../'), width, height, 'keyframe')}"
-                            f"<figcaption>{int(f['t'])} ms</figcaption></figure>" for f in ref_frames)
+                            f"<figcaption>{int(f['t'])} ms</figcaption></figure>" for f in ref_frames if not f.get("withheld"))
             gif = media(task["gif"], f"reference/{task_id}", "../")
             reference = (f"<div class=fe-ref><figure>{_img(gif, width, height, task['title'], still=media(ref_frames[0]['file'], f'reference/{task_id}', '../'))}"
                          f"<figcaption>{bi('参考 GIF', 'reference GIF')} · {task['duration_ms']} ms · {width} × {height}</figcaption></figure>"

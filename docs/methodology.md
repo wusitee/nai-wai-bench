@@ -83,8 +83,9 @@ the two skills diverge: a model can rank near the top of one component and near 
 
 Intervals and rank ranges pair each component's 2,000 cluster-bootstrap draws by draw number and apply the
 same weights. This treats the components as independent samples, although five Visual detail images reuse
-Meme ID stimuli, one as a crop. Visual detail keys are GPT-6-Astra annotations pending human validation,
-so Astra's index also includes agreement with its own labels; the site flags it.
+Meme ID stimuli, one as a crop. GPT-6.3-Astra [reannotated the panel](naihub-eval-set.md#annotation-status)
+and retained the original GPT-6-Astra keys after review. The site flags both models because their
+scores include agreement with their own labels. Human validation is pending.
 
 The index definition is versioned (`index.json` records version and weights). Changing a component suite,
 such as validated keys under a new suite id, or changing weights creates a new index version; scores from

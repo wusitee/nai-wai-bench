@@ -255,6 +255,13 @@ def test_phase3_manifest_verification_bounded_stdio_and_gif_timing(tmp_path):
         (dir_quota_test / f"d{i}").mkdir()
     assert frontend_blender._dir_quota_exceeded(dir_quota_test, 1024 * 1024, 5) is not None
 
+    # Even a valid full render needs room for all poses, loop checks, views, two repeats and a manifest.
+    for task in frontend.load_corpus(ROOT).for_render().tasks.values():
+        previews = frontend_blender._expected_gif_schedule(task.duration_ms, frontend_blender.PREVIEW_FPS)
+        needed = 2 * len(task.frames) + len(frontend.VIEWS) + 3 + len(previews)
+        assert frontend_blender._render_entry_limit("full", True, task.duration_ms) >= needed
+        assert frontend_blender._render_entry_limit("preview", True, task.duration_ms) == 256
+
     # Manifest verification rejects truncated outputs, unsafe filenames, and aliased determinism/view/GIF entries.
     out_dir = tmp_path / "p2"
     out_dir.mkdir()

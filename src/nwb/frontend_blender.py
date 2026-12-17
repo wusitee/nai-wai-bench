@@ -64,6 +64,8 @@ TMPFS_BYTES = 256 * 1024 * 1024
 MAX_FILE_BYTES = 256 * 1024 * 1024
 MAX_JOB_DIR_BYTES = 384 * 1024 * 1024
 MAX_JOB_DIR_FILES = 256
+# The trusted long render writes 36 poses twice, four views, two checks, 216 previews and a manifest.
+MAX_LONG_RENDER_FILES = 320
 MAX_BLEND_BYTES = 256 * 1024 * 1024
 MAX_META_JSON_BYTES = 1024 * 1024
 MAX_STDIO_TAIL = 65536
@@ -529,6 +531,7 @@ def _run_sandboxed(
     timeout: float,
     use_systemd: bool,
     watch_dir: Path | None = None,
+    max_entries: int = MAX_JOB_DIR_FILES,
 ) -> tuple[int, str, str, bool, str | None]:
     """Run a sandboxed command with `RLIMIT_FSIZE`, `RLIMIT_CORE=0`, bounded stdio tail buffers,
     writable-dir quota watchdog, and SIGKILL on timeout or quota breach.
@@ -555,7 +558,7 @@ def _run_sandboxed(
     quota_err: str | None = None
     while proc.poll() is None:
         if watch_dir is not None:
-            quota_err = _dir_quota_exceeded(watch_dir, MAX_JOB_DIR_BYTES, MAX_JOB_DIR_FILES)
+            quota_err = _dir_quota_exceeded(watch_dir, MAX_JOB_DIR_BYTES, max_entries)
             if quota_err is not None:
                 _kill_group(proc)
                 break
@@ -1002,6 +1005,10 @@ def _verify_phase2_manifest(
     return gates, verified_frames, verified_views, checks, gif_frames, preview_images
 
 
+def _render_entry_limit(mode: str, animated: bool, duration_ms: int) -> int:
+    return MAX_LONG_RENDER_FILES if mode == "full" and animated and duration_ms == 18_000 else MAX_JOB_DIR_FILES
+
+
 def run_two_phase(
     script: str,
     *,
@@ -1213,7 +1220,10 @@ def run_two_phase(
                 ],
             )
             p2_t = _deadline_timeout(render_timeout, deadline, "render setup")
-            rc, out, err, to, qe = _run_sandboxed(p2_cmd, timeout=p2_t, use_systemd=p2_systemd, watch_dir=run_out)
+            rc, out, err, to, qe = _run_sandboxed(
+                p2_cmd, timeout=p2_t, use_systemd=p2_systemd, watch_dir=run_out,
+                max_entries=_render_entry_limit(mode, animated, duration_ms),
+            )
             return rc, out, err, to, qe, p2_t
 
         try:

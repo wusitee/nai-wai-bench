@@ -50,8 +50,8 @@ Accuracy takes priority over everything else.
   with an independent judge, and show the subject's result among the rows that judge scored
   completely. When only one independent judge scored the subject, say so, and cross-check close text
   results against the same judge's scores for the other models.
-- Show the caveats: judges are LLMs; repetitions are few; the Nai-hub answer key is GPT-6-Astra's
-  provisional annotation (when Astra ranks near the top or shares the subject's vendor); rows filled
+- Show the caveats: judges are LLMs; repetitions are few; GPT-6-Astra and GPT-6.3-Astra supplied the
+  provisional Nai-hub labels (when Astra ranks near the top or shares the subject's vendor); rows filled
   through a third-party router are labelled; efforts that differ from the standard are labelled.
 - Cost is tokens × API list price, labelled 按 API 标价估算，非订阅计费. Record each price with its
   source URL and lookup date, and the release date with an official source. Do not guess either.

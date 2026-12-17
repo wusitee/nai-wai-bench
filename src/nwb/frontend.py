@@ -1,7 +1,7 @@
 """Experimental frontend track: models rebuild animated GIFs as 2D inline SVG pages or Blender 3D scenes.
 
 The pipeline is collect (subject calls) -> render (sandboxed Chromium for 2D SVG, `nwb.frontend_render`;
-sandboxed Blender Cycles for 3D, `nwb.frontend_blender`) -> report (gate summary and a gallery for human
+sandboxed Blender Cycles for 3D, `nwb.frontend_blender`) -> report (gates, reference fidelity and a gallery for human
 review). Samples are stored as runs/<run>/frontend/<model>/<task>/<kind>__r<rep>.json and renders in the
 directory with the same stem. Every stage resumes like the other tracks.
 """
@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from nwb.backends import BackendError, McpServer, Request, get_backend
-from nwb.config import ModelSpec, model_settings
+from nwb.config import ModelSpec, model_settings, settings_digest
 from nwb.tracks import Job, rel
 from nwb.util import read_json, write_json
 
@@ -74,6 +74,18 @@ class Task:
     gif: Path | None = None
     difficulty: str = ""
     focus: str = ""  # what a panel task mainly tests, one of the manifest's `focuses`
+    inbetweens: tuple[Frame, ...] = ()
+    anchor_gif: Path | None = None
+    reference_sha256: str = ""
+
+    @property
+    def input_gif(self) -> Path | None:
+        # Never fall back to the full loop when the task has withheld targets.
+        return self.anchor_gif if self.inbetweens else self.gif
+
+    @property
+    def evaluation_frames(self) -> tuple[Frame, ...]:
+        return tuple(sorted(self.frames + self.inbetweens, key=lambda f: f.timestamp_ms))
 
 
 @dataclass
@@ -88,6 +100,33 @@ class Corpus:
     def task(self, task_id: str) -> Task:
         return self.memory if task_id == MEMORY else self.tasks[task_id]
 
+    def for_render(self) -> "Corpus":
+        """Both renderers seek task.frames. Keep their full timeline out of collection."""
+        return replace(self, tasks={key: replace(t, frames=t.evaluation_frames, inbetweens=())
+                                   if t.inbetweens else t for key, t in self.tasks.items()})
+
+
+def _relay(directory: Path) -> Task:
+    """Load the versioned long animation independently of the original sampling pool."""
+    manifest = directory / "frames.json"
+    data = read_json(manifest)
+
+    def verified(name: str, digest: str) -> Path:
+        path = directory / name
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"relay reference checksum mismatch: {path}")
+        return path
+
+    frames = data["frames"]
+    if (data["duration_ms"] != 18_000 or [f["timestamp_ms"] for f in frames] != list(range(0, 18_000, 500))
+            or any(f["file"] != f"frame_{i:02d}.png" for i, f in enumerate(frames))):
+        raise ValueError("relay requires 36 ordered frames at 500 ms intervals")
+    timeline = tuple(Frame(verified(f["file"], f["sha256"]), f["timestamp_ms"], ()) for f in frames)
+    return Task("relay", data["title"], data["width"], data["height"], data["duration_ms"], "challenge",
+                timeline[::2], dict.fromkeys(VIEWS, ()), verified("reference.gif", data["sha256"]),
+                difficulty="hard", inbetweens=timeline[1::2], anchor_gif=verified("input.gif", data["input_sha256"]),
+                reference_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest())
+
 
 def load_corpus(root: Path) -> Corpus:
     directory = root / "bench" / CORPUS
@@ -101,6 +140,7 @@ def load_corpus(root: Path) -> Corpus:
         tasks[t["id"]] = Task(t["id"], t["title"], t["width"], t["height"], t["duration_ms"], t["eligibility"],
                               frames, {v["view"]: tuple(v["questions"]) for v in t["novel_views"]},
                               directory / t["gif"], t["difficulty"], t.get("focus", ""))
+    tasks["relay"] = _relay(directory.parent / "frontend-relay-v1")
     m = data["memory"]
     memory = Task(MEMORY, "大笑奶龙 from memory", m["width"], m["height"], 0, "memory",
                   (Frame(None, 0, tuple(m["questions"])),), {v["view"]: tuple(v["questions"]) for v in m["novel_views"]})
@@ -195,6 +235,7 @@ def render_current(record: dict, render_dir: Path) -> dict | None:
 
 def render_all(corpus: Corpus, run_dir: Path, force: bool = False, only: set[Path] | None = None) -> tuple[int, int]:
     """Dispatch rendering to web Chromium and/or sandboxed Blender harnesses as needed."""
+    corpus = corpus.for_render()
     found = [(p, r) for p, r in samples(run_dir) if only is None or p in only]
     web_paths = {p for p, r in found if not is_blender(r["kind"])}
     blender_paths = {p for p, r in found if is_blender(r["kind"])}
@@ -225,13 +266,20 @@ _OMITTED = object()
 
 
 def subject_prompt(corpus: Corpus, task: Task, kind: str, step1: str | None = None,
-                   revision: dict | None = None, *, blender_version: str = "5.3") -> str:
+                   revision: dict | None = None, *, blender_version: str = "5.3", input_mode: str = "frames") -> str:
     """The prompt for one sample. Step 2 embeds the step 1 page (`step1`) for web kinds, while `blender-s2`
     pre-populates the workspace with `scene.py` instead; revision kinds embed the source page, its gate
     results, and the attached image list (`revision`, see `revision_inputs`)."""
     p = corpus.prompts
-    values = dict(W=task.width, H=task.height, D=task.duration_ms, MAX_KB=MAX_KB,
-                  TIMES=", ".join(f"image {i} at {f.timestamp_ms} ms" for i, f in enumerate(task.frames, 1)))
+    values = dict(W=task.width, H=task.height, D=task.duration_ms, MAX_KB=MAX_KB)
+    if step(kind) == "s2":
+        times = [f"{f.timestamp_ms} ms" for f in task.frames]
+        if input_mode == "frames":
+            times = [f"image {i} at {t}" for i, t in enumerate(times, 1)]
+        count = "eight" if len(times) == 8 else len(times)  # preserve the original panel prompts
+        values["REFERENCE"] = fill(p[f"reference_{input_mode}"], COUNT=count, TIMES=", ".join(times), **values)
+        if task.inbetweens:
+            values["REFERENCE"] += " " + p["interpolation"]
     if is_blender(kind):
         values["BLENDER_VERSION"] = blender_version
         values.update(RULES_BLENDER=fill(p["rules_blender"], **values),
@@ -245,7 +293,7 @@ def subject_prompt(corpus: Corpus, task: Task, kind: str, step1: str | None = No
     if kind in REVISIONS:
         source = SOURCE[kind]
         # The source task as it was posed; a step 2 page's own step 1 input is superseded by the page itself.
-        values["TASK"] = subject_prompt(corpus, task, source, _OMITTED)
+        values["TASK"] = subject_prompt(corpus, task, source, _OMITTED, input_mode=input_mode)
         values["PAGE"] = (f"```html\n{revision['page']}\n```" if revision["page"] is not None
                           else "(Your reply contained no ```html block, so there was no page to render.)")
         gates = revision["gates"]
@@ -256,21 +304,35 @@ def subject_prompt(corpus: Corpus, task: Task, kind: str, step1: str | None = No
     return fill(p["tasks"][kind]["prompt"], **values).strip()
 
 
-def subject_images(task: Task, kind: str) -> list[Path]:
+def subject_images(task: Task, kind: str, *, input_mode: str = "frames") -> list[Path]:
     """Reference images; revision kinds add their renders (`revision_inputs`)."""
     if is_memory(kind):
         return []
-    return [task.frames[0].image] if step(kind) == "s1" else [f.image for f in task.frames]
+    if step(kind) == "s1":
+        return [task.frames[0].image]
+    if input_mode == "gif":
+        gif = task.input_gif
+        if not gif or gif.suffix.lower() != ".gif" or not gif.is_file():
+            raise ValueError(f"task {task.id} lacks an input GIF")
+        if task.inbetweens and gif.samefile(task.gif):
+            raise ValueError(f"task {task.id} input GIF must exclude withheld frames")
+        return [gif]
+    return [f.image for f in task.frames]
 
 
-def revision_inputs(task: Task, kind: str, render_dir: Path, render: dict) -> tuple[list[Path], str]:
+def revision_inputs(task: Task, kind: str, render_dir: Path, render: dict, *,
+                    input_mode: str = "frames") -> tuple[list[Path], str]:
     """Rendered images of a revision's source sample and the prompt's description of all attachments.
 
-    Animated sources show the reference keyframes first, then the render at the same times; a page that
-    failed before rendering shows the harness's screenshot of it."""
+    Animated sources show their original reference input, then renders at visible times.
+    A page that failed before rendering shows the harness's screenshot of it."""
     source = SOURCE[kind]
-    references = subject_images(task, kind)
-    rendered = [render_dir / f["file"] for f in render.get("frames", [])]
+    references = subject_images(task, kind, input_mode=input_mode)
+    visible = [f.timestamp_ms for f in task.frames]
+    frames = render.get("frames", [])
+    if task.inbetweens:
+        frames = [f for f in frames if f["t"] in visible]
+    rendered = [render_dir / f["file"] for f in frames]
     parts, n = [], 0
 
     def describe(count: int, what: str) -> None:
@@ -279,10 +341,12 @@ def revision_inputs(task: Task, kind: str, render_dir: Path, render: dict) -> tu
             parts.append(f"image{'s' if count > 1 else ''} {n + 1}{f'-{n + count}' if count > 1 else ''}: {what}")
             n += count
 
-    times = ", ".join(f"{f.timestamp_ms} ms" for f in task.frames)
-    describe(len(references), f"the GIF's keyframes at {times}")
+    times = ", ".join(f"{t} ms" for t in visible)
+    describe(len(references), "the animated reference GIF" if input_mode == "gif" else f"the GIF's keyframes at {times}")
     if is_animated(source):
-        describe(len(rendered), "your page rendered by the harness at the same times")
+        same_times = input_mode == "frames" and (not task.inbetweens or [f["t"] for f in frames] == visible)
+        when = "the same times" if same_times else ", ".join(f"{f['t']} ms" for f in frames)
+        describe(len(rendered), f"your page rendered by the harness at {when}")
     else:
         describe(len(rendered), "your page rendered by the harness")
     failed = [render_dir / render["failed_screenshot"]] if render.get("failed_screenshot") else []
@@ -375,13 +439,16 @@ def revision_inputs_dir(stem: Path) -> Path:
 
 
 def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], kinds: list[str], reps: int,
-                 run_dir: Path, *, stage_no: int, revise: str = "failed") -> tuple[list[Job], int]:
+                 run_dir: Path, *, stage_no: int, revise: str = "failed",
+                 input_mode: str = "frames") -> tuple[list[Job], int]:
     """Subject jobs of one collection stage (see `stage`), and the number of samples blocked because the
     sample they build on, or for revisions its current render, is missing. Stages run in order, with the
     sources of stage 3 rendered first.
 
     `revise` selects the pages that get a revision: "failed" for those that failed a gate the revision can
     repair, "all" for every page. A revision that is not needed is neither a job nor blocked."""
+    if input_mode not in ("frames", "gif"):
+        raise ValueError(f"unknown animation input {input_mode!r}")
     stage_kinds = [k for k in kinds if stage(k) == stage_no]
     has_blender = any(is_blender(k) for k in stage_kinds)
     has_web = any(not is_blender(k) for k in stage_kinds)
@@ -419,14 +486,22 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
         for kind in stage_kinds:
             blender_kind = is_blender(kind)
             settings, settings_id = blender_cfg if blender_kind else web_cfg
+            # Preserve the original identity of still, memory and frame-based jobs.
+            send_gif = input_mode == "gif" and is_animated(kind)
+            if send_gif:
+                settings = {**settings, "input_mode": input_mode}
+                settings_id = settings_digest(settings)
             for task_id in ([MEMORY] if is_memory(kind) else task_ids):
                 task = corpus.task(task_id)
+                images = subject_images(task, kind, input_mode=input_mode)
+                reference = {"reference_sha256": task.reference_sha256} if task.reference_sha256 else {}
+                if send_gif:
+                    reference.update(input_mode=input_mode, input_sha256=hashlib.sha256(images[0].read_bytes()).hexdigest())
                 for rep in range(1, reps + 1):
                     stem = sample_stem(run_dir, model.name, task_id, kind, rep)
                     depends = {}
                     step1 = revision = None
                     step1_script: str | None = None
-                    images = subject_images(task, kind)
                     feedback: list[tuple[Path, Path]] = []  # (rendered image, copy shown to the model)
                     if kind in SOURCE:
                         source = sample_stem(run_dir, model.name, task_id, SOURCE[kind], rep).with_suffix(".json")
@@ -436,6 +511,14 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                                   file=sys.stderr)
                             blocked += 1
                             continue
+                        if task.reference_sha256 and record.get("reference_sha256") != task.reference_sha256:
+                            raise ValueError(f"{source} used a different reference. Recollect {SOURCE[kind]} first.")
+                        if kind in REVISIONS and is_animated(kind):
+                            previous = record.get("input_mode", "frames")
+                            if previous != input_mode:
+                                raise ValueError(f"{source} used --input {previous}. Use the same input for its revision.")
+                            if send_gif and record.get("input_sha256") != reference["input_sha256"]:
+                                raise ValueError(f"{source} used a different GIF. Recollect {SOURCE[kind]} first.")
                         # A source page that failed its gates is still used; the dependency is recorded. Step 2
                         # keeps the gates stored with its source, so a later checker change does not alter its
                         # identity; revisions record the recomputed gates they were shown.
@@ -455,7 +538,8 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                                       file=sys.stderr)
                                 blocked += 1
                                 continue
-                            attached, described = revision_inputs(task, kind, source.with_suffix(""), render)
+                            attached, described = revision_inputs(task, kind, source.with_suffix(""), render,
+                                                                  input_mode=input_mode)
                             if missing := [p.name for p in attached if not p.is_file()]:
                                 print(f"{model.name} {task_id} {kind} r{rep}: source render lacks {missing}",
                                       file=sys.stderr)
@@ -486,7 +570,8 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                         else:
                             step1 = record.get("html")
                         depends = {"depends_on": depends}
-                    prompt = subject_prompt(corpus, task, kind, step1, revision, blender_version=blender_prompt_ver)
+                    prompt = subject_prompt(corpus, task, kind, step1, revision, blender_version=blender_prompt_ver,
+                                            input_mode=input_mode)
                     attached = images + [copy for _, copy in feedback]
 
                     if blender_kind:
@@ -599,7 +684,7 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                               "prompt_sha256": sha256_text(prompt), "width": task.width, "height": task.height,
                               "duration_ms": task.duration_ms,
                               **({"input_names": "neutral"} if attached else {}),
-                              "images": [p.relative_to(root).as_posix() for p in images], **depends},
+                              "images": [p.relative_to(root).as_posix() for p in images], **reference, **depends},
                         fn=fn, settings=settings, run_dir=run_dir))
     if unneeded:
         print(f"{unneeded} revision(s) not needed: the page passed its gates or cannot be repaired", file=sys.stderr)
@@ -716,27 +801,43 @@ def retired_samples(run_dir: Path) -> list[Path]:
 
 def rendered_images(task: Task, record: dict, render_dir: Path) -> list[tuple[str, Path, Frame | None, tuple[str, ...]]]:
     """(name, rendered image, matching reference keyframe, checklist questions) for review."""
-    frames = task.frames if is_animated(record["kind"]) else task.frames[:1]
+    frames = task.evaluation_frames if is_animated(record["kind"]) else task.frames[:1]
     images = [(f"frame_{i:02d}", render_dir / f"frame_{i:02d}.png", f, f.questions) for i, f in enumerate(frames)]
     if is_blender(record["kind"]):
         images += [(f"view_{v}", render_dir / f"view_{v}.png", None, task.views[v]) for v in VIEWS if v in task.views]
     return images
 
 
-def summary(corpus: Corpus, run_dir: Path) -> dict:
-    """Gate results per sample and per model and kind. Quality is judged by people in the gallery."""
+def summary(corpus: Corpus, run_dir: Path, *, score: bool = False) -> dict:
+    """Current gate results, optionally with reference fidelity on the original PNGs."""
+    from nwb import frontend_scoring
+
     rows, entries = {}, []
     for path, record in samples(run_dir):
+        task = corpus.task(record["task"])
+        if task.reference_sha256 and record.get("reference_sha256") != task.reference_sha256:
+            raise ValueError(f"{path}: changed task reference, collect again in a new run")
+        if record.get("input_mode") == "gif" and (
+                task.input_gif is None or record.get("input_sha256") != hashlib.sha256(task.input_gif.read_bytes()).hexdigest()):
+            raise ValueError(f"{path}: changed GIF input, collect again in a new run")
         render = render_current(record, path.with_suffix(""))
         gates = record["static_gates"] + (render["gates"] if render else [])
         status = "unrendered" if render is None else "gate failed" if gates else "passed"
         entries.append({"sample": rel(path, run_dir), "model": record["model"], "task": record["task"],
                         "kind": record["kind"], "rep": record["rep"], "status": status, "gates": gates})
+        if score:
+            timeline = task.evaluation_frames
+            entries[-1]["fidelity"] = frontend_scoring.measure(
+                entries[-1], record, [f.timestamp_ms for f in timeline], {f.timestamp_ms for f in task.inbetweens},
+                render, lambda i: timeline[i].image.read_bytes(), lambda name: (path.with_suffix("") / name).read_bytes())
         row = rows.setdefault((record["model"], record["kind"]), {"model": record["model"], "kind": record["kind"],
                                                                    "samples": 0, "passed": 0, "unrendered": 0})
         row["samples"] += 1
         row["passed"] += status == "passed"
         row["unrendered"] += status == "unrendered"
     order = sorted(rows.values(), key=lambda r: (r["model"], KINDS.index(r["kind"])))
-    return {"corpus": CORPUS, "experimental": True, "index_included": False, "review": "human",
-            "rows": order, "samples": entries}
+    result = {"corpus": CORPUS, "experimental": True, "index_included": False, "review": "human",
+              "rows": order, "samples": entries}
+    if score:
+        result["fidelity"] = frontend_scoring.summarize(entries, "working")
+    return result

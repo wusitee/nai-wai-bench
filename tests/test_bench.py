@@ -1,3 +1,4 @@
+import hashlib
 import json
 from types import SimpleNamespace
 
@@ -29,6 +30,21 @@ def test_bench_data_and_models_load(bench):
         shown = next(i for i in bench.items if i.id == item.control_for)
         assert item.prompt == shown.prompt and item.answers == shown.answers
         assert item.modality == "text" and not item.images and shown.images
+
+
+def test_core_image_review_covers_current_stimuli_and_grounding_keys(bench):
+    root = bench.root / "bench"
+    audit = json.loads((root / "annotations/core-gpt-6.3-astra.json").read_text())
+    items = {i.id: i for i in bench.items if i.modality == "vision"}
+    assert sorted(k for r in audit["reviews"] for k in r["items"]) == sorted(items)
+    for r in audit["reviews"]:
+        image = root / r["image"]
+        assert hashlib.sha256(image.read_bytes()).hexdigest() == r["sha256"]
+        for key in r["items"]:
+            assert items[key].images == (image,)
+            if items[key].answers:
+                assert r["grounding"] == items[key].answers
+                assert audit["protocol"]["grounding"] == items[key].prompt
 
 
 def test_judge_prompts_list_every_criterion(bench):
