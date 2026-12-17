@@ -5,8 +5,10 @@ stopped; samples that errored are retried on the next invocation.
 """
 
 import json
+import math
 import shutil
 import sys
+import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -45,10 +47,45 @@ def is_done(job: Job) -> bool:
         record = read_json(job.out)
     except ValueError:
         return False
-    return "error" not in record and all(record.get(k) == v for k, v in job.base.items())
+    return isinstance(record, dict) and "error" not in record and all(record.get(k) == v for k, v in job.base.items())
 
 
-def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None = None) -> tuple[int, int]:
+class Budget:
+    """A spending cap for one collection command, in US dollars at the models' list prices (`price` in
+    models.toml). Once spent reaches the limit, jobs that have not started are skipped; calls already running
+    finish, so a run can end over the limit by up to its parallel calls. Failed calls count when the client
+    reported their usage."""
+
+    def __init__(self, limit: float, prices: dict[str, dict]):
+        self.limit, self.prices, self.spent, self.skipped = limit, prices, 0.0, 0
+        self.unpriced = False
+        self._lock = threading.Lock()
+
+    def cost(self, record: dict) -> float | None:
+        from nwb.scoring import token_cost  # scoring builds on this module's records, not the reverse
+
+        meta = record.get("meta") or {}
+        price = self.prices.get(record.get("judge", record.get("model")))
+        usd = token_cost(meta.get("tokens") or {}, price) if price else None
+        return usd if usd is not None else meta.get("cost_usd_reported")
+
+    def exhausted(self) -> bool:
+        with self._lock:
+            return self.unpriced or self.spent >= self.limit
+
+    def charge(self, record: dict) -> None:
+        cost = self.cost(record)
+        with self._lock:
+            if type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0:
+                self.unpriced = True
+            else:
+                self.spent += cost
+
+
+def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None = None,
+             budget: Budget | None = None) -> tuple[int, int]:
+    """Run the jobs not yet done and return (succeeded, failed). Jobs skipped by `budget` count as neither;
+    the budget keeps their number."""
     # Preflight the whole batch before logging or starting any paid calls.
     if not force:
         for job in jobs:
@@ -57,6 +94,8 @@ def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None
             try:
                 previous = read_json(job.out)
             except ValueError:
+                continue
+            if not isinstance(previous, dict):
                 continue
             settings_changed = "settings_id" in job.base and previous.get("settings_id") != job.base["settings_id"]
             subject_changed = ("judge" not in job.base and job.base.get("track") in ("understanding", "imagegen")
@@ -93,30 +132,53 @@ def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None
         with (run_dir / "collection.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({"time": utc_now(), "argv": sys.argv, **identity,
                                      "settings": involved}, ensure_ascii=False) + "\n")
-    failed = 0
+    failed = not_started = 0
 
-    def execute(job: Job) -> tuple[Job, dict, float]:
+    log_lock = threading.Lock()
+
+    def execute(job: Job) -> tuple[Job, dict | None, float]:
+        if budget is not None and budget.exhausted():
+            return job, None, 0.0
         started = time.monotonic()
         started_at = utc_now()
         try:
             record = {**job.base, **job.fn()}
         except Exception as e:  # recorded per sample so one failure doesn't stop the run
             record = {**job.base, "error": f"{type(e).__name__}: {e}"}
+            if isinstance(getattr(e, "meta", None), dict):
+                # The provider billed this call. A retry overwrites the sample, so its usage is also kept in
+                # the run's append-only failed_calls.jsonl.
+                record["meta"] = e.meta
+                if job.run_dir is not None:
+                    sample = job.out.relative_to(job.run_dir) if job.out.is_relative_to(job.run_dir) else job.out
+                    entry = {"time": utc_now(), "sample": sample.as_posix(), "error": record["error"][:500],
+                             "model": record.get("judge", record.get("model")), "meta": e.meta}
+                    with log_lock, (job.run_dir / "failed_calls.jsonl").open("a", encoding="utf-8") as stream:
+                        stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
         record.update(settings=job.settings, collected={"started_at": started_at,
                       "finished_at": utc_now(), **identity})
         write_json(job.out, record)
+        if budget is not None:
+            budget.charge(record)
         return job, record, time.monotonic() - started
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = [pool.submit(execute, j) for j in todo]
         for n, fut in enumerate(as_completed(futures), 1):
             job, record, seconds = fut.result()
+            if record is None:
+                not_started += 1
+                continue
             status = "ok"
             if "error" in record:
                 failed += 1
                 status = "ERROR " + record["error"][:300]
             print(f"[{n}/{len(todo)}] {job.label} ({seconds:.0f}s) {status}", file=sys.stderr)
-    return len(todo) - failed, failed
+    if budget is not None and not_started:
+        budget.skipped += not_started
+        print(f"budget stop (${budget.spent:.2f} known of ${budget.limit:.2f}): {not_started} job(s) not started",
+              file=sys.stderr)
+    return len(todo) - failed - not_started, failed
 
 
 def rel(path: Path, run_dir: Path) -> str:

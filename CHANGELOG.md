@@ -5,6 +5,15 @@ Software releases use semantic versions; suite ids version the evaluation panels
 
 ## Unreleased
 
+- Add cost guardrails to the experimental frontend track (#23). Before spending anything,
+  `nwb frontend collect` prints the selected tasks and kinds and a per-model cost estimate. The estimate
+  prices earlier samples' token use at list prices, and kinds without history are listed as not
+  estimated. On a terminal, collect then asks before starting (`--yes` skips the question).
+  `--max-cost USD` stops starting calls once the budget is spent. A failed call that the provider still
+  billed keeps its reported usage in the sample's `meta`, counts against the budget, and is appended to
+  `runs/<run>/failed_calls.jsonl`; for the Claude Code backend this covers output-limit errors.
+  `docs/frontend.md` lists measured per-kind costs, and `docs/contributing-results.md` marks the track as
+  optional and high-cost.
 - Retire the three.js 3D web track (`3d-*`) in the experimental frontend track in favor of Blender 3D
   (`blender-*`), removing the vendored three.js package, three.js prompts, and browser 3D rendering/gates.
   `nwb frontend collect --kinds` now defaults to `all` (`2d` SVG + `blender` 3D; pass `--kinds 2d` on
