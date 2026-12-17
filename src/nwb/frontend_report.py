@@ -89,7 +89,7 @@ def fidelity_table(summary: dict, *, bilingual: bool = False) -> str:
     names.append(label("复刻分", "Fidelity"))
     head = "".join(f"<th scope=col>{name}</th>" for name in names)
     body = []
-    for row in sorted(rows, key=lambda r: (r["task"], r["kind"], r["input"], -(r["score"] or 0), r["model"])):
+    for row in sorted(rows, key=lambda r: (r["task"], r["kind"], r["input"], r["score"] is None, -(r["score"] or 0), r["model"])):
         name = html.escape(row.get("label", summary.get("labels", {}).get(row["model"], row["model"])))
         settings = html.escape(row["settings_id"] or "–")
         if "run" in row:

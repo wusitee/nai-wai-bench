@@ -268,6 +268,10 @@ and hard timeout with process-group SIGKILL). If `blender`, `bwrap`, or a workin
 missing (unless explicitly bypassed with `NWB_BLENDER_ALLOW_NO_CGROUP=1`), Blender stages fail at preflight
 without an unsandboxed fallback.
 
+The directory limit is 256 entries. Full animated Relay renders allow 320 entries in Phase 2 to
+accommodate 295 outputs including loop checks and 216 preview frames. The byte limit remains 384 MiB.
+The updated Blender harness ID invalidates cached working renders, including those for shorter tasks.
+
 1. **Phase 1 (build, CPU-only sandbox):** mounts `scene.py` read-only and binds only two pre-created
    writable output files (`scene.blend` and `build_result.json`) inside a read-only `/job/out` directory
    so untrusted code cannot allocate host files or directories. Runs `blender_scripts/build.py` on an

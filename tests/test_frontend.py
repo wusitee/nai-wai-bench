@@ -304,20 +304,27 @@ def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code
     monkeypatch.setattr(frontend_render, "harness_id", lambda: "h")
     monkeypatch.setattr(frontend_results, "harness_id", lambda: "h")
     run = tmp_path / "runs" / "pub"
-    stem = frontend.sample_stem(run, "subject", "001", "2d-s2", 1)
-    write_json(stem.with_suffix(".json"), {"track": "frontend", "model": "subject", "task": "001", "kind": "2d-s2",
-                                           "rep": 1, "html": SVG_CSS_LOOP, "html_sha256": "x", "width": 240,
-                                           "height": 242, "settings": {"effort": "xhigh"},
-                                           "meta": {"seconds": 12.0, "tokens": {"output": 345}}})
-    stem.mkdir(parents=True)
-    frames = []
-    for i, t in enumerate(TIMES):
-        Image.new("RGB", (240, 242), (40 * i % 255, 200, 90)).save(stem / f"frame_{i:02d}.png")
-        frames.append({"file": f"frame_{i:02d}.png", "t": t})
-    loop = [Image.new("RGB", (240, 242), color) for color in ("gold", "orange")]
-    loop[0].save(stem / "preview.gif", save_all=True, append_images=loop[1:], duration=[100, 300], loop=0)
-    write_json(stem / "render.json", {"html_sha256": "x", "harness": "h", "gates": [], "frames": frames,
-                                      "preview": "preview.gif"})
+    # The short anchor GIF avoids encoding 360 frames twice. The scored PNG timeline is unchanged.
+    from dataclasses import replace
+    relay = corpus.task("relay")
+    corpus.tasks["relay"] = replace(relay, gif=relay.anchor_gif)
+    for task in (corpus.task("001"), corpus.task("relay")):
+        html = SVG_CSS_LOOP.replace("240 242", f"{task.width} {task.height}")
+        stem = frontend.sample_stem(run, "subject", task.id, "2d-s2", 1)
+        write_json(stem.with_suffix(".json"), {"track": "frontend", "model": "subject", "task": task.id, "kind": "2d-s2",
+                                               "rep": 1, "html": html, "html_sha256": "x", "width": task.width,
+                                               "height": task.height, "settings": {"effort": "xhigh"},
+                                               "reference_sha256": task.reference_sha256,
+                                               "meta": {"seconds": 12.0, "tokens": {"output": 345}}})
+        stem.mkdir(parents=True)
+        frames = []
+        for i, frame in enumerate(task.evaluation_frames):
+            Image.new("RGB", (task.width, task.height), (40 * i % 255, 200, 90)).save(stem / f"frame_{i:02d}.png")
+            frames.append({"file": f"frame_{i:02d}.png", "t": frame.timestamp_ms})
+        loop = [Image.new("RGB", (task.width, task.height), color) for color in ("gold", "orange")]
+        loop[0].save(stem / "preview.gif", save_all=True, append_images=loop[1:], duration=[100, 300], loop=0)
+        write_json(stem / "render.json", {"html_sha256": "x", "harness": "h", "gates": [], "frames": frames,
+                                          "preview": "preview.gif"})
     spec = ModelSpec("subject", "claude", "anthropic", "m", frozenset({"vision"}), {"label": "Subject"})
 
     snapshot, digest = frontend_results.sync(tmp_path, corpus, run, {"subject": spec})
@@ -336,7 +343,11 @@ def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code
     # A re-sync of unchanged inputs keeps the pin; a changed file breaks it.
     assert frontend_results.sync(tmp_path, corpus, run, {"subject": spec})[1] == digest
     files, loaded = frontend_results.load(tmp_path, "pub", digest)
-    quality = loaded["samples"][0]["fidelity"]
+    results = {entry["task"]: entry["fidelity"] for entry in loaded["samples"]}
+    assert results["relay"]["withheld"] is not None
+    ref = loaded["tasks"]["relay"]["frames"]
+    assert [f["t"] for f in ref if f.get("withheld")] == list(range(500, 18000, 1000))
+    quality = results["001"]
     assert len(quality["frames"]) == 8 and quality["motion"] is not None
     assert loaded["fidelity"]["rows"][0]["score"] == quality["score"]
     args = cli.build_parser().parse_args(["frontend", "score", "--snapshot", "--run", "*", "--html"])
@@ -356,6 +367,8 @@ def test_published_snapshot_is_pinned_web_media_and_pages_never_embed_model_code
     assert "passed, not revised" in page  # the missing revision of a passing page is not a gap
     assert (out / "frontend/m/subject/001/2d-s2__r1/preview.webp").is_file()
     overview = (out / "frontend/index.html").read_text()
+    assert "Withheld appearance" in overview
+    assert all(f"reference/relay/{f['file']}" not in overview for f in ref if f.get("withheld"))
     assert "class=belt-stage" in overview and "querySelectorAll('.belt-track')" in overview and "@keyframes" not in overview
 
 
