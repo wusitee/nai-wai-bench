@@ -399,6 +399,11 @@ def test_claude_answer_keeps_turns_continued_past_the_output_limit(monkeypatch):
     spec = ModelSpec("m", "claude", "anthropic", "claude-model", frozenset({"text"}), {"effort": "high"})
     resp = ClaudeBackend(spec).run(Request("hello"))
     assert resp.text == "<html><body></body></html>" and resp.meta["turns"] == 2
+    # A call that errors after the model ran is still billed; the error carries its usage.
+    events[-1] = {"type": "result", "is_error": True, "result": "output limit", "usage": {"output_tokens": 9}}
+    with pytest.raises(BackendError, match="output limit") as failed:
+        ClaudeBackend(spec).run(Request("hello"))
+    assert failed.value.meta["usage"] == {"output_tokens": 9}
 
 
 def test_batch_shims_refuse_arguments_cmd_exe_would_reinterpret(monkeypatch):

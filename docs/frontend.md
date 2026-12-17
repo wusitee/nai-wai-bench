@@ -406,6 +406,45 @@ and `gallery.html` with per-frame comparisons, the score table, gates and links 
 `score` reads current evidence without writing to the run. Collection and rendering skip finished
 work unless `--force` is set.
 
+### Cost and budget
+
+The frontend track costs far more per model than the two ranked suites, and it is optional for
+contributors. Median subject calls in the saved results, across all models:
+
+| Kind | Output tokens | Model time |
+|---|---:|---:|
+| `2d-s1` | 8,700 | 3 min |
+| `2d-s2` | 18,500 | 6 min |
+| `2d-s3` | 24,200 | 7 min |
+| `2d-mem` | 3,700 | 1.3 min |
+| `2d-mem2` | 4,700 | 2 min |
+
+At list prices, the default tasks with `--kinds 2d` and one rep (11 samples) come to about $2 for
+`gpt-6.2-sol`, $2.50 for `opus-5.5` and $16 for `fable-5.2-xhigh`. High-effort models can cost several
+times their median. The Blender 3D kinds run multi-turn tool loops and have no saved history yet. One
+contributor's pilot of the earlier full corpus spent about $74 at list prices before finishing half of
+one model's samples
+([#23](https://github.com/wusitee/nai-wai-bench/issues/23)).
+
+Before spending anything, `collect` prints the tasks and kinds it will run and a per-model estimate
+(`nwb.frontend_cost`). The estimate prices earlier samples' token use at each model's `price` in
+`models.toml`, using the model's own samples when it has at least three. It shows the median sample as
+"typical" and the 90th percentile as "high", and counts every revision as needed, so it is an upper
+bound on samples. Kinds without history are listed as not estimated. On a terminal, `collect` then asks
+before saving a new sample selection or starting collection. Use `--yes` to skip the question.
+Non-interactive runs never ask.
+
+`--max-cost USD` caps the command's spending at the selected models' list prices. Every selected model
+needs finite, nonnegative input and output rates. The budget uses reported cost when token usage
+is incomplete. If neither is available, collection stops with an error. Once the cap is reached,
+no new call starts and later stages are skipped. Calls already
+running finish, so a run can go over by at most its `--jobs` calls. Rerunning the command resumes. A call
+can fail after the provider has billed it, for example when Claude Code reaches its output limit. When the
+client reports that usage, the error is saved in the sample's `meta`, counts against the budget, and is
+appended to `runs/<run>/failed_calls.jsonl`, which keeps it after a retry replaces the sample. Priced
+at list prices, the estimate does not use Claude Code's own `total_cost_usd`. For cheaper runs, combine
+`--sample N`, `--kinds 2d` or single kinds such as `2d-s1`, and `--revise failed` (the default).
+
 ## Publishing
 
 Release builds read saved results, not working runs. Save a reviewed run as Git-ready results:

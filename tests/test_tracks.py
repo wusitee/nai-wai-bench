@@ -163,3 +163,43 @@ def test_cli_empty_collection_invocations_leave_no_log(tmp_path, command):
                            run_dir=tmp_path, jobs=1, force=False, track="all", judges="m")
     assert command(args, bench.root, bench, {"m": model}, {}) == 0
     assert not (tmp_path / "collection.jsonl").exists()
+
+
+def test_budget_stops_new_calls_and_counts_billed_failures(tmp_path):
+    import json
+    from nwb.backends import BackendError
+    from nwb.util import read_json
+
+    tok = {"input": 100_000, "output": 100_000}  # $1.10 at the price below
+
+    def billed_failure():
+        raise BackendError("output limit", meta={"tokens": tok})
+
+    jobs = [Job(tmp_path / f"{i}.json", str(i), {"model": "m"}, fn, run_dir=tmp_path)
+            for i, fn in enumerate([billed_failure] + [lambda: {"meta": {"tokens": tok}}] * 3)]
+    budget = tracks.Budget(2.0, {"m": {"input": 1.0, "output": 10.0}})
+    jobs[0].base.update(judge="m", model="subject")
+    assert tracks.run_jobs(jobs, 1, False, budget=budget) == (1, 1)
+    assert budget.skipped == 2 and round(budget.spent, 2) == 2.2 and not jobs[2].out.exists()
+    assert read_json(jobs[0].out)["meta"]["tokens"] == tok  # the failed call keeps what it was billed
+    logged = [json.loads(line) for line in (tmp_path / "failed_calls.jsonl").read_text().splitlines()]
+    assert [(e["model"], e["sample"], e["meta"]["tokens"]) for e in logged] == [("m", "0.json", tok)]
+    assert tracks.run_jobs(jobs[2:], 1, False, budget=budget) == (0, 0)
+
+
+def test_budget_finishes_in_flight_calls_and_stops_on_missing_cost(tmp_path):
+    from threading import Barrier
+
+    started = Barrier(2, timeout=5)
+
+    def call():
+        started.wait()
+        return {"meta": {"cost_usd_reported": 1}}
+
+    jobs = [Job(tmp_path / f"{i}.json", str(i), {}, call) for i in range(3)]
+    budget = tracks.Budget(1, {})
+    assert tracks.run_jobs(jobs, 2, False, budget=budget) == (2, 0)
+    assert budget.spent == 2 and budget.skipped == 1
+    budget = tracks.Budget(1, {})
+    budget.charge({"meta": {"tokens": {"output": 9}}})
+    assert budget.exhausted() and budget.unpriced
