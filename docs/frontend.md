@@ -351,10 +351,13 @@ Before spending anything, `collect` prints the tasks and kinds it will run and a
 `models.toml`, using the model's own samples when it has at least three. It shows the median sample as
 "typical" and the 90th percentile as "high", and counts every revision as needed, so it is an upper
 bound on samples. Kinds without history are listed as not estimated. On a terminal, `collect` then asks
-before starting; `--yes` skips the question, and non-interactive runs never ask.
+before saving a new sample selection or starting collection. Use `--yes` to skip the question.
+Non-interactive runs never ask.
 
 `--max-cost USD` caps the command's spending at the selected models' list prices. Every selected model
-needs a `price`. Once the cap is reached, no new call starts and later stages are skipped; calls already
+needs finite, nonnegative input and output rates. The budget uses reported cost when token usage
+is incomplete. If neither is available, collection stops with an error. Once the cap is reached,
+no new call starts and later stages are skipped. Calls already
 running finish, so a run can go over by at most its `--jobs` calls. Rerunning the command resumes. A call
 can fail after the provider has billed it, for example when Claude Code reaches its output limit. When the
 client reports that usage, the error is saved in the sample's `meta`, counts against the budget, and is

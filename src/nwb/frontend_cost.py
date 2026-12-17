@@ -8,13 +8,16 @@ needed one, so the sample count is an upper bound. Kinds without history (new ki
 are listed as not estimated rather than guessed.
 """
 
+import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
 from nwb.config import ModelSpec
-from nwb.frontend import MEMORY, Corpus, is_memory, sample_stem
+from nwb import frontend
+from nwb.frontend import MEMORY, Corpus, is_memory, sample_stem, stage
+from nwb.tracks import is_done
 from nwb.scoring import token_cost
 from nwb.util import read_json
 
@@ -25,19 +28,25 @@ SAMPLE = re.compile(r"(?P<kind>[a-z0-9-]+)__r\d+\.json$")
 def history(root: Path, run_dir: Path) -> dict[str, list[dict]]:
     """Kind → successful samples with reported tokens: {"model", "tokens", "seconds"}."""
     out: dict[str, list[dict]] = defaultdict(list)
-    seen: set[Path] = set()
+    seen = set()
     for base in [*sorted((root / "results" / "frontend").glob("*/frontend")), run_dir / "frontend"]:
         for path in sorted(base.glob("*/*/*__r*.json")):
-            if path in seen or not (m := SAMPLE.search(path.name)):
+            if not (m := SAMPLE.fullmatch(path.name)):
                 continue
-            seen.add(path)
             try:
                 record = read_json(path)
             except ValueError:
                 continue
-            tokens = (record.get("meta") or {}).get("tokens") or {}
-            if "error" in record or tokens.get("input") is None or tokens.get("output") is None:
+            if not isinstance(record, dict) or not isinstance(record.get("meta"), dict):
                 continue
+            tokens = record["meta"].get("tokens") or {}
+            if "error" in record or not isinstance(tokens, dict) or not all(
+                    isinstance(tokens.get(k), int) for k in ("input", "output")):
+                continue
+            identity = (base.parent.name, path.relative_to(base), record.get("collected", {}).get("started_at"))
+            if identity in seen:
+                continue
+            seen.add(identity)
             out[m["kind"]].append({"model": record.get("model"), "tokens": tokens,
                                    "seconds": (record.get("meta") or {}).get("seconds")})
     return out
@@ -45,24 +54,38 @@ def history(root: Path, run_dir: Path) -> dict[str, list[dict]]:
 
 def plan(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], kinds: list[str], reps: int,
          run_dir: Path, force: bool) -> dict[tuple[str, str], int]:
-    """(model, kind) → samples the collection may still call for. A sample counts as done when it was saved
-    without an error; revisions count as if every page needed one."""
-    out: dict[tuple[str, str], int] = defaultdict(int)
+    """Count potential calls. Only skip current jobs whose source will also be reused.
+
+    Revisions depend on future renders, so always include them in the upper bound.
+    """
+    pending = {}
     for model in models:
         for kind in kinds:
             for task_id in ([MEMORY] if is_memory(kind) else task_ids):
-                if task_id != MEMORY:
-                    corpus.task(task_id)  # unknown ids fail here, before anything is estimated
                 for rep in range(1, reps + 1):
                     path = sample_stem(run_dir, model.name, task_id, kind, rep).with_suffix(".json")
-                    if not force and path.is_file():
-                        try:
-                            if "error" not in read_json(path):
-                                continue
-                        except ValueError:
-                            pass
-                    out[model.name, kind] += 1
-    return dict(out)
+                    pending[path] = (model.name, kind)
+    if not force:
+        for number in (1, 2):
+            existing = {kind for path, (_, kind) in pending.items() if stage(kind) == number and path.is_file()}
+            if not existing:
+                continue
+            jobs, _ = frontend.collect_jobs(corpus, models, task_ids, sorted(existing), reps, run_dir, stage_no=number)
+            for job in jobs:
+                source = job.base.get("depends_on", {}).get("sample")
+                if (not source or run_dir / source not in pending) and is_done(job):
+                    pending.pop(job.out, None)
+    return dict(Counter(pending.values()))
+
+
+def price_for(model: ModelSpec) -> dict | None:
+    price = model.options.get("price")
+    if not isinstance(price, dict) or not {"input", "output"} <= price.keys():
+        return None
+    for key in ("input", "output", "cached_input", "cache_write"):
+        if key in price and (type(price[key]) not in (int, float) or not math.isfinite(price[key]) or price[key] < 0):
+            return None
+    return price
 
 
 def _quantile(values: list[float], q: float) -> float:
@@ -74,11 +97,11 @@ def _quantile(values: list[float], q: float) -> float:
 
 
 def estimate(planned: dict[tuple[str, str], int], models: list[ModelSpec], hist: dict[str, list[dict]]) -> dict:
-    """Per model: samples, typical and high USD (None without a price), seconds of model time, and the
+    """Per model: samples, typical and high USD (flagged when unpriced), seconds of model time, and the
     kinds that could not be estimated."""
     rows = {}
     for model in models:
-        price = model.options.get("price")
+        price = price_for(model)
         row = {"samples": 0, "typical": 0.0, "high": 0.0, "seconds": 0.0, "unpriced": not price,
                "unknown": []}
         for (name, kind), n in sorted(planned.items()):

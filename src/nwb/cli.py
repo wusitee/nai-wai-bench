@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import os
 import random
 import sys
@@ -183,7 +184,8 @@ def cmd_frontend(args, root, models, defaults) -> int:
                 if args.kinds == "all":
                     raise ValueError(f"{e} (pass --kinds 2d to collect only 2D SVG samples)") from e
                 raise
-        task_ids = (_frontend_sample(args, corpus, run_dir) if args.sample is not None
+        draw = _frontend_sample(args, corpus, run_dir) if args.sample is not None else None
+        task_ids = (draw["tasks"] if draw
                     else list(corpus.default_tasks) if args.tasks == "default"
                     else list(corpus.tasks) if args.tasks == "all"
                     else [t.strip() for t in args.tasks.split(",") if t.strip()])
@@ -194,6 +196,13 @@ def cmd_frontend(args, root, models, defaults) -> int:
         budget = _frontend_budget(args, root, corpus, run_dir, selected, task_ids, kinds)
         if budget is False:
             return 1
+        if draw and not _publish_draw(run_dir, draw):
+            # A concurrent first collector may have selected different tasks. Confirm the actual draw.
+            task_ids = _frontend_sample(args, corpus, run_dir)["tasks"]
+            if task_ids != draw["tasks"]:
+                budget = _frontend_budget(args, root, corpus, run_dir, selected, task_ids, kinds)
+                if budget is False:
+                    return 1
         ok = failed = 0
         stopped = False  # by the budget, with work left
         for stage_no in (1, 2, 3):  # later prompts embed or pre-populate the collected stage they build on
@@ -210,6 +219,9 @@ def cmd_frontend(args, root, models, defaults) -> int:
             done, bad = tracks.run_jobs(jobs, args.jobs, args.force, run_dir=run_dir, budget=budget)
             # A sample that cannot be collected because its source is missing counts as a failure.
             ok, failed = ok + done, failed + bad + blocked
+        if budget is not None and budget.unpriced:
+            print("stopped by --max-cost: missing call cost or usage, unable to verify spending", file=sys.stderr)
+            return _finish(ok, failed) or 1
         if budget is not None and (stopped or budget.skipped):
             print(f"stopped by --max-cost after ${budget.spent:.2f}: later samples were not collected; "
                   "rerun with a larger budget to resume", file=sys.stderr)
@@ -240,16 +252,17 @@ def _frontend_budget(args, root, corpus, run_dir, selected, task_ids, kinds):
     from nwb import frontend_cost
 
     if args.max_cost is not None:
-        if not args.max_cost > 0:
+        if not math.isfinite(args.max_cost) or args.max_cost <= 0:
             raise ValueError("--max-cost must be a positive amount in US dollars")
-        if unpriced := [m.name for m in selected if not m.options.get("price")]:
+        if unpriced := [m.name for m in selected if not frontend_cost.price_for(m)]:
             raise ValueError(f"--max-cost needs a list price for {', '.join(unpriced)} (`price` in models.toml)")
     planned = frontend_cost.plan(corpus, selected, task_ids, kinds, args.reps, run_dir, args.force)
     rows = frontend_cost.estimate(planned, selected, frontend_cost.history(root, run_dir))
     print(f"tasks: {', '.join(task_ids)} | kinds: {', '.join(kinds)} | reps: {args.reps}", file=sys.stderr)
     print(frontend_cost.report(rows, args.jobs, args.max_cost), file=sys.stderr)
     if not args.yes and sys.stdin.isatty() and sum(r["samples"] for r in rows.values()):
-        if input("Start collecting? [y/N] ").strip().lower() not in ("y", "yes"):
+        print("Start collecting? [y/N] ", file=sys.stderr, end="", flush=True)
+        if sys.stdin.readline().strip().lower() not in ("y", "yes"):
             print("cancelled; nothing was collected", file=sys.stderr)
             return False
     if args.max_cost is None:
@@ -257,7 +270,7 @@ def _frontend_budget(args, root, corpus, run_dir, selected, task_ids, kinds):
     return tracks.Budget(args.max_cost, {m.name: m.options["price"] for m in selected})
 
 
-def _frontend_sample(args, corpus, run_dir) -> list[str]:
+def _frontend_sample(args, corpus, run_dir) -> dict:
     """Draw the run's tasks, or reuse the draw recorded in the run so every model gets the same tasks."""
     from nwb import frontend
 
@@ -277,20 +290,26 @@ def _frontend_sample(args, corpus, run_dir) -> list[str]:
     path = run_dir / "frontend" / "selection.json"
     criteria = {"size": args.sample, "focus": focuses, "difficulty": difficulties}
 
-    def reuse(recorded: dict) -> list[str]:
+    if path.exists():
+        recorded = read_json(path)
         if ({k: recorded[k] for k in criteria} != criteria
                 or (args.seed is not None and args.seed != recorded["seed"])):
             raise ValueError(f"{path} already records a different draw (seed {recorded['seed']}, "
                              f"{recorded['tasks']}); use another run or the same options")
         print(f"reusing the run's sampled tasks (seed {recorded['seed']}): {', '.join(recorded['tasks'])}")
-        return recorded["tasks"]
-
-    if path.exists():
-        return reuse(read_json(path))
+        return recorded
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1 << 31)
     tasks = frontend.sample_tasks(corpus, args.sample, seed, focuses, difficulties)
+    return {"seed": seed, **criteria, "tasks": tasks}
+
+
+def _publish_draw(run_dir: Path, draw: dict) -> bool:
+    """Publish only confirmed selections. A different winner must be checked against the CLI options."""
+    path = run_dir / "frontend" / "selection.json"
+    if path.exists():
+        return read_json(path) == draw
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps({"seed": seed, **criteria, "tasks": tasks}, indent=2, ensure_ascii=False) + "\n"
+    payload = json.dumps(draw, indent=2, ensure_ascii=False) + "\n"
     # Publish atomically without overwriting: if another collector won the race, reuse or reject its draw.
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".selection.", suffix=".tmp")
     tmp_path = Path(tmp_name)
@@ -300,11 +319,11 @@ def _frontend_sample(args, corpus, run_dir) -> list[str]:
         try:
             os.link(tmp_path, path)
         except FileExistsError:
-            return reuse(read_json(path))
+            return False
     finally:
         tmp_path.unlink(missing_ok=True)
-    print(f"sampled tasks (seed {seed}): {', '.join(tasks)}")
-    return tasks
+    print(f"sampled tasks (seed {draw['seed']}): {', '.join(draw['tasks'])}")
+    return True
 
 
 def select_names(models, spec: str) -> list[str]:

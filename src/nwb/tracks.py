@@ -5,6 +5,7 @@ stopped; samples that errored are retried on the next invocation.
 """
 
 import json
+import math
 import shutil
 import sys
 import threading
@@ -46,7 +47,7 @@ def is_done(job: Job) -> bool:
         record = read_json(job.out)
     except ValueError:
         return False
-    return "error" not in record and all(record.get(k) == v for k, v in job.base.items())
+    return isinstance(record, dict) and "error" not in record and all(record.get(k) == v for k, v in job.base.items())
 
 
 class Budget:
@@ -57,22 +58,28 @@ class Budget:
 
     def __init__(self, limit: float, prices: dict[str, dict]):
         self.limit, self.prices, self.spent, self.skipped = limit, prices, 0.0, 0
+        self.unpriced = False
         self._lock = threading.Lock()
 
-    def cost(self, record: dict) -> float:
+    def cost(self, record: dict) -> float | None:
         from nwb.scoring import token_cost  # scoring builds on this module's records, not the reverse
 
         meta = record.get("meta") or {}
-        price = self.prices.get(record.get("model"))
+        price = self.prices.get(record.get("judge", record.get("model")))
         usd = token_cost(meta.get("tokens") or {}, price) if price else None
-        return usd if usd is not None else float(meta.get("cost_usd_reported") or 0)
+        return usd if usd is not None else meta.get("cost_usd_reported")
 
     def exhausted(self) -> bool:
-        return self.spent >= self.limit
+        with self._lock:
+            return self.unpriced or self.spent >= self.limit
 
     def charge(self, record: dict) -> None:
+        cost = self.cost(record)
         with self._lock:
-            self.spent += self.cost(record)
+            if type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0:
+                self.unpriced = True
+            else:
+                self.spent += cost
 
 
 def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None = None,
@@ -87,6 +94,8 @@ def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None
             try:
                 previous = read_json(job.out)
             except ValueError:
+                continue
+            if not isinstance(previous, dict):
                 continue
             settings_changed = "settings_id" in job.base and previous.get("settings_id") != job.base["settings_id"]
             subject_changed = ("judge" not in job.base and job.base.get("track") in ("understanding", "imagegen")
@@ -123,7 +132,7 @@ def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None
         with (run_dir / "collection.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({"time": utc_now(), "argv": sys.argv, **identity,
                                      "settings": involved}, ensure_ascii=False) + "\n")
-    failed = 0
+    failed = not_started = 0
 
     log_lock = threading.Lock()
 
@@ -141,10 +150,11 @@ def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None
                 # the run's append-only failed_calls.jsonl.
                 record["meta"] = e.meta
                 if job.run_dir is not None:
+                    sample = job.out.relative_to(job.run_dir) if job.out.is_relative_to(job.run_dir) else job.out
+                    entry = {"time": utc_now(), "sample": sample.as_posix(), "error": record["error"][:500],
+                             "model": record.get("judge", record.get("model")), "meta": e.meta}
                     with log_lock, (job.run_dir / "failed_calls.jsonl").open("a", encoding="utf-8") as stream:
-                        stream.write(json.dumps({"time": utc_now(), "sample": (job.out.relative_to(job.run_dir) if job.out.is_relative_to(job.run_dir) else job.out).as_posix(),
-                                                 "model": record.get("model"), "error": record["error"][:500],
-                                                 "meta": e.meta}, ensure_ascii=False) + "\n")
+                        stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
         record.update(settings=job.settings, collected={"started_at": started_at,
                       "finished_at": utc_now(), **identity})
         write_json(job.out, record)
@@ -157,17 +167,18 @@ def run_jobs(jobs: list[Job], workers: int, force: bool, *, run_dir: Path | None
         for n, fut in enumerate(as_completed(futures), 1):
             job, record, seconds = fut.result()
             if record is None:
-                budget.skipped += 1
+                not_started += 1
                 continue
             status = "ok"
             if "error" in record:
                 failed += 1
                 status = "ERROR " + record["error"][:300]
             print(f"[{n}/{len(todo)}] {job.label} ({seconds:.0f}s) {status}", file=sys.stderr)
-    if budget is not None and budget.skipped:
-        print(f"budget reached (${budget.spent:.2f} of ${budget.limit:.2f}): {budget.skipped} job(s) not started",
+    if budget is not None and not_started:
+        budget.skipped += not_started
+        print(f"budget stop (${budget.spent:.2f} known of ${budget.limit:.2f}): {not_started} job(s) not started",
               file=sys.stderr)
-    return len(todo) - failed - (budget.skipped if budget is not None else 0), failed
+    return len(todo) - failed - not_started, failed
 
 
 def rel(path: Path, run_dir: Path) -> str:
