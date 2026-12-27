@@ -61,6 +61,9 @@ for line in sys.stdin:
         if os.environ.get("FAKE_PI_MCP_MODE"):
             turns = int(os.environ.get("FAKE_PI_MCP_TURNS", "2"))
             session_messages = [{"role": "user", "content": command["message"]}]
+            if os.environ.get("FAKE_PI_MCP_RETRY"):  # a refused request ends the agent loop, then pi retries in session
+                refused = {"role": "assistant", "content": [], "stopReason": "error", "errorMessage": "429"}
+                send({"type": "agent_end", "messages": [*session_messages, refused]})
             for t in range(turns):
                 is_last = (t == turns - 1) and not os.environ.get("FAKE_PI_MCP_ALWAYS_TOOL")
                 if not is_last:

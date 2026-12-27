@@ -525,7 +525,8 @@ def test_backends_agent_mode_argv_max_turns_tool_audit_and_mixed_log(tmp_path, m
     monkeypatch.setattr(PiBackend, "command", lambda self, **kw: [sys.executable, str(fake_pi), *orig_pi_cmd(self, **kw)[1:]])
     monkeypatch.setattr("nwb.backends.pi.cli_version", lambda _: "1.5.2")
     p_spec = ModelSpec("p", "pi", "v", "tokenrhythm/hy4", frozenset({"vision"}),
-                       {"effort": "high", "env": {"PI_CODING_AGENT_DIR": str(src_agent_dir), "FAKE_PI_MCP_MODE": "1"}})
+                       {"effort": "high", "env": {"PI_CODING_AGENT_DIR": str(src_agent_dir), "FAKE_PI_MCP_MODE": "1",
+                                                  "FAKE_PI_MCP_RETRY": "1"}})
     p_resp = PiBackend(p_spec).run(Request(
         prompt="model", mcp_servers=[srv], allowed_tools=["mcp__nwb_blender__write_scene"], max_turns=5,
     ))
@@ -571,7 +572,7 @@ def test_backends_agent_mode_argv_max_turns_tool_audit_and_mixed_log(tmp_path, m
 
 
 def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
-    from nwb.backends.acp import AcpConnection, _build_acp_allowed_map
+    from nwb.backends.acp import AcpConnection, _build_acp_allowed_map, _unmatched_tool_label, compact
 
     srv = McpServer(name="nwb_blender", command=["python3"], args=["-m", "nwb.blender_mcp"])
     allowed_map = _build_acp_allowed_map([srv], ["nwb_blender.write_scene", "nwb_blender.render_preview"])
@@ -616,9 +617,25 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     # Bookkeeping planning checklists pass Blender tool audits without leaking into web kinds.
     assert frontend.disallowed_tools({"kind": "blender-s1", "meta": {"tools_used": ["nwb_blender.write_scene", "todo_list", "SetTodoList"]}}) == []
     assert frontend.disallowed_tools({"kind": "2d-s1", "meta": {"tools_used": ["todo_list"]}}) == ["todo_list"]
-    # Kimi's deferred-schema loader passes only when every tool it loads is allowed.
-    load = "Loading mcp__nwb_blender__read_scene, mcp__nwb_blender__write_scene"
-    assert frontend.disallowed_tools({"kind": "blender-s1", "meta": {"tools_used": [load, f"{load}, Shell"]}}) == [f"{load}, Shell"]
+    # Kimi's deferred-schema loader passes only when its structured call, not just its title, loads allowed tools.
+    names = ["mcp__nwb_blender__read_scene", "mcp__nwb_blender__write_scene"]
+    load = {"title": f"Loading {', '.join(names)}", "kind": "other", "rawInput": {"names": names}}
+    allowed = {n: n.replace("mcp__nwb_blender__", "nwb_blender.") for n in names}
+    for change, ok in [
+        ({}, True),
+        ({"title": f"{load['title']}, Shell", "rawInput": {"names": [*names, "Shell"]}}, False),
+        ({"rawInput": {"names": [*names, "Shell"]}}, False),
+        ({"rawInput": {"command": "cat /private/example"}}, False),
+        ({"rawInput": {"names": names, "command": "id"}}, False),
+        ({"kind": "execute"}, False),
+        ({"_meta": {"server": "other_srv", "tool": "read_scene"}}, False),
+        ({"server": "other_srv"}, False),
+    ]:
+        call = {**load, **change}
+        label = _unmatched_tool_label(call, allowed)
+        record = {"kind": "blender-s1", "meta": {"tools_used": [label], "tool_calls": [compact(call)]}}
+        assert frontend.disallowed_tools(record) == ([] if ok else [label]), change
+    assert frontend.disallowed_tools({"kind": "blender-s1", "meta": {"tools_used": [load["title"]]}}) == [load["title"]]
 
     # Full subprocess ACP round-trip enforces mode="default" (ignoring stale pre-configure yolo updates),
     # propagates qualified identity from request_permission into tools_used, and prefers /usage totals.

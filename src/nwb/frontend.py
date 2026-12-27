@@ -7,6 +7,7 @@ directory with the same stem. Every stage resumes like the other tracks.
 """
 
 import hashlib
+import json
 import os
 import random
 import re
@@ -726,10 +727,18 @@ def tool_use(record: dict) -> list[str]:
     return [*meta.get("tools_used", []), *(p.get("tool") or "tool" for p in meta.get("permissions", []))]
 
 
-def _loads_only_blender_tools(name: str) -> bool:
-    """Whether a tool call only loads the schemas of allowed `nwb_blender` tools."""
-    return name.startswith(TOOL_LOADER_PREFIX) and \
-        set(name.removeprefix(TOOL_LOADER_PREFIX).split(", ")) <= BLENDER_ALLOWED_TOOLS
+def _loads_only_blender_tools(label: str, call: dict) -> bool:
+    """Whether a recorded tool call only loads the schemas of allowed `nwb_blender` tools. The title is display
+    text, so the call's kind and arguments must agree with it and no other tool identity may be recorded."""
+    if call.get("title") != label or call.get("kind") != "other" or call.keys() & {"name", "tool", "server", "_meta"}:
+        return False
+    try:
+        args = json.loads(call.get("rawInput") or "")
+    except ValueError:
+        return False
+    names = args.get("names") if isinstance(args, dict) and args.keys() == {"names"} else None
+    return isinstance(names, list) and bool(names) and all(isinstance(n, str) for n in names) and \
+        set(names) <= BLENDER_ALLOWED_TOOLS and label == TOOL_LOADER_PREFIX + ", ".join(names)
 
 
 def disallowed_tools(record: dict) -> list[str]:
@@ -740,7 +749,10 @@ def disallowed_tools(record: dict) -> list[str]:
         return tool_use(record)
     meta = record.get("meta") or {}
     permitted = BLENDER_ALLOWED_TOOLS | BLENDER_BOOKKEEPING_TOOLS
-    bad = [t for t in meta.get("tools_used", []) if t not in permitted and not _loads_only_blender_tools(t)]
+    # ACP records one `tool_calls` entry per `tools_used` label, in the same order.
+    calls = meta.get("tool_calls") or []
+    bad = [t for i, t in enumerate(meta.get("tools_used", []))
+           if t not in permitted and not _loads_only_blender_tools(t, calls[i] if i < len(calls) else {})]
     for p in meta.get("permissions", []):
         name = p.get("tool") or "tool"
         decision = str(p.get("decision") or "")
