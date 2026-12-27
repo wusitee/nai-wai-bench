@@ -1,0 +1,79 @@
+{
+  "settings_id": "fba0fc925f58e554",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "vendor": "deepseek",
+  "item": "recognize_en",
+  "modality": "vision",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Who is this character, and which internet meme is this image from? Does the meme have other names?",
+  "images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "answer": "This is **Gudetama's**... no — it's actually a 3D-rendered yellow creature commonly known as the **\"Laughing Yellow Blob\"** or **\"Laughing Pokemon\"**... Let me be precise from what I know:\n\nThe character is a chubby, yellow, turtle/dinosaur-like creature laughing while clutching its belly. It comes from the **\"Laughing Turtle\" / \"Laughing Yellow Creature\"** meme — specifically, the image is from a viral 3D animation clip, and it's widely identified online as **\"That One Laughing Yellow Guy\"** or the **\"Laughing Totoro\"**... \n\nHonestly, I should admit uncertainty rather than guess. My best recollection: this is the character from the Chinese/TikTok meme often called **\"哈哈怪\" (Haha Monster / Laughing Monster)** or **\"黄色大笑怪\"**, also known as the **\"Belly Laugh Creature\"** meme. It is often misattributed to Pokémon or to *Gudetama*, but it's actually an original 3D character from a short animation that spread as a reaction GIF/sticker.\n\nI don't have confident enough knowledge to give you a definitive character name or the exact meme origin — I'd rather tell you that than invent one. The image is definitely the \"laughing/chuckling belly-laugh creature\" reaction meme (used in Chinese and English meme circles as \"laughing fat yellow guy\"), but I can't reliably confirm its canonical name or alternate titles from memory alone.",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 4.1,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "off"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 1115,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "off",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "off"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:32:19Z",
+    "finished_at": "2026-12-14T13:32:23Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

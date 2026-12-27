@@ -1,0 +1,115 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/hy4/knowledge_en__r1.json",
+  "target_sha256": "872e46a82704ff2ed7acb5dd2203e772583b23deabeee9dbcb27826406b35dd8",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "a3be4ec24fa2aad1",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "hy4",
+  "scores": {
+    "base_character": 2,
+    "ai_variant": 1,
+    "xingye_origin": 0,
+    "aliases": 1,
+    "naiwa": 2,
+    "laugh_pose": 1,
+    "junti_quan": 0,
+    "official_reply": 0,
+    "trait_variants": 1,
+    "rarity_titles": 0
+  },
+  "hallucinations": [
+    "Describes the typical 大笑奶龙 pose as 'head thrown back / whole body shaking', which contradicts the iconic hunched-forward, belly-clutching 捧腹大笑 pose"
+  ],
+  "rationale": "The answer correctly identifies the base character, says the variant is non-official and frog-like, and notes the 奶蛙 name, while honestly hedging on origin. It misses the 星野 origin, the 军体拳 remix, the official-reply copypasta, the rarity-title genre and the 变异奶龙 alias, and it gets the laughing pose partly wrong.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 2, \"ai_variant\": 1, \"xingye_origin\": 0, \"aliases\": 1, \"naiwa\": 2, \"laugh_pose\": 1, \"junti_quan\": 0, \"official_reply\": 0, \"trait_variants\": 1, \"rarity_titles\": 0}, \"hallucinations\": [\"Describes the typical 大笑奶龙 pose as 'head thrown back / whole body shaking', which contradicts the iconic hunched-forward, belly-clutching 捧腹大笑 pose\"], \"rationale\": \"The answer correctly identifies the base character, says the variant is non-official and frog-like, and notes the 奶蛙 name, while honestly hedging on origin. It misses the 星野 origin, the 军体拳 remix, the official-reply copypasta, the rarity-title genre and the 变异奶龙 alias, and it gets the laughing pose partly wrong.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 13.0,
+    "turns": 1,
+    "tokens": {
+      "input": 5033,
+      "cached_input": 0,
+      "cache_write": 5031,
+      "output": 1143,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0636849,
+    "tools_used": [],
+    "cost_usd": 0.0636849,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 5031,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1143,
+      "output_tokens_details": {
+        "thinking_tokens": 829
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 5031,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1143,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 5031,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5031
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-05T13:25:44Z",
+    "finished_at": "2026-12-05T13:25:57Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

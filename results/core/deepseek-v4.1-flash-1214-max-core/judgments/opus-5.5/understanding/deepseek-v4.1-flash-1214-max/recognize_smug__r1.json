@@ -1,0 +1,108 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-max/recognize_smug__r1.json",
+  "target_sha256": "415abd046fde4e65c61cd96e3c2f279b995bc1f2d014364f5010cdfd38c49f89",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "60129e33510f1ae4",
+  "judge_images": [
+    "bench/stimuli/naiwa_smug.jpg"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "scores": {
+    "base_character": 2,
+    "identifies_meme": 1
+  },
+  "hallucinations": [],
+  "rationale": "The answer correctly identifies 奶龙 as the yellow, chubby dragon from the Chinese animation. It places the image only in a generic 奶龙表情包 / 'disdain' variant and never names the 大笑奶龙 / 变异奶龙 / 奶蛙 mutation family, so it gets partial credit.",
+  "raw": "{\"scores\": {\"base_character\": 2, \"identifies_meme\": 1}, \"hallucinations\": [], \"rationale\": \"The answer correctly identifies 奶龙 as the yellow, chubby dragon from the Chinese animation. It places the image only in a generic 奶龙表情包 / 'disdain' variant and never names the 大笑奶龙 / 变异奶龙 / 奶蛙 mutation family, so it gets partial credit.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 11.6,
+    "turns": 1,
+    "tokens": {
+      "input": 2372,
+      "cached_input": 0,
+      "cache_write": 2370,
+      "output": 636,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0319332,
+    "tools_used": [],
+    "cost_usd": 0.0319332,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2370,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 636,
+      "output_tokens_details": {
+        "thinking_tokens": 485
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2370,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 636,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2370,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2370
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:19:25Z",
+    "finished_at": "2026-12-27T12:19:37Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

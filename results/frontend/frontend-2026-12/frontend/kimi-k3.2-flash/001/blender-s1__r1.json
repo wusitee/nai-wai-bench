@@ -1,0 +1,501 @@
+{
+  "settings_id": "2383957b35acbdb8",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "kimi-k3.2-flash",
+  "vendor": "moonshot",
+  "task": "001",
+  "kind": "blender-s1",
+  "rep": 1,
+  "prompt_sha256": "3d6131f61b5a5896e2de03e0215d51589c46d70936b0bebd00cc155cc03bcb19",
+  "width": 240,
+  "height": 242,
+  "duration_ms": 1500,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/001/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x242 px frame from an animated GIF. Rebuild the scene in 3D in Blender using Python (`scene.py`).\n\nTask (Blender 3D, static): iteratively write and preview `scene.py` so that the Cycles render from your reference camera reproduces the image as faithfully as you can: characters, proportions, poses, facial expressions, hands, props, lighting, background, and colors — while forming solid, well-proportioned 3D characters from the side, back, three-quarter, and top angles. A later step will animate your `scene.py`, so keep the scene well structured.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x242 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x242 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "I'll build an initial procedural scene with two rounded yellow characters, dark hands and eyes, belly patches, desk, notebooks, pen, and classroom background, then render previews from all required angles.The first render has the overall layout right. Comparing with the reference, I'll smooth the body silhouettes (removing the neck pinch and remesh rings), warm and deepen the yellow, enlarge/reposition the eyes and smiles, move the shoulder hand out of the body volume, fix the chalkboard left edge, and tone down the white pages and belly patches.The golden color and layout are closer now. Next I'll raise the head crowns and right-side eyes to match the reference spacing, widen the smiles, lift the central hands and pen into view, and replace the grey gap behind the desk with warm wood.The remeshed spheres still show faint latitude ripples on the back, and the right smile sank into the body union. I'll switch both bodies to smooth single-mesh parametric teardrop surfaces with subdivision, place eyes and mouths by raycasting onto the actual body mesh, angle the right forearm diagonally, and add handwriting marks on larger notebooks.The parametric profile produced pointed tips because the end control radii went to zero. I'll fix the pole math so the caps close spherically, replace the protruding belly ellipsoids with body-conforming shells, and refine the right forearm and eyes.Bodies are now smooth and clean from all angles, and conforming bellies look integrated. For the final fidelity pass I'll give the head domes exact ellipsoidal curvature, tuck the inner/outer arms into the torso silhouettes so they don't read as separate sticks, bring the pen forward into clear view, brighten the notebook pages, and lift the central hands slightly.The scene is close to the reference and all gates pass. I'll make a final small adjustment to lift the right character's outer eye, raise the two central resting hands and forearm so they sit at the reference height on the notebooks, and bring both open books slightly further into frame.All checks pass and all four novel views look solid. I'll make one last small material/orientation tweak to the dark hands to better match the reference charcoal tone and finger silhouette, then run a final verification render.Rebuilt the reference scene procedurally in `scene.py` and verified it with Cycles previews from the reference camera and all four harness views (`side`, `back`, `three_quarter`, `top`). All automated gates pass (`gates: []`), the script runs cleanly, and the file is about 23.5 KB.\n\nWhat's included:\n- Two smooth, solid 3D yellow characters in `Characters/character-left` and `Characters/character-right`, each with separate named meshes for the subdivided body, body-conforming cream belly shell, glossy dark eyes, curved smile, posed arms, three-fingered charcoal hands, and props (pen with metal tip for the left character, shoulder-patting arm for the right).\n- Warm wooden desk with wood-grain shader, two open notebooks with ruled pages and covers, a loose sheet, and a pencil.\n- Classroom background with warm wall, rear wooden desk, and dark green chalkboard with wooden frame on the left and bottom edges, matching the reference framing.\n- Soft warm area lighting and world fill, Cycles with `Standard` view transform, `look='None'`, `exposure=0`, `gamma=1`, reference camera assigned to `scene.camera`, and the harness timing settings left unchanged.",
+  "script": "import bpy\nimport bmesh\nimport math\nfrom mathutils import Vector, Matrix\n\nscene = bpy.context.scene\nbpy.ops.object.select_all(action='SELECT')\nbpy.ops.object.delete(use_global=False)\nfor block in list(bpy.data.collections):\n    bpy.data.collections.remove(block)\nfor block in list(bpy.data.meshes):\n    bpy.data.meshes.remove(block)\nfor block in list(bpy.data.materials):\n    bpy.data.materials.remove(block)\n\ndef new_col(name, parent=None):\n    c = bpy.data.collections.new(name)\n    if parent is None:\n        scene.collection.children.link(c)\n    else:\n        parent.children.link(c)\n    return c\n\nchars_col = new_col('Characters')\nleft_col = new_col('character-left', chars_col)\nright_col = new_col('character-right', chars_col)\nenv_col = new_col('Environment')\nlight_col = new_col('Lights')\n\nscene.render.engine = 'CYCLES'\nscene.render.resolution_x = 240\nscene.render.resolution_y = 242\nscene.render.resolution_percentage = 100\nscene.view_settings.view_transform = 'Standard'\nscene.view_settings.look = 'None'\nscene.view_settings.exposure = 0.0\nscene.view_settings.gamma = 1.0\nscene.cycles.samples = 48\nscene.cycles.use_denoising = True\n\ndef simple_mat(name, color, roughness=0.5, metallic=0.0, subsurface=0.0, spec=0.5):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    bsdf = m.node_tree.nodes.get('Principled BSDF')\n    bsdf.inputs['Base Color'].default_value = color\n    bsdf.inputs['Roughness'].default_value = roughness\n    bsdf.inputs['Metallic'].default_value = metallic\n    if 'Specular IOR Level' in bsdf.inputs:\n        bsdf.inputs['Specular IOR Level'].default_value = spec\n    if subsurface > 0 and 'Subsurface Weight' in bsdf.inputs:\n        bsdf.inputs['Subsurface Weight'].default_value = subsurface\n        bsdf.inputs['Subsurface Radius'].default_value = (1.0, 0.55, 0.15)\n        bsdf.inputs['Subsurface Scale'].default_value = 0.10\n    return m\n\nyellow_mat = simple_mat('Nailong Yellow', (1.0, 0.52, 0.02, 1), roughness=0.44, subsurface=0.14, spec=0.35)\nbelly_mat = simple_mat('Cream Belly', (0.84, 0.68, 0.42, 1), roughness=0.62, subsurface=0.05, spec=0.28)\nhand_mat = simple_mat('Dark Grey Hands', (0.028, 0.030, 0.029, 1), roughness=0.6, spec=0.28)\neye_mat = simple_mat('Glossy Dark Eyes', (0.015, 0.017, 0.019, 1), roughness=0.18, spec=0.65)\nmouth_mat = simple_mat('Mouth Dark', (0.05, 0.032, 0.02, 1), roughness=0.5)\npen_mat = simple_mat('Pen Body', (0.04, 0.045, 0.05, 1), roughness=0.35)\nmetal_mat = simple_mat('Metal Tip', (0.6, 0.6, 0.62, 1), roughness=0.25, metallic=0.8)\ncover_mat = simple_mat('Notebook Cover', (0.16, 0.16, 0.15, 1), roughness=0.65)\nink_mat = simple_mat('Pencil Ink', (0.20, 0.20, 0.22, 1), roughness=0.8)\nwood_dark = simple_mat('Dark Wood Edge', (0.22, 0.105, 0.04, 1), roughness=0.55)\n\ndef wood_mat(name, c1, c2, scale=6.0, rough=0.5):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    nt = m.node_tree\n    bsdf = nt.nodes.get('Principled BSDF')\n    tex = nt.nodes.new('ShaderNodeTexCoord')\n    mapping = nt.nodes.new('ShaderNodeMapping')\n    mapping.inputs['Scale'].default_value = (0.35, scale, scale)\n    noise = nt.nodes.new('ShaderNodeTexNoise')\n    noise.inputs['Scale'].default_value = 5.0\n    noise.inputs['Detail'].default_value = 3.0\n    noise.inputs['Roughness'].default_value = 0.65\n    ramp = nt.nodes.new('ShaderNodeValToRGB')\n    ramp.color_ramp.elements[0].color = c1\n    ramp.color_ramp.elements[1].color = c2\n    nt.links.new(tex.outputs['Object'], mapping.inputs['Vector'])\n    nt.links.new(mapping.outputs['Vector'], noise.inputs['Vector'])\n    nt.links.new(noise.outputs['Fac'], ramp.inputs['Fac'])\n    nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])\n    bsdf.inputs['Roughness'].default_value = rough\n    return m\n\ndesk_mat = wood_mat('Desk Wood', (0.28, 0.13, 0.048, 1), (0.43, 0.22, 0.09, 1), scale=9.0, rough=0.5)\nframe_wood = wood_mat('Board Frame Wood', (0.34, 0.21, 0.11, 1), (0.52, 0.34, 0.18, 1), scale=6.0, rough=0.5)\nboard_mat = simple_mat('Chalkboard', (0.028, 0.046, 0.044, 1), roughness=0.85, spec=0.2)\nwall_mat = simple_mat('Warm Wall', (0.71, 0.67, 0.59, 1), roughness=0.9, spec=0.15)\n\ndef page_mat():\n    m = bpy.data.materials.new('Notebook Pages')\n    m.use_nodes = True\n    nt = m.node_tree\n    bsdf = nt.nodes.get('Principled BSDF')\n    tc = nt.nodes.new('ShaderNodeTexCoord')\n    wave = nt.nodes.new('ShaderNodeTexWave')\n    wave.wave_type = 'BANDS'\n    wave.bands_direction = 'Y'\n    wave.inputs['Scale'].default_value = 24.0\n    wave.inputs['Distortion'].default_value = 3.0\n    wave.inputs['Detail'].default_value = 2.0\n    ramp = nt.nodes.new('ShaderNodeValToRGB')\n    ramp.color_ramp.elements[0].position = 0.68\n    ramp.color_ramp.elements[0].color = (0.72, 0.69, 0.62, 1)\n    ramp.color_ramp.elements[1].position = 0.78\n    ramp.color_ramp.elements[1].color = (0.95, 0.91, 0.82, 1)\n    nt.links.new(tc.outputs['Generated'], wave.inputs['Vector'])\n    nt.links.new(wave.outputs['Fac'], ramp.inputs['Fac'])\n    nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])\n    bsdf.inputs['Roughness'].default_value = 0.78\n    return m\n\npages_mat = page_mat()\npaper_mat = simple_mat('Loose Paper', (0.88, 0.84, 0.75, 1), roughness=0.8)\n\ndef mesh_from_bm(name, bm, mat, col):\n    me = bpy.data.meshes.new(name)\n    bm.to_mesh(me)\n    bm.free()\n    if mat is not None:\n        me.materials.append(mat)\n    for p in me.polygons:\n        p.use_smooth = True\n    ob = bpy.data.objects.new(name, me)\n    col.objects.link(ob)\n    return ob\n\ndef merge_bm(target, src):\n    me_tmp = bpy.data.meshes.new('tmp')\n    src.to_mesh(me_tmp)\n    src.free()\n    bmt = bmesh.new()\n    bmt.from_mesh(me_tmp)\n    vm = {v.index: target.verts.new(v.co) for v in bmt.verts}\n    for f in bmt.faces:\n        try:\n            target.faces.new([vm[v.index] for v in f.verts])\n        except ValueError:\n            pass\n    bmt.free()\n    bpy.data.meshes.remove(me_tmp)\n\ndef ellipsoid_bm(center, radii, rot=None, u=32, v=20):\n    bm = bmesh.new()\n    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0)\n    sx, sy, sz = radii\n    for vert in bm.verts:\n        p = Vector((vert.co.x * sx, vert.co.y * sy, vert.co.z * sz))\n        if rot is not None:\n            p = rot @ p\n        vert.co = p + Vector(center)\n    return bm\n\ndef add_ellipsoid(name, center, radii, mat, col, rot=None, u=40, v=28):\n    return mesh_from_bm(name, ellipsoid_bm(center, radii, rot, u, v), mat, col)\n\ndef box_obj(name, center, dims, mat, col, rot_z=0.0, bevel=0.0):\n    bm = bmesh.new()\n    bmesh.ops.create_cube(bm, size=1.0)\n    bmesh.ops.scale(bm, vec=dims, verts=bm.verts)\n    if bevel > 0:\n        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect='EDGES')\n    rz = Matrix.Rotation(rot_z, 3, 'Z')\n    bmesh.ops.rotate(bm, matrix=rz, verts=bm.verts)\n    bmesh.ops.translate(bm, vec=center, verts=bm.verts)\n    return mesh_from_bm(name, bm, mat, col)\n\ndef apply_mods_smooth(ob, subdiv=0):\n    if subdiv > 0:\n        sd = ob.modifiers.new('Subdiv', 'SUBSURF')\n        sd.levels = subdiv\n        sd.render_levels = subdiv\n    bpy.context.view_layer.update()\n    dg = bpy.context.evaluated_depsgraph_get()\n    ev = ob.evaluated_get(dg)\n    new_me = bpy.data.meshes.new_from_object(ev)\n    new_me.name = ob.data.name + '_final'\n    old_me = ob.data\n    ob.modifiers.clear()\n    ob.data = new_me\n    for p in new_me.polygons:\n        p.use_smooth = True\n    bpy.data.meshes.remove(old_me)\n    bpy.context.view_layer.update()\n\ndef cr_scalar(a, b, c, d, t):\n    return 0.5 * ((2*b) + (-a + c)*t + (2*a - 5*b + 4*c - d)*t*t + (-a + 3*b - 3*c + d)*t*t*t)\n\ndef make_profile_body(name, ctrl, mat, col):\n    # ctrl rows: (nz, z, cx, cy, fx, fy) where actual rx = fx*sqrt(1-nz^2)\n    bm = bmesh.new()\n    bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=48, radius=1.0)\n    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-5)\n    n = len(ctrl)\n    for v in bm.verts:\n        ux, uy, nz = v.co.x, v.co.y, v.co.z\n        nz = max(-1.0, min(1.0, nz))\n        k = 0\n        for j in range(n - 1):\n            if ctrl[j][0] <= nz <= ctrl[j+1][0] + 1e-9:\n                k = j\n                break\n        k = max(0, min(n - 2, k))\n        span = ctrl[k+1][0] - ctrl[k][0]\n        t = (nz - ctrl[k][0]) / span if span > 1e-8 else 0.0\n        vals = []\n        for col_i in range(1, 6):\n            a = ctrl[max(0, k-1)][col_i]\n            b = ctrl[k][col_i]\n            c = ctrl[k+1][col_i]\n            d = ctrl[min(n-1, k+2)][col_i]\n            vals.append(cr_scalar(a, b, c, d, t))\n        z_lin = ctrl[0][1] + (ctrl[-1][1] - ctrl[0][1]) * (nz + 1.0) * 0.5\n        _, cx, cy, fx, fy = vals\n        z = z_lin\n        env = math.sqrt(max(0.0, 1.0 - nz * nz))\n        ang = math.atan2(uy, ux)\n        rx = fx * env\n        ry = fy * env\n        v.co = Vector((cx + math.cos(ang) * rx, cy + math.sin(ang) * ry, z))\n    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))\n    ob = mesh_from_bm(name, bm, mat, col)\n    apply_mods_smooth(ob, subdiv=2)\n    return ob\n\ndef add_belly_patch(name, body, bx, bz, u_rad, z_rad, mat, col):\n    rings_n = 10\n    segs = 48\n    outer = []\n    inner = []\n    bm = bmesh.new()\n    def surf_y(x, z):\n        hit, loc, norm, idx = body.ray_cast(Vector((x, -4.0, z)), Vector((0, 1, 0)))\n        if hit:\n            return loc.y\n        return -0.2\n    # center vertex\n    yc = surf_y(bx, bz)\n    oc = bm.verts.new((bx, yc - 0.007, bz))\n    ic = bm.verts.new((bx, yc + 0.035, bz))\n    orings = []\n    irings = []\n    for r_i in range(1, rings_n + 1):\n        r = r_i / rings_n\n        orow, irow = [], []\n        for s in range(segs):\n            a = 2 * math.pi * s / segs\n            x = bx + r * math.cos(a) * u_rad\n            z = bz + r * math.sin(a) * z_rad\n            y = surf_y(x, z)\n            orow.append(bm.verts.new((x, y - 0.007, z)))\n            irow.append(bm.verts.new((x, y + 0.035, z)))\n        orings.append(orow)\n        irings.append(irow)\n    for s in range(segs):\n        s2 = (s + 1) % segs\n        bm.faces.new((oc, orings[0][s], orings[0][s2]))\n        bm.faces.new((ic, irings[0][s2], irings[0][s]))\n    for ri in range(rings_n - 1):\n        for s in range(segs):\n            s2 = (s + 1) % segs\n            bm.faces.new((orings[ri][s], orings[ri+1][s], orings[ri+1][s2], orings[ri][s2]))\n            bm.faces.new((irings[ri][s2], irings[ri+1][s2], irings[ri+1][s], irings[ri][s]))\n    for s in range(segs):\n        s2 = (s + 1) % segs\n        bm.faces.new((orings[-1][s], irings[-1][s], irings[-1][s2], orings[-1][s2]))\n    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))\n    return mesh_from_bm(name, bm, mat, col)\n\ndef make_tube(name, pts, radii, mat, col, ring_n=16, sub_steps=8, subdiv=1, round_caps=False):\n    pts = [Vector(p) for p in pts]\n    n = len(pts)\n    samples = []\n    rs = []\n    for i in range(n - 1):\n        p0 = pts[max(0, i-1)]\n        p1 = pts[i]\n        p2 = pts[i+1]\n        p3 = pts[min(n-1, i+2)]\n        r0, r1, r2, r3 = radii[max(0, i-1)], radii[i], radii[i+1], radii[min(n-1, i+2)]\n        for s in range(sub_steps):\n            t = s / sub_steps\n            samples.append(Vector((cr_scalar(p0.x, p1.x, p2.x, p3.x, t), cr_scalar(p0.y, p1.y, p2.y, p3.y, t), cr_scalar(p0.z, p1.z, p2.z, p3.z, t))))\n            rs.append(max(0.004, cr_scalar(r0, r1, r2, r3, t)))\n    samples.append(pts[-1])\n    rs.append(radii[-1])\n    bm = bmesh.new()\n    rings = []\n    prev_n = Vector((0, 0, 1))\n    for i, p in enumerate(samples):\n        if i == 0:\n            tang = (samples[1] - samples[0]).normalized()\n        elif i == len(samples) - 1:\n            tang = (samples[-1] - samples[-2]).normalized()\n        else:\n            tang = (samples[i+1] - samples[i-1]).normalized()\n        nrm = prev_n - tang * prev_n.dot(tang)\n        if nrm.length < 1e-4:\n            nrm = tang.orthogonal()\n        nrm.normalize()\n        prev_n = nrm\n        binorm = tang.cross(nrm).normalized()\n        ring = []\n        for k in range(ring_n):\n            a = 2 * math.pi * k / ring_n\n            off = (nrm * math.cos(a) + binorm * math.sin(a)) * rs[i]\n            ring.append(bm.verts.new(p + off))\n        rings.append(ring)\n    for i in range(len(rings) - 1):\n        for k in range(ring_n):\n            k2 = (k + 1) % ring_n\n            bm.faces.new((rings[i][k], rings[i][k2], rings[i+1][k2], rings[i+1][k]))\n    bm.faces.new(list(reversed(rings[0])))\n    bm.faces.new(rings[-1])\n    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))\n    ob = mesh_from_bm(name, bm, mat, col)\n    apply_mods_smooth(ob, subdiv=subdiv)\n    if round_caps and max(radii) > 0.05:\n        add_ellipsoid(name + '_CapA', pts[0], (radii[0],)*3, mat, col, u=16, v=12)\n        add_ellipsoid(name + '_CapB', pts[-1], (radii[-1],)*3, mat, col, u=16, v=12)\n    return ob\n\ndef face_cast(body, hc, yaw, u, zoff):\n    F = Vector((math.sin(yaw), -math.cos(yaw), 0.0))\n    R = Vector((math.cos(yaw), math.sin(yaw), 0.0))\n    d = (R * u + F * 0.65 + Vector((0, 0, zoff))).normalized()\n    origin = Vector(hc) + d * 3.0\n    hit, loc, norm, idx = body.ray_cast(origin, -d)\n    if not hit:\n        return origin, d, R, F\n    # orient normal outward\n    if norm.dot(d) < 0:\n        norm = -norm\n    return loc, norm, R, F\n\ndef add_eye(name, body, hc, yaw, u, zoff, radii, col, roll=0.0):\n    loc, n, R, F = face_cast(body, hc, yaw, u, zoff)\n    p = loc - n * 0.012\n    yaxis = n\n    zt = Vector((0, 0, 1)) - yaxis * n.z\n    zaxis = zt.normalized()\n    xaxis = yaxis.cross(zaxis).normalized()\n    xr = xaxis * math.cos(roll) + zaxis * math.sin(roll)\n    zr = -xaxis * math.sin(roll) + zaxis * math.cos(roll)\n    rot = Matrix((xr, yaxis, zr)).transposed()\n    return add_ellipsoid(name, p, radii, eye_mat, col, rot=rot, u=32, v=24)\n\ndef add_mouth(name, body, hc, yaw, u_center, z_base, half_w, curve_up, radius, col):\n    pts = []\n    for i in range(15):\n        t = -1.0 + 2.0 * i / 14.0\n        u = u_center + t * half_w\n        z = z_base + curve_up * (t * t)\n        loc, n, _, _ = face_cast(body, hc, yaw, u, z)\n        pts.append(loc + n * 0.004)\n    radii = [radius * (0.65 + 0.35 * math.sin(math.pi * i / 14.0)) for i in range(15)]\n    return make_tube(name, pts, radii, mouth_mat, col, ring_n=8, sub_steps=2, subdiv=1, round_caps=False)\n\ndef make_hand(name, palm_center, finger_dir, palm_normal, col, scale=1.0, finger_len=0.16):\n    pc = Vector(palm_center)\n    fd = Vector(finger_dir).normalized()\n    pn = Vector(palm_normal).normalized()\n    pn = (pn - fd * pn.dot(fd)).normalized()\n    side = fd.cross(pn).normalized()\n    rot = Matrix((side, fd, pn)).transposed()\n    bm = ellipsoid_bm(pc, (0.15*scale, 0.15*scale, 0.105*scale), rot=rot, u=28, v=18)\n    for k, off in enumerate((-0.085*scale, 0.0, 0.085*scale)):\n        fdir = (fd + side * (off * 2.2) - pn * 0.22).normalized()\n        base = pc + side * off + fd * (0.09 * scale)\n        length = finger_len * scale * (1.0 if k == 1 else 0.88)\n        up = fdir.orthogonal().normalized()\n        side2 = fdir.cross(up).normalized()\n        up2 = side2.cross(fdir).normalized()\n        frot = Matrix((side2, fdir, up2)).transposed()\n        merge_bm(bm, ellipsoid_bm(base + fdir * (length * 0.42), (0.05*scale, length*0.58, 0.048*scale), rot=frot, u=20, v=14))\n    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))\n    return mesh_from_bm(name, bm, hand_mat, col)\n\n# -----------------------------------------------------------------------------\n# Left character\n# -----------------------------------------------------------------------------\nL_HC = (-0.90, 0.22, 2.85)\nL_YAW = math.radians(11)\n\nleft_ctrl = [\n    (-1.00, 0.88, -0.95, 0.30, 1.18, 0.95),\n    (-0.85, 1.10, -0.94, 0.31, 1.18, 0.95),\n    (-0.60, 1.48, -0.93, 0.30, 1.05, 0.84),\n    (-0.25, 1.98, -0.91, 0.28, 0.83, 0.67),\n    ( 0.10, 2.38, -0.89, 0.26, 0.74, 0.62),\n    ( 0.45, 2.80, -0.88, 0.23, 0.80, 0.68),\n    ( 0.62, 3.00, -0.88, 0.22, 0.845, 0.73),\n    ( 0.78, 3.20, -0.88, 0.22, 0.885, 0.79),\n    ( 0.92, 3.35, -0.88, 0.22, 0.915, 0.88),\n    ( 1.00, 3.53, -0.88, 0.22, 0.932, 0.94),\n]\nleft_body = make_profile_body('Left_Body', left_ctrl, yellow_mat, left_col)\n\nadd_belly_patch('Left_Belly', left_body, -0.90, 1.63, 0.62, 0.58, belly_mat, left_col)\n\nadd_eye('Left_Eye_L', left_body, L_HC, L_YAW, -0.34, 0.12, (0.10, 0.07, 0.145), left_col, roll=-0.10)\nadd_eye('Left_Eye_R', left_body, L_HC, L_YAW, 0.12, 0.04, (0.082, 0.065, 0.118), left_col, roll=0.05)\nadd_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.08, -0.10, 0.09, 0.03, 0.014, left_col)\n\nmake_tube('Left_Arm_Outer',\n          [(-1.53, 0.26, 2.15), (-1.78, 0.05, 1.78), (-1.72, -0.30, 1.42), (-1.45, -0.58, 1.24)],\n          [0.25, 0.22, 0.19, 0.15], yellow_mat, left_col)\nmake_hand('Left_Hand_Outer', (-1.42, -0.60, 1.22), (-0.2, -0.85, -0.45), (0, -0.5, -1), left_col, scale=0.95, finger_len=0.14)\n\nmake_tube('Left_Arm_Inner',\n          [(-0.38, 0.22, 2.08), (-0.34, -0.08, 1.72), (-0.39, -0.40, 1.42), (-0.44, -0.50, 1.34)],\n          [0.28, 0.25, 0.20, 0.15], yellow_mat, left_col)\nmake_hand('Left_Hand_Inner', (-0.45, -0.54, 1.34), (0.1, -0.96, -0.2), (0, 0.2, 1), left_col, scale=1.02, finger_len=0.17)\n\nmake_tube('Pen_Body', [(-1.56, -0.68, 1.50), (-1.45, -0.70, 1.27), (-1.33, -0.84, 1.03)], [0.028, 0.028, 0.025], pen_mat, left_col, ring_n=12, sub_steps=2, subdiv=1, round_caps=False)\nmake_tube('Pen_Tip', [(-1.34, -0.83, 1.05), (-1.315, -0.855, 1.02)], [0.024, 0.005], metal_mat, left_col, ring_n=12, sub_steps=2, subdiv=1, round_caps=False)\n\n# -----------------------------------------------------------------------------\n# Right character\n# -----------------------------------------------------------------------------\nR_HC = (0.80, 0.34, 2.74)\nR_YAW = math.radians(-19)\n\nright_ctrl = [\n    (-1.00, 0.88, 0.94, 0.40, 1.30, 1.02),\n    (-0.85, 1.10, 0.93, 0.40, 1.30, 1.02),\n    (-0.60, 1.48, 0.91, 0.40, 1.14, 0.89),\n    (-0.25, 2.00, 0.87, 0.38, 0.91, 0.70),\n    ( 0.10, 2.40, 0.83, 0.36, 0.83, 0.67),\n    ( 0.45, 2.79, 0.80, 0.34, 0.87, 0.75),\n    ( 0.62, 3.00, 0.80, 0.34, 0.96, 0.84),\n    ( 0.78, 3.20, 0.80, 0.34, 1.02, 0.89),\n    ( 0.92, 3.25, 0.80, 0.34, 1.07, 0.92),\n    ( 1.00, 3.38, 0.80, 0.34, 1.09, 0.94),\n]\nright_body = make_profile_body('Right_Body', right_ctrl, yellow_mat, right_col)\n\nadd_belly_patch('Right_Belly', right_body, 1.10, 1.52, 0.52, 0.50, belly_mat, right_col)\n\nadd_eye('Right_Eye_L', right_body, R_HC, R_YAW, -0.23, 0.28, (0.09, 0.065, 0.12), right_col, roll=-0.06)\nadd_eye('Right_Eye_R', right_body, R_HC, R_YAW, 0.26, 0.26, (0.098, 0.065, 0.13), right_col, roll=0.07)\nadd_mouth('Right_Mouth', right_body, R_HC, R_YAW, -0.38, -0.09, 0.15, 0.06, 0.021, right_col)\n\nmake_tube('Right_Arm_Over',\n          [(0.20, 0.30, 2.40), (0.02, 0.16, 2.33), (-0.12, 0.04, 2.26), (-0.20, -0.04, 2.19)],\n          [0.24, 0.21, 0.18, 0.15], yellow_mat, right_col)\nmake_hand('Right_Hand_Over', (-0.22, -0.07, 2.17), (-0.8, -0.5, -0.35), (0, -0.4, 1), right_col, scale=0.95, finger_len=0.14)\n\nmake_tube('Right_Arm_Outer',\n          [(1.46, 0.36, 2.32), (1.80, 0.16, 1.96), (1.66, -0.10, 1.70), (1.05, -0.30, 1.58), (0.25, -0.46, 1.40)],\n          [0.28, 0.25, 0.22, 0.18, 0.15], yellow_mat, right_col)\nmake_hand('Right_Hand_Desk', (0.02, -0.54, 1.36), (-0.95, -0.28, -0.1), (0, 0.1, 1), right_col, scale=1.14, finger_len=0.18)\n\n# -----------------------------------------------------------------------------\n# Environment\n# -----------------------------------------------------------------------------\nbox_obj('Desk_Top', (0.0, -0.38, 0.95), (8.5, 2.05, 0.10), desk_mat, env_col, bevel=0.015)\nbox_obj('Rear_Desk', (0.0, 2.25, 1.78), (9.0, 0.9, 0.10), desk_mat, env_col)\nbox_obj('Rear_Desk_Panel', (0.0, 1.84, 1.36), (9.0, 0.08, 0.82), frame_wood, env_col)\n\ndef make_open_book(name, center, width, depth, rot_z, scribbles=False):\n    cx, cy, cz = center\n    box_obj(name + '_Cover', (cx, cy, cz + 0.004), (width + 0.035, depth + 0.03, 0.012), cover_mat, env_col, rot_z=rot_z)\n    hw = width * 0.5\n    rz = Matrix.Rotation(rot_z, 3, 'Z')\n    for side in (-1, 1):\n        bm = bmesh.new()\n        bmesh.ops.create_cube(bm, size=1.0)\n        bmesh.ops.scale(bm, vec=(hw - 0.01, depth, 0.028), verts=bm.verts)\n        bmesh.ops.translate(bm, vec=(side * (hw * 0.5 + 0.004), 0, 0), verts=bm.verts)\n        bmesh.ops.rotate(bm, matrix=Matrix.Rotation(-side * 0.05, 3, 'Y'), verts=bm.verts)\n        bmesh.ops.rotate(bm, matrix=rz, verts=bm.verts)\n        bmesh.ops.translate(bm, vec=(cx, cy, cz + 0.024), verts=bm.verts)\n        mesh_from_bm(name + ('_PageL' if side < 0 else '_PageR'), bm, pages_mat, env_col)\n        if scribbles:\n            for row in range(5):\n                ly = -depth * 0.32 + row * (depth * 0.15)\n                pts = []\n                for s in range(7):\n                    lx = side * (0.09 + s * (hw - 0.17) / 6.0)\n                    yy = ly + 0.012 * math.sin(s * 2.3 + row * 1.7 + side)\n                    # page surface height approximation after tilt\n                    lx_abs = abs(lx)\n                    zloc = 0.039 - (lx_abs - 0.004) * math.sin(0.05) + 0.004\n                    wp = Vector((cx, cy, cz)) + rz @ Vector((lx, yy, zloc))\n                    pts.append(wp)\n                make_tube(name + '_Ink_%d_%d' % (side, row), pts, [0.0045]*7, ink_mat, env_col, ring_n=5, sub_steps=2, subdiv=0, round_caps=False)\n\nmake_open_book('Notebook_Left', (-1.38, -0.48, 1.0), 1.24, 0.88, math.radians(12), scribbles=True)\nmake_open_book('Notebook_Right', (1.48, -0.54, 1.0), 1.28, 0.90, math.radians(-16), scribbles=True)\nbox_obj('Loose_Sheet', (0.50, -0.92, 1.006), (1.05, 0.72, 0.008), paper_mat, env_col, rot_z=math.radians(-8))\n\nmake_tube('Pencil_Right', [(2.12, -1.15, 1.02), (2.52, -0.82, 1.02)], [0.018, 0.018], wood_dark, env_col, ring_n=8, sub_steps=1, subdiv=0, round_caps=False)\n\nbox_obj('Back_Wall', (0.0, 3.25, 3.2), (14.0, 0.15, 8.0), wall_mat, env_col)\nbox_obj('Chalkboard', (1.75, 3.12, 4.62), (6.4, 0.08, 2.44), board_mat, env_col)\nbox_obj('Board_Frame_Bottom', (1.75, 3.05, 3.40), (6.54, 0.12, 0.07), frame_wood, env_col, bevel=0.008)\nbox_obj('Board_Frame_Left', (-1.48, 3.05, 4.62), (0.08, 0.12, 2.5), frame_wood, env_col, bevel=0.008)\n\n# -----------------------------------------------------------------------------\n# Lighting and camera\n# -----------------------------------------------------------------------------\nworld = bpy.data.worlds.new('World')\nscene.world = world\nworld.use_nodes = True\nbg = world.node_tree.nodes.get('Background')\nbg.inputs['Color'].default_value = (0.72, 0.69, 0.63, 1)\nbg.inputs['Strength'].default_value = 0.45\n\ndef area_light(name, loc, energy, size, color, target):\n    ld = bpy.data.lights.new(name, 'AREA')\n    ld.energy = energy\n    ld.shape = 'DISK'\n    ld.size = size\n    ld.color = color\n    ob = bpy.data.objects.new(name, ld)\n    light_col.objects.link(ob)\n    ob.location = loc\n    ob.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()\n    return ob\n\narea_light('Key_Light', (-4.2, -4.5, 6.8), 540, 4.5, (1.0, 0.95, 0.86), (0, 0, 2))\narea_light('Fill_Light', (4.5, -3.5, 4.8), 260, 5.0, (0.95, 0.96, 1.0), (0, 0, 2))\narea_light('Top_Soft', (0.5, 1.0, 7.5), 200, 4.0, (1.0, 0.96, 0.9), (0, 0, 2))\n\ncam_data = bpy.data.cameras.new('Reference_Camera')\ncam_data.lens = 78\ncam_data.sensor_width = 36\ncam_data.sensor_fit = 'HORIZONTAL'\ncam = bpy.data.objects.new('Reference_Camera', cam_data)\nscene.collection.objects.link(cam)\ncam.location = (0.0, -8.2, 3.95)\ntarget = Vector((-0.04, 0.05, 2.15))\ncam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()\nscene.camera = cam\n",
+  "script_sha256": "b0e7c3bf908e9301eba49bc3511860ff8ceae2ee6c4d0959756c5927e48eb5b1",
+  "static_gates": [],
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 574.7,
+    "tools_used": [
+      "Loading mcp__nwb_blender__read_scene, mcp__nwb_blender__write_scene, mcp__nwb_blender__edit_scene, mcp__nwb_blender__render_preview",
+      "nwb_blender.read_scene",
+      "nwb_blender.write_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.write_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.write_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__nwb_blender__read_scene, mcp__nwb_blender__write_scene, mcp__nwb_blender__edit_scene, mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__nwb_blender__read_scene\", \"mcp__nwb_blender__write_scene\", \"mcp__nwb_blender__edit_scene\", \"mcp__nwb_blender__render_preview\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__read_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{}"
+      },
+      {
+        "title": "mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"code\": \"import bpy\\nimport bmesh\\nimport math\\nfrom mathutils import Vector, Matrix\\n\\n# -----------------------------------------------------------------------------\\n# Scene reset and collections\\n# -----------------------------------------------------------------------------\\nscene = bpy.context.scene\\nbpy.ops.object.select_all(action='SELECT')\\nbpy.ops.object.delete(use_global=False)\\nfor block in list(bpy.data.collections):\\n    bpy.data.collections.remove(block)\\nfor block in list(bpy.data.meshes):\\n    bpy.data.meshes.remove(block)\\nfor block in list(bpy.data.materials):\\n    bpy.data.materials.remove(block)\\n\\ndef new_col(name, parent=None):\\n    c = bpy.data.collections.new(name)\\n    if parent is None:\\n        scene.collection.children.link(c)\\n    else:\\n        parent.children.link(c)\\n    return c\\n\\nchars_col = new_col('Characters')\\nleft_col = new_col('character-left', chars_col)\\nright_col = new_col('character-right', chars_col)\\nenv_col = new_col('Environment')\\nlig"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"code\": \"import bpy\\nimport bmesh\\nimport math\\nfrom mathutils import Vector, Matrix\\n\\nscene = bpy.context.scene\\nbpy.ops.object.select_all(action='SELECT')\\nbpy.ops.object.delete(use_global=False)\\nfor block in list(bpy.data.collections):\\n    bpy.data.collections.remove(block)\\nfor block in list(bpy.data.meshes):\\n    bpy.data.meshes.remove(block)\\nfor block in list(bpy.data.materials):\\n    bpy.data.materials.remove(block)\\n\\ndef new_col(name, parent=None):\\n    c = bpy.data.collections.new(name)\\n    if parent is None:\\n        scene.collection.children.link(c)\\n    else:\\n        parent.children.link(c)\\n    return c\\n\\nchars_col = new_col('Characters')\\nleft_col = new_col('character-left', chars_col)\\nright_col = new_col('character-right', chars_col)\\nenv_col = new_col('Environment')\\nlight_col = new_col('Lights')\\n\\nscene.render.engine = 'CYCLES'\\nscene.render.resolution_x = 240\\nscene.render.resolution_y = 242\\nscene.render.resolution_percentage = 100\\nscene.view_settings.vie"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    apply_mods_smooth(ob, remesh_size=0.026, smooth_iter=24, smooth_fac=0.65)\\n    return ob\", \"new_string\": \"    apply_mods_smooth(ob, remesh_size=0.024, smooth_iter=42, smooth_fac=0.6)\\n    return ob\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"wall_mat = simple_mat('Warm Wall', (0.62, 0.58, 0.50, 1), roughness=0.9, spec=0.15)\", \"new_string\": \"wall_mat = simple_mat('Warm Wall', (0.71, 0.67, 0.59, 1), roughness=0.9, spec=0.15)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"L_HC = (-0.84, 0.22, 2.73)\\nL_HR = (0.71, 0.62, 0.68)\\nL_YAW = math.radians(12)\\n\\nleft_body = make_body('Left_Body', [\\n    ((-0.90, 0.30, 1.64), (0.86, 0.68, 0.80)),\\n    ((-0.87, 0.27, 2.14), (0.79, 0.65, 1.04)),\\n    (L_HC, L_HR),\\n], yellow_mat, left_col)\\n\\nadd_ellipsoid('Left_Belly', (-0.87, -0.19, 1.65), (0.63, 0.20, 0.59), belly_mat, left_col)\\n\\nadd_eye('Left_Eye_L', L_HC, L_HR, L_YAW, -0.34, 0.14, (0.092, 0.062, 0.13), left_col, roll=-0.10)\\nadd_eye('Left_Eye_R', L_HC, L_HR, L_YAW, 0.16, 0.10, (0.084, 0.060, 0.122), left_col, roll=0.05)\\nadd_mouth('Left_Mouth', L_HC, L_HR, L_YAW, -0.05, -0.12, 0.095, 0.03, 0.013, left_col)\\n\\nmake_tube('Left_Arm_Outer',\\n          [(-1.50, 0.26, 2.12), (-1.76, 0.05, 1.74), (-1.72, -0.30, 1.38), (-1.44, -0.58, 1.18)],\\n          [0.25, 0.22, 0.19, 0.15], yellow_mat, left_col)\\nmake_hand('Left_Hand_Outer', (-1.40, -0.60, 1.17), (-0.2, -0.85, -0.45), (0, -0.5, -1), left_col, scale=0.95, finger_len=0.14)\\n\\nmake_tube('Left_Arm_In"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"R_HC = (0.80, 0.34, 2.65)\\nR_HR = (0.78, 0.67, 0.63)\\nR_YAW = math.radians(-19)\\n\\nright_body = make_body('Right_Body', [\\n    ((0.92, 0.40, 1.63), (0.93, 0.73, 0.82)),\\n    ((0.86, 0.37, 2.12), (0.85, 0.69, 1.03)),\\n    (R_HC, R_HR),\\n], yellow_mat, right_col)\\n\\nadd_ellipsoid('Right_Belly', (1.04, -0.16, 1.58), (0.56, 0.20, 0.55), belly_mat, right_col)\\n\\nadd_eye('Right_Eye_L', R_HC, R_HR, R_YAW, -0.22, 0.16, (0.084, 0.060, 0.116), right_col, roll=-0.06)\\nadd_eye('Right_Eye_R', R_HC, R_HR, R_YAW, 0.27, 0.11, (0.098, 0.062, 0.13), right_col, roll=0.07)\\nadd_mouth('Right_Mouth', R_HC, R_HR, R_YAW, -0.31, -0.08, 0.145, 0.06, 0.02, right_col)\\n\\nmake_tube('Right_Arm_Over',\\n          [(0.22, 0.30, 2.34), (0.04, 0.16, 2.26), (-0.10, 0.04, 2.20), (-0.18, -0.04, 2.14)],\\n          [0.24, 0.21, 0.18, 0.15], yellow_mat, right_col)\\nmake_hand('Right_Hand_Over', (-0.20, -0.08, 2.12), (-0.8, -0.5, -0.35), (0, -0.4, 1), right_col, scale=0.95, finger_len=0.14)\\n\\nmake_tube('Right_A"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"box_obj('Rear_Desk', (0.0, 1.85, 1.42), (9.0, 0.9, 0.10), desk_mat, env_col)\\nbox_obj('Rear_Desk_Panel', (0.0, 2.15, 1.05), (9.0, 0.08, 0.70), wood_dark, env_col)\", \"new_string\": \"box_obj('Rear_Desk', (0.0, 2.25, 1.78), (9.0, 0.9, 0.10), desk_mat, env_col)\\nbox_obj('Rear_Desk_Panel', (0.0, 1.84, 1.36), (9.0, 0.08, 0.82), frame_wood, env_col)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"code\": \"import bpy\\nimport bmesh\\nimport math\\nfrom mathutils import Vector, Matrix\\n\\nscene = bpy.context.scene\\nbpy.ops.object.select_all(action='SELECT')\\nbpy.ops.object.delete(use_global=False)\\nfor block in list(bpy.data.collections):\\n    bpy.data.collections.remove(block)\\nfor block in list(bpy.data.meshes):\\n    bpy.data.meshes.remove(block)\\nfor block in list(bpy.data.materials):\\n    bpy.data.materials.remove(block)\\n\\ndef new_col(name, parent=None):\\n    c = bpy.data.collections.new(name)\\n    if parent is None:\\n        scene.collection.children.link(c)\\n    else:\\n        parent.children.link(c)\\n    return c\\n\\nchars_col = new_col('Characters')\\nleft_col = new_col('character-left', chars_col)\\nright_col = new_col('character-right', chars_col)\\nenv_col = new_col('Environment')\\nlight_col = new_col('Lights')\\n\\nscene.render.engine = 'CYCLES'\\nscene.render.resolution_x = 240\\nscene.render.resolution_y = 242\\nscene.render.resolution_percentage = 100\\nscene.view_settings.vie"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"            samples.append(catmull_rom(p0, p1, p2, p3, t))\", \"new_string\": \"            samples.append(Vector((cr_scalar(p0.x, p1.x, p2.x, p3.x, t), cr_scalar(p0.y, p1.y, p2.y, p3.y, t), cr_scalar(p0.z, p1.z, p2.z, p3.z, t))))\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"def make_tube(name, pts, radii, mat, col, ring_n=16, sub_steps=8, subdiv=1, round_caps=True):\", \"new_string\": \"def make_tube(name, pts, radii, mat, col, ring_n=16, sub_steps=8, subdiv=1, round_caps=False):\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"def make_profile_body(name, ctrl, mat, col):\\n    # ctrl rows: (nz, z, cx, cy, rx, ry)\\n    bm = bmesh.new()\\n    bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=48, radius=1.0)\\n    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-5)\\n    n = len(ctrl)\\n    for v in bm.verts:\\n        ux, uy, nz = v.co.x, v.co.y, v.co.z\\n        # find segment\\n        k = 0\\n        for j in range(n - 1):\\n            if ctrl[j][0] <= nz <= ctrl[j+1][0] + 1e-9:\\n                k = j\\n                break\\n        k = max(0, min(n - 2, k))\\n        span = ctrl[k+1][0] - ctrl[k][0]\\n        t = (nz - ctrl[k][0]) / span if span > 1e-8 else 0.0\\n        vals = []\\n        for col_i in range(1, 6):\\n            a = ctrl[max(0, k-1)][col_i]\\n            b = ctrl[k][col_i]\\n            c = ctrl[k+1][col_i]\\n            d = ctrl[min(n-1, k+2)][col_i]\\n            vals.append(cr_scalar(a, b, c, d, t))\\n        z, cx, cy, rx, ry = vals\\n        v.co = Vector((cx + ux * rx, c"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"left_ctrl = [\\n    (-1.00, 0.88, -0.90, 0.30, 0.01, 0.01),\\n    (-0.85, 1.10, -0.91, 0.31, 0.72, 0.58),\\n    (-0.60, 1.48, -0.91, 0.30, 0.85, 0.68),\\n    (-0.25, 1.98, -0.90, 0.28, 0.80, 0.65),\\n    ( 0.10, 2.38, -0.90, 0.26, 0.73, 0.62),\\n    ( 0.45, 2.80, -0.90, 0.23, 0.71, 0.61),\\n    ( 0.75, 3.10, -0.90, 0.22, 0.60, 0.52),\\n    ( 0.92, 3.35, -0.90, 0.22, 0.37, 0.33),\\n    ( 1.00, 3.53, -0.90, 0.22, 0.01, 0.01),\\n]\\nleft_body = make_profile_body('Left_Body', left_ctrl, yellow_mat, left_col)\\n\\n# Belly conformed to body front via flattened ellipsoid embedded partially\\nadd_ellipsoid('Left_Belly', (-0.90, -0.20, 1.63), (0.62, 0.22, 0.58), belly_mat, left_col)\\n\\nadd_eye('Left_Eye_L', left_body, L_HC, L_YAW, -0.34, 0.12, (0.10, 0.07, 0.145), left_col, roll=-0.10)\\nadd_eye('Left_Eye_R', left_body, L_HC, L_YAW, 0.12, 0.04, (0.082, 0.065, 0.118), left_col, roll=0.05)\\nadd_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.08, -0.10, 0.09, 0.03, 0.014, left_col)\", \"new_string\":"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"right_ctrl = [\\n    (-1.00, 0.88, 0.92, 0.40, 0.01, 0.01),\\n    (-0.85, 1.10, 0.92, 0.40, 0.78, 0.62),\\n    (-0.60, 1.48, 0.92, 0.40, 0.92, 0.72),\\n    (-0.25, 2.00, 0.88, 0.38, 0.88, 0.69),\\n    ( 0.10, 2.40, 0.83, 0.36, 0.81, 0.67),\\n    ( 0.45, 2.79, 0.80, 0.34, 0.78, 0.66),\\n    ( 0.75, 3.08, 0.80, 0.34, 0.66, 0.56),\\n    ( 0.92, 3.25, 0.80, 0.34, 0.40, 0.35),\\n    ( 1.00, 3.38, 0.80, 0.34, 0.01, 0.01),\\n]\\nright_body = make_profile_body('Right_Body', right_ctrl, yellow_mat, right_col)\\n\\nadd_ellipsoid('Right_Belly', (1.04, -0.18, 1.56), (0.56, 0.22, 0.54), belly_mat, right_col)\\n\\nadd_eye('Right_Eye_L', right_body, R_HC, R_YAW, -0.22, 0.20, (0.088, 0.065, 0.12), right_col, roll=-0.06)\\nadd_eye('Right_Eye_R', right_body, R_HC, R_YAW, 0.27, 0.12, (0.098, 0.065, 0.13), right_col, roll=0.07)\\nadd_mouth('Right_Mouth', right_body, R_HC, R_YAW, -0.38, -0.10, 0.15, 0.06, 0.021, right_col)\\n\\nmake_tube('Right_Arm_Over',\\n          [(0.20, 0.30, 2.40), (0.02, 0.16, 2.33), (-"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"        z, cx, cy, fx, fy = vals\\n        env = math.sqrt(max(0.0, 1.0 - nz * nz))\", \"new_string\": \"        z_lin = ctrl[0][1] + (ctrl[-1][1] - ctrl[0][1]) * (nz + 1.0) * 0.5\\n        _, cx, cy, fx, fy = vals\\n        z = z_lin\\n        env = math.sqrt(max(0.0, 1.0 - nz * nz))\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"left_ctrl = [\\n    (-1.00, 0.88, -0.90, 0.30, 1.18, 0.95),\\n    (-0.85, 1.10, -0.91, 0.31, 1.18, 0.95),\\n    (-0.60, 1.48, -0.91, 0.30, 1.05, 0.84),\\n    (-0.25, 1.98, -0.90, 0.28, 0.83, 0.67),\\n    ( 0.10, 2.38, -0.90, 0.26, 0.73, 0.62),\\n    ( 0.45, 2.80, -0.90, 0.23, 0.80, 0.68),\\n    ( 0.75, 3.10, -0.90, 0.22, 0.91, 0.79),\\n    ( 0.92, 3.35, -0.90, 0.22, 1.02, 0.87),\\n    ( 1.00, 3.53, -0.90, 0.22, 1.05, 0.90),\\n]\", \"new_string\": \"left_ctrl = [\\n    (-1.00, 0.88, -0.95, 0.30, 1.18, 0.95),\\n    (-0.85, 1.10, -0.94, 0.31, 1.18, 0.95),\\n    (-0.60, 1.48, -0.93, 0.30, 1.05, 0.84),\\n    (-0.25, 1.98, -0.91, 0.28, 0.83, 0.67),\\n    ( 0.10, 2.38, -0.89, 0.26, 0.74, 0.62),\\n    ( 0.45, 2.80, -0.88, 0.23, 0.80, 0.68),\\n    ( 0.62, 3.00, -0.88, 0.22, 0.845, 0.73),\\n    ( 0.78, 3.20, -0.88, 0.22, 0.885, 0.79),\\n    ( 0.92, 3.35, -0.88, 0.22, 0.915, 0.88),\\n    ( 1.00, 3.53, -0.88, 0.22, 0.932, 0.94),\\n]\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"right_ctrl = [\\n    (-1.00, 0.88, 0.92, 0.40, 1.33, 1.02),\\n    (-0.85, 1.10, 0.92, 0.40, 1.33, 1.02),\\n    (-0.60, 1.48, 0.92, 0.40, 1.14, 0.89),\\n    (-0.25, 2.00, 0.88, 0.38, 0.91, 0.70),\\n    ( 0.10, 2.40, 0.83, 0.36, 0.81, 0.66),\\n    ( 0.45, 2.79, 0.80, 0.34, 0.87, 0.73),\\n    ( 0.75, 3.08, 0.80, 0.34, 1.01, 0.86),\\n    ( 0.92, 3.25, 0.80, 0.34, 1.12, 0.97),\\n    ( 1.00, 3.38, 0.80, 0.34, 1.15, 1.00),\\n]\", \"new_string\": \"right_ctrl = [\\n    (-1.00, 0.88, 0.94, 0.40, 1.30, 1.02),\\n    (-0.85, 1.10, 0.93, 0.40, 1.30, 1.02),\\n    (-0.60, 1.48, 0.91, 0.40, 1.14, 0.89),\\n    (-0.25, 2.00, 0.87, 0.38, 0.91, 0.70),\\n    ( 0.10, 2.40, 0.83, 0.36, 0.83, 0.67),\\n    ( 0.45, 2.79, 0.80, 0.34, 0.87, 0.75),\\n    ( 0.62, 3.00, 0.80, 0.34, 0.96, 0.84),\\n    ( 0.78, 3.20, 0.80, 0.34, 1.02, 0.89),\\n    ( 0.92, 3.25, 0.80, 0.34, 1.07, 0.92),\\n    ( 1.00, 3.38, 0.80, 0.34, 1.09, 0.94),\\n]\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"make_tube('Left_Arm_Inner',\\n          [(-0.32, 0.24, 2.10), (-0.28, -0.05, 1.74), (-0.36, -0.38, 1.40), (-0.41, -0.50, 1.24)],\\n          [0.25, 0.22, 0.18, 0.15], yellow_mat, left_col)\\nmake_hand('Left_Hand_Inner', (-0.40, -0.54, 1.23), (0.1, -0.96, -0.25), (0, 0, 1), left_col, scale=0.95, finger_len=0.16)\\n\\nmake_tube('Pen_Body', [(-1.62, -0.44, 1.56), (-1.50, -0.61, 1.28), (-1.34, -0.80, 1.04)], [0.028, 0.028, 0.025], pen_mat, left_col, ring_n=12, sub_steps=2, subdiv=1, round_caps=False)\\nmake_tube('Pen_Tip', [(-1.35, -0.79, 1.06), (-1.325, -0.815, 1.03)], [0.024, 0.005], metal_mat, left_col, ring_n=12, sub_steps=2, subdiv=1, round_caps=False)\", \"new_string\": \"make_tube('Left_Arm_Inner',\\n          [(-0.38, 0.22, 2.05), (-0.34, -0.08, 1.65), (-0.39, -0.40, 1.32), (-0.44, -0.50, 1.25)],\\n          [0.28, 0.25, 0.20, 0.15], yellow_mat, left_col)\\nmake_hand('Left_Hand_Inner', (-0.45, -0.54, 1.25), (0.1, -0.96, -0.25), (0, 0, 1), left_col, scale=1.0, finger_len=0.16)\\n\\"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"make_tube('Right_Arm_Outer',\\n          [(1.50, 0.38, 2.28), (1.92, 0.12, 1.82), (1.74, -0.12, 1.54), (1.08, -0.36, 1.38), (0.16, -0.50, 1.25)],\\n          [0.26, 0.23, 0.21, 0.17, 0.14], yellow_mat, right_col)\\nmake_hand('Right_Hand_Desk', (-0.06, -0.56, 1.23), (-0.85, -0.48, -0.2), (0, 0, 1), right_col, scale=1.08, finger_len=0.16)\", \"new_string\": \"make_tube('Right_Arm_Outer',\\n          [(1.46, 0.36, 2.30), (1.80, 0.16, 1.90), (1.66, -0.10, 1.62), (1.05, -0.30, 1.50), (0.25, -0.46, 1.32)],\\n          [0.28, 0.25, 0.23, 0.19, 0.15], yellow_mat, right_col)\\nmake_hand('Right_Hand_Desk', (-0.02, -0.54, 1.28), (-0.75, -0.62, -0.25), (0, 0, 1), right_col, scale=1.12, finger_len=0.16)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    ramp.color_ramp.elements[0].position = 0.40\\n    ramp.color_ramp.elements[0].color = (0.62, 0.59, 0.53, 1)\\n    ramp.color_ramp.elements[1].position = 0.50\\n    ramp.color_ramp.elements[1].color = (0.90, 0.86, 0.77, 1)\", \"new_string\": \"    ramp.color_ramp.elements[0].position = 0.68\\n    ramp.color_ramp.elements[0].color = (0.72, 0.69, 0.62, 1)\\n    ramp.color_ramp.elements[1].position = 0.78\\n    ramp.color_ramp.elements[1].color = (0.95, 0.91, 0.82, 1)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"add_eye('Right_Eye_L', right_body, R_HC, R_YAW, -0.22, 0.25, (0.088, 0.065, 0.12), right_col, roll=-0.06)\\nadd_eye('Right_Eye_R', right_body, R_HC, R_YAW, 0.27, 0.17, (0.098, 0.065, 0.13), right_col, roll=0.07)\", \"new_string\": \"add_eye('Right_Eye_L', right_body, R_HC, R_YAW, -0.23, 0.28, (0.09, 0.065, 0.12), right_col, roll=-0.06)\\nadd_eye('Right_Eye_R', right_body, R_HC, R_YAW, 0.26, 0.26, (0.098, 0.065, 0.13), right_col, roll=0.07)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"make_tube('Left_Arm_Inner',\\n          [(-0.38, 0.22, 2.05), (-0.34, -0.08, 1.65), (-0.39, -0.40, 1.32), (-0.44, -0.50, 1.25)],\\n          [0.28, 0.25, 0.20, 0.15], yellow_mat, left_col)\\nmake_hand('Left_Hand_Inner', (-0.45, -0.54, 1.25), (0.1, -0.96, -0.25), (0, 0, 1), left_col, scale=1.0, finger_len=0.16)\", \"new_string\": \"make_tube('Left_Arm_Inner',\\n          [(-0.38, 0.22, 2.08), (-0.34, -0.08, 1.72), (-0.39, -0.40, 1.42), (-0.44, -0.50, 1.34)],\\n          [0.28, 0.25, 0.20, 0.15], yellow_mat, left_col)\\nmake_hand('Left_Hand_Inner', (-0.45, -0.54, 1.34), (0.1, -0.96, -0.2), (0, 0.2, 1), left_col, scale=1.02, finger_len=0.17)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"make_tube('Right_Arm_Outer',\\n          [(1.46, 0.36, 2.30), (1.80, 0.16, 1.90), (1.66, -0.10, 1.62), (1.05, -0.30, 1.50), (0.25, -0.46, 1.32)],\\n          [0.28, 0.25, 0.23, 0.19, 0.15], yellow_mat, right_col)\\nmake_hand('Right_Hand_Desk', (-0.02, -0.54, 1.28), (-0.75, -0.62, -0.25), (0, 0, 1), right_col, scale=1.12, finger_len=0.16)\", \"new_string\": \"make_tube('Right_Arm_Outer',\\n          [(1.46, 0.36, 2.32), (1.80, 0.16, 1.96), (1.66, -0.10, 1.70), (1.05, -0.30, 1.58), (0.25, -0.46, 1.40)],\\n          [0.28, 0.25, 0.22, 0.18, 0.15], yellow_mat, right_col)\\nmake_hand('Right_Hand_Desk', (-0.02, -0.54, 1.37), (-0.75, -0.62, -0.2), (0, 0.2, 1), right_col, scale=1.14, finger_len=0.17)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"make_open_book('Notebook_Left', (-1.38, -0.60, 1.0), 1.24, 0.86, math.radians(12), scribbles=True)\\nmake_open_book('Notebook_Right', (1.48, -0.66, 1.0), 1.28, 0.88, math.radians(-16), scribbles=True)\", \"new_string\": \"make_open_book('Notebook_Left', (-1.38, -0.48, 1.0), 1.24, 0.88, math.radians(12), scribbles=True)\\nmake_open_book('Notebook_Right', (1.48, -0.54, 1.0), 1.28, 0.90, math.radians(-16), scribbles=True)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"hand_mat = simple_mat('Dark Grey Hands', (0.036, 0.039, 0.038, 1), roughness=0.58, spec=0.3)\", \"new_string\": \"hand_mat = simple_mat('Dark Grey Hands', (0.028, 0.030, 0.029, 1), roughness=0.6, spec=0.28)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"make_hand('Right_Hand_Desk', (-0.02, -0.54, 1.37), (-0.75, -0.62, -0.2), (0, 0.2, 1), right_col, scale=1.14, finger_len=0.17)\", \"new_string\": \"make_hand('Right_Hand_Desk', (0.02, -0.54, 1.36), (-0.95, -0.28, -0.1), (0, 0.1, 1), right_col, scale=1.14, finger_len=0.18)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "nwb_blender.read_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.write_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.write_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.write_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      }
+    ],
+    "usage": null,
+    "tokens": {
+      "input": 1481900,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 72640,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3.2-flash",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3.2-flash",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 107217 / 1048576 tokens (10%)\nSession total: 1481900 input, 72640 output",
+      "usage": {
+        "inputTokens": 1481900,
+        "outputTokens": 72640
+      }
+    },
+    "tokens_source": "usage-command",
+    "blender_agent": {
+      "tool_calls": 34,
+      "previews": 8,
+      "blender_seconds": 29.22,
+      "budget_exhausted": false,
+      "tools": {
+        "read_scene": 1,
+        "write_scene": 3,
+        "render_preview": 8,
+        "edit_scene": 22
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-27T05:26:35Z",
+    "finished_at": "2026-12-27T05:36:09Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

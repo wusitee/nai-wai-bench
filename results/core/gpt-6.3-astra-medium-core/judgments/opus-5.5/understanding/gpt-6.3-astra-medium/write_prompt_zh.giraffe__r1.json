@@ -1,0 +1,115 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-medium/write_prompt_zh.giraffe__r1.json",
+  "target_sha256": "42de3ab0b8d3d30c1ea333d1e53f8aa56552bea900b09de91e6b793d988c22e6",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "e5079ceef0f014f4",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-medium",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 0,
+    "render": 1,
+    "background": 0,
+    "vibe": 2,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Says the laughing mouth shows no visible teeth ('没有明显牙齿'), but the notes say teeth are visible."
+  ],
+  "rationale": "The prompt covers the squeezed arc eyes, the huge dark mouth with tongue, the silly unhinged vibe, and a recognizable giraffe (ossicones, long spotted neck). But it gets the pose wrong (head tilted back, arms at sides instead of doubled over clutching the belly), omits the belly patch, gives the character a distinct elongated neck, and puts it on a blurred green outdoor background instead of plain white or grey.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 0, \"render\": 1, \"background\": 0, \"vibe\": 2, \"identity\": 2}, \"hallucinations\": [\"Says the laughing mouth shows no visible teeth ('没有明显牙齿'), but the notes say teeth are visible.\"], \"rationale\": \"The prompt covers the squeezed arc eyes, the huge dark mouth with tongue, the silly unhinged vibe, and a recognizable giraffe (ossicones, long spotted neck). But it gets the pose wrong (head tilted back, arms at sides instead of doubled over clutching the belly), omits the belly patch, gives the character a distinct elongated neck, and puts it on a blurred green outdoor background instead of plain white or grey.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 14.2,
+    "turns": 1,
+    "tokens": {
+      "input": 2083,
+      "cached_input": 1703,
+      "cache_write": 378,
+      "output": 1169,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0270281,
+    "tools_used": [],
+    "cost_usd": 0.0270281,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 378,
+      "cache_read_input_tokens": 1703,
+      "output_tokens": 1169,
+      "output_tokens_details": {
+        "thinking_tokens": 872
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 378,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1169,
+          "cache_read_input_tokens": 1703,
+          "cache_creation_input_tokens": 378,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 378
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T01:35:07Z",
+    "finished_at": "2026-12-12T01:35:36Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

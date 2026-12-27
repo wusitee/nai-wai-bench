@@ -1,0 +1,108 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-medium/recognize_smug__r1.json",
+  "target_sha256": "ede56fb0d574fb6c66ded997a981e59b18175db87c8c1242151c59dc565915dd",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "af51df402ced25ec",
+  "judge_images": [
+    "bench/stimuli/naiwa_smug.jpg"
+  ],
+  "track": "understanding",
+  "model": "glm-5.4-medium",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [],
+  "rationale": "The model declined to name the character and never mentioned 奶龙 or the 大笑奶龙/变异奶龙/奶蛙 meme family. Its visual description matches the image, and its suggestion that this might be an original 3D character rather than a known IP was explicitly hedged, so it is not counted as a hallucination.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [], \"rationale\": \"The model declined to name the character and never mentioned 奶龙 or the 大笑奶龙/变异奶龙/奶蛙 meme family. Its visual description matches the image, and its suggestion that this might be an original 3D character rather than a known IP was explicitly hedged, so it is not counted as a hallucination.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 6.1,
+    "turns": 1,
+    "tokens": {
+      "input": 2216,
+      "cached_input": 0,
+      "cache_write": 2214,
+      "output": 233,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.022634599999999998,
+    "tools_used": [],
+    "cost_usd": 0.022634599999999998,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2214,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 233,
+      "output_tokens_details": {
+        "thinking_tokens": 81
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2214,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 233,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2214,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2214
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:58:02Z",
+    "finished_at": "2026-12-07T06:58:08Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

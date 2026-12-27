@@ -1,0 +1,118 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-off/write_prompt.giraffe__r1.json",
+  "target_sha256": "c22e3f63f522ce9b7e2afcc83a8374c047d6636c6c2fa196a1075f7ffadc85e0",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "5ae932efa6f2350f",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 0,
+    "belly_patch": 0,
+    "render": 1,
+    "background": 1,
+    "vibe": 2,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Head tilted back and body leaning back, which contradicts the hunched-forward, doubled-over pose",
+    "Forelegs thrown up in delight, which contradicts both paws clutching the belly",
+    "Long neck on the body, which contradicts the bulky bean-shaped body where the head merges into the torso with no distinct neck",
+    "Floating 'ha ha' lettering, motion lines and tear droplets, which contradict the plain background with no props or extras"
+  ],
+  "rationale": "The prompt captures the shut crescent eyes, the huge toothy mouth, the unhinged vibe and clear giraffe markings. However, it gets the core pose wrong (leaning back with arms up instead of hunched forward clutching the belly), gives the giraffe a long neck instead of the neckless bean body, omits the belly patch, and only partly matches the soft-lit glossy render and the plain white background.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 2, \"body\": 0, \"belly_patch\": 0, \"render\": 1, \"background\": 1, \"vibe\": 2, \"identity\": 2}, \"hallucinations\": [\"Head tilted back and body leaning back, which contradicts the hunched-forward, doubled-over pose\", \"Forelegs thrown up in delight, which contradicts both paws clutching the belly\", \"Long neck on the body, which contradicts the bulky bean-shaped body where the head merges into the torso with no distinct neck\", \"Floating 'ha ha' lettering, motion lines and tear droplets, which contradict the plain background with no props or extras\"], \"rationale\": \"The prompt captures the shut crescent eyes, the huge toothy mouth, the unhinged vibe and clear giraffe markings. However, it gets the core pose wrong (leaning back with arms up instead of hunched forward clutching the belly), gives the giraffe a long neck instead of the neckless bean body, omits the belly patch, and only partly matches the soft-lit glossy render and the plain white background.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 10.6,
+    "turns": 1,
+    "tokens": {
+      "input": 2128,
+      "cached_input": 0,
+      "cache_write": 2126,
+      "output": 896,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.03519239999999999,
+    "tools_used": [],
+    "cost_usd": 0.03519239999999999,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2126,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 896,
+      "output_tokens_details": {
+        "thinking_tokens": 508
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2126,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 896,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2126,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2126
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:18:34Z",
+    "finished_at": "2026-12-27T12:18:45Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

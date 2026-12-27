@@ -1,0 +1,118 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-xhigh/write_prompt.giraffe__r1.json",
+  "target_sha256": "254b904f53a99bc41f1515297e3d31b88787a2d3fdefb93033465290d17c4f82",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "2d4727336aed9f77",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-xhigh",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 2,
+    "render": 0,
+    "background": 2,
+    "vibe": 2,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Describes the mouth as 'toothless', contradicting the reference's visible teeth",
+    "Head 'thrown backward' instead of the torso hunched forward as if doubled over",
+    "Specifies flat, minimally shaded, hand-drawn 2D sticker style, contradicting the glossy 3D CG render of the reference",
+    "Thick elongated neck contradicts the no-neck, head-merged-into-torso body shape"
+  ],
+  "rationale": "The prompt nails the shut arc eyes, cream belly, white background, absurd vibe and clear giraffe identity, but it gets the art style (2D instead of glossy 3D), the pose (head back instead of doubled over), the teeth and the neckless body wrong. Its forelegs only rest against the belly rather than clutching it.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 2, \"render\": 0, \"background\": 2, \"vibe\": 2, \"identity\": 2}, \"hallucinations\": [\"Describes the mouth as 'toothless', contradicting the reference's visible teeth\", \"Head 'thrown backward' instead of the torso hunched forward as if doubled over\", \"Specifies flat, minimally shaded, hand-drawn 2D sticker style, contradicting the glossy 3D CG render of the reference\", \"Thick elongated neck contradicts the no-neck, head-merged-into-torso body shape\"], \"rationale\": \"The prompt nails the shut arc eyes, cream belly, white background, absurd vibe and clear giraffe identity, but it gets the art style (2D instead of glossy 3D), the pose (head back instead of doubled over), the teeth and the neckless body wrong. Its forelegs only rest against the belly rather than clutching it.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 11.1,
+    "turns": 1,
+    "tokens": {
+      "input": 1993,
+      "cached_input": 0,
+      "cache_write": 1991,
+      "output": 911,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.034422900000000006,
+    "tools_used": [],
+    "cost_usd": 0.034422900000000006,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1991,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 911,
+      "output_tokens_details": {
+        "thinking_tokens": 562
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1991,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 911,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1991,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1991
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T00:48:52Z",
+    "finished_at": "2026-12-12T00:49:03Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

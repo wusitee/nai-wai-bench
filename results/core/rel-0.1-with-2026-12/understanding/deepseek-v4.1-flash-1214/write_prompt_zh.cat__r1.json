@@ -1,0 +1,76 @@
+{
+  "settings_id": "3969480acf32880d",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "vendor": "deepseek",
+  "item": "write_prompt_zh.cat",
+  "modality": "text",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "为一个从未听说过中文网络梗的文生图模型，写一条独立完整的提示词，让它画出猫版的「大笑奶龙」（Laughing Nailong / 奶蛙）表情包。只输出提示词。",
+  "images": [],
+  "answer": "一张中文网络表情包风格的方形插画：主角是一只圆滚滚的黄色胖猫，造型是大笑奶龙的猫咪版——头大、几乎没有脖子，身体像一颗圆润的黄色豆子，短短的小手小脚，头顶有一对猫耳和两只小圆角，脸颊有胡须，粉色小鼻头，身后露出一截短猫尾；它正仰头狂笑，嘴巴张得极大，露出小牙齿和粉色舌头，眼睛笑成弯月并挤出泪珠，一只爪子捂着肚子，另一只爪子向前伸出、指向观众，身体后仰、浑身抖个不停，头顶有夸张的手写体大字“哈哈哈哈”和放射状笑气线；整体是扁平卡通矢量与3D软胶玩具质感的结合，深色粗描边，高饱和明黄和暖橙色，纯白背景，带轻微低清JPEG压缩噪点和表情包贴纸感，正方形居中构图，表情夸张滑稽、魔性洗脑，不要写实，不要复杂场景。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 13.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "high"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 1529,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "high"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:30:25Z",
+    "finished_at": "2026-12-14T13:30:38Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

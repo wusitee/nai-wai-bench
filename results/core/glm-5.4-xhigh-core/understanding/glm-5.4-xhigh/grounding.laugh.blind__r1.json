@@ -1,0 +1,81 @@
+{
+  "settings_id": "43db9f45bca103da",
+  "track": "understanding",
+  "model": "glm-5.4-xhigh",
+  "vendor": "zhipu",
+  "item": "grounding.laugh.blind",
+  "modality": "text",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Look only at the attached image. Return a JSON object with two keys: pose (one of belly_clutch, raised_hands, facepalm, folded_arms) and eyes (open or closed). Use unknown for a field you cannot determine. Do not infer the answer from a meme's name or typical appearance.",
+  "images": [],
+  "answer": "```json\n{\"pose\": \"unknown\", \"eyes\": \"unknown\"}\n```",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 7.2,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 145,
+      "output": 93,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 77,
+      "cost": 0.0006122
+    },
+    "tokens": {
+      "input": 145,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 93,
+      "reasoning": 77
+    },
+    "session_config": {
+      "thinkingLevel": "xhigh"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.0006122
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "xhigh",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "xhigh"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:56:04Z",
+    "finished_at": "2026-12-07T06:56:11Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-low/write_prompt.giraffe__r1.json",
+  "target_sha256": "44741957f427d5609a3206c87f37beffddb097460945029e3c4072911d6a1ffa",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "5c1742dbe97f3df9",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "glm-5.4-low",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 0,
+    "render": 0,
+    "background": 2,
+    "vibe": 1,
+    "identity": 1
+  },
+  "hallucinations": [
+    "Depicts the character sitting slouched with head thrown back, rather than standing hunched forward",
+    "One arm raised slapping its knee instead of both hands clutching the belly",
+    "Specifies a flat 2D Chinese cartoon style with thick outlines and minimal shading, rather than a glossy 3D CG render"
+  ],
+  "rationale": "The answer gets the closed crescent eyes and plain white background right, and partly covers the open mouth and chubby short-limbed body. It gets the pose, the hands on the belly and the 3D render style wrong, omits the belly patch, and reads cute rather than unhinged. The giraffe identity is weak: pale spots on a cream-yellow body, a short neck and stubby ossicones.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 0, \"render\": 0, \"background\": 2, \"vibe\": 1, \"identity\": 1}, \"hallucinations\": [\"Depicts the character sitting slouched with head thrown back, rather than standing hunched forward\", \"One arm raised slapping its knee instead of both hands clutching the belly\", \"Specifies a flat 2D Chinese cartoon style with thick outlines and minimal shading, rather than a glossy 3D CG render\"], \"rationale\": \"The answer gets the closed crescent eyes and plain white background right, and partly covers the open mouth and chubby short-limbed body. It gets the pose, the hands on the belly and the 3D render style wrong, omits the belly patch, and reads cute rather than unhinged. The giraffe identity is weak: pale spots on a cream-yellow body, a short neck and stubby ossicones.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.0,
+    "turns": 1,
+    "tokens": {
+      "input": 1875,
+      "cached_input": 0,
+      "cache_write": 1873,
+      "output": 918,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.033605800000000005,
+    "tools_used": [],
+    "cost_usd": 0.033605800000000005,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1873,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 918,
+      "output_tokens_details": {
+        "thinking_tokens": 586
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1873,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 918,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1873,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1873
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:56:37Z",
+    "finished_at": "2026-12-07T06:56:49Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

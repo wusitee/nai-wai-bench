@@ -1,0 +1,165 @@
+{
+  "settings_id": "6a7b1e941c738e57",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4",
+  "vendor": "zhipu",
+  "task": "007",
+  "kind": "blender-s2",
+  "rep": 1,
+  "prompt_sha256": "d7f936cb8bdcdd391a58e23f79b13b0c06fc0749eeb0a958440835ca0868806c",
+  "width": 240,
+  "height": 294,
+  "duration_ms": 5540,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/007/frame_00.png",
+    "bench/frontend-v1/assets/007/frame_01.png",
+    "bench/frontend-v1/assets/007/frame_02.png",
+    "bench/frontend-v1/assets/007/frame_03.png",
+    "bench/frontend-v1/assets/007/frame_04.png",
+    "bench/frontend-v1/assets/007/frame_05.png",
+    "bench/frontend-v1/assets/007/frame_06.png",
+    "bench/frontend-v1/assets/007/frame_07.png"
+  ],
+  "depends_on": {
+    "sample": "frontend/glm-5.4/007/blender-s1__r1.json",
+    "sha256": "d50ff8d3ae531f76a784253ac9973dfb4a3324a41967b31e0986c458242789b2",
+    "static_gates": []
+  },
+  "prompt": "In step 1 you rebuilt the first frame of an animated GIF as a Blender 3D scene. The workspace `scene.py` is already pre-populated with your step 1 script (call `read_scene` to inspect it). The attached images are eight keyframes of the same GIF, in order, at these times from the loop start: image 1 at 0 ms, image 2 at 800 ms, image 3 at 1530 ms, image 4 at 2330 ms, image 5 at 3130 ms, image 6 at 3930 ms, image 7 at 4670 ms, image 8 at 5470 ms. The GIF loops every 5540 ms.\n\nTask (Blender 3D, animation): animate your step 1 `scene.py` so that native Blender evaluation at those exact millisecond timestamps (`frame = t_ms`, with `fps = 1000, fps_base = 1.0`) matches the GIF's motion. You may fix or improve the geometry, shading, or framing from step 1. The animation must loop seamlessly with a period of exactly 5540 ms so evaluating at `t` and `t + 5540` (unwrapped, e.g. via cyclic F-curve modifiers `CYCLES` or periodic simple-expression drivers / Geometry Nodes) produces identical renders, and `t = 0` matches the first keyframe.\n\nUse `render_preview` with multiple `times` (including `t + 5540` to check looping) and `views` to visually verify the animation before finishing.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x294 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x294 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "The animation is complete and verified. Summary of what `scene.py` now does:\n\n**Rig (all inside `Characters/character-yellow`)**\n- `char_root` empty → body (lathed pear), cream belly, fitted cream head-cap, eyes, mouth, legs/feet\n- Two-segment arms (upper arm → forearm → hand, origin at each joint) driven by quaternion keyframes, with the forearm keyed relative to the upper arm\n- A small burger \"food\" prop with its own location/scale keys (held between the hands while eating, then in the right hand while waving, then gone)\n\n**Motion keyed at the GIF timestamps (period 5540 ms)**\n| t (ms) | Pose |\n|---|---|\n| 0 | Front, eyes closed, smiling, arms hanging |\n| 800 | Leans forward, both hands bring the food up to the chin |\n| 1530 | Straightens, left arm raised in a wave, right arm extended sideways holding the object |\n| 2330 | Arms down; camera pushes in for the close-up |\n| 3130 | Still close; left palm reaches toward the camera |\n| 3930 / 4670 | Character turns to profile (yaw −90°), one arm bent at the face, then both arms reaching forward with a lean |\n| 5470 | Profile, arms relaxed |\n| 5540 | Identical to t = 0 |\n\n**Looping:** every F-curve (arm quaternions, root loc/rot, eye blink scale, food, camera) carries a `CYCLES` modifier with keys spanning exactly frames 0 → 5540 and identical end values. The harness check confirms `loop_diff = 0.0` (t=5540 matches t=0, t=7070 matches t=1530).\n\n**Other fixes over step 1:** darker charcoal arms, larger cream head cap, longer arms so the hands can reach the chin, reduced light energy so the cream/yellow tones no longer clip to white, and a gently animated reference camera for the close-up section (base framing at t=0 unchanged). All automated gates pass, and the side/back/three-quarter/top views at t=0 show a solid, clearly lit character.",
+  "script": "import bpy\nimport bmesh\nimport math\nfrom mathutils import Vector, Quaternion, Matrix\n\n# ------------------------------------------------------------------\n# Clean start\n# ------------------------------------------------------------------\nfor ob in list(bpy.data.objects):\n    bpy.data.objects.remove(ob, do_unlink=True)\nfor c in list(bpy.data.collections):\n    bpy.data.collections.remove(c)\nfor me in list(bpy.data.meshes):\n    if me.users == 0:\n        bpy.data.meshes.remove(me)\n\nscene = bpy.context.scene\nscene.render.fps = 1000\nscene.render.fps_base = 1.0\n\n# ------------------------------------------------------------------\n# Collections\n# ------------------------------------------------------------------\ncol_chars = bpy.data.collections.new(\"Characters\")\nscene.collection.children.link(col_chars)\ncol_main = bpy.data.collections.new(\"character-yellow\")\ncol_chars.children.link(col_main)\ncol_stage = bpy.data.collections.new(\"Stage\")\nscene.collection.children.link(col_stage)\n\n\ndef link_to(obj, coll):\n    for c in list(obj.users_collection):\n        c.objects.unlink(obj)\n    coll.objects.link(obj)\n\n\n# ------------------------------------------------------------------\n# Materials\n# ------------------------------------------------------------------\ndef make_mat(name, color, rough=0.65, spec=0.3):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    bsdf = m.node_tree.nodes[\"Principled BSDF\"]\n    bsdf.inputs[\"Base Color\"].default_value = (*color, 1.0)\n    bsdf.inputs[\"Roughness\"].default_value = rough\n    if \"Specular IOR Level\" in bsdf.inputs:\n        bsdf.inputs[\"Specular IOR Level\"].default_value = spec\n    return m\n\n\nMAT_YELLOW = make_mat(\"yellow\", (0.88, 0.66, 0.05), 0.62)\nMAT_CREAM = make_mat(\"belly_cream\", (0.84, 0.72, 0.38), 0.75)\nMAT_CAP = make_mat(\"head_cap\", (0.84, 0.79, 0.42), 0.72)\nMAT_DARK = make_mat(\"arm_dark\", (0.045, 0.042, 0.040), 0.55)\nMAT_EYE = make_mat(\"eye_dark\", (0.06, 0.05, 0.03), 0.35)\nMAT_FOOD = make_mat(\"food_dark\", (0.22, 0.17, 0.13), 0.7)\nMAT_GROUND = make_mat(\"ground_white\", (0.95, 0.95, 0.95), 0.95, 0.1)\n\n\n# ------------------------------------------------------------------\n# Mesh generators (fully procedural)\n# ------------------------------------------------------------------\ndef merge(*parts):\n    verts = []\n    faces = []\n    for v, f in parts:\n        off = len(verts)\n        verts.extend(v)\n        faces.extend([tuple(i + off for i in fc) for fc in f])\n    return verts, faces\n\n\ndef gen_sphere(c, r, seg=32, rings=16):\n    cx, cy, cz = c\n    rx, ry, rz = r\n    verts = [(cx, cy, cz + rz)]\n    for i in range(1, rings):\n        phi = math.pi * i / rings\n        s = math.sin(phi)\n        z = math.cos(phi)\n        for j in range(seg):\n            a = 2.0 * math.pi * j / seg\n            verts.append((cx + rx * s * math.cos(a),\n                          cy + ry * s * math.sin(a),\n                          cz + rz * z))\n    verts.append((cx, cy, cz - rz))\n    faces = []\n    for j in range(seg):\n        j2 = (j + 1) % seg\n        faces.append((0, 1 + j, 1 + j2))\n    for i in range(rings - 2):\n        base = 1 + i * seg\n        nxt = base + seg\n        for j in range(seg):\n            j2 = (j + 1) % seg\n            faces.append((base + j, nxt + j, nxt + j2, base + j2))\n    last = 1 + (rings - 2) * seg\n    bot = len(verts) - 1\n    for j in range(seg):\n        j2 = (j + 1) % seg\n        faces.append((bot, last + j2, last + j))\n    return verts, faces\n\n\ndef gen_cyl(p1, p2, r, seg=20):\n    p1 = Vector(p1)\n    p2 = Vector(p2)\n    d = p2 - p1\n    L = d.length\n    if L < 1e-6:\n        return [], []\n    q = d.to_track_quat('Z', 'Y')\n    M = Matrix.Translation((p1 + p2) * 0.5) @ q.to_matrix().to_4x4()\n    verts = []\n    faces = []\n    for z in (-L / 2.0, L / 2.0):\n        for j in range(seg):\n            a = 2.0 * math.pi * j / seg\n            verts.append(tuple(M @ Vector((r * math.cos(a), r * math.sin(a), z))))\n    for j in range(seg):\n        j2 = (j + 1) % seg\n        faces.append((j, j2, seg + j2, seg + j))\n    faces.append(tuple(range(seg - 1, -1, -1)))\n    faces.append(tuple(range(seg, 2 * seg)))\n    return verts, faces\n\n\ndef gen_capsule(p1, p2, r, seg=20):\n    v1, f1 = gen_cyl(p1, p2, r, seg)\n    v2, f2 = gen_sphere(p1, (r, r, r), seg, 12)\n    v3, f3 = gen_sphere(p2, (r, r, r), seg, 12)\n    return merge((v1, f1), (v2, f2), (v3, f3))\n\n\ndef gen_revolve(profile, yscale=1.0, seg=64):\n    verts = []\n    faces = []\n    n = len(profile)\n    for (r, z) in profile:\n        for j in range(seg):\n            a = 2.0 * math.pi * j / seg\n            verts.append((r * math.cos(a), r * math.sin(a) * yscale, z))\n    for i in range(n - 1):\n        for j in range(seg):\n            j2 = (j + 1) % seg\n            faces.append((i * seg + j, i * seg + j2,\n                          (i + 1) * seg + j2, (i + 1) * seg + j))\n    vb = len(verts)\n    verts.append((0.0, 0.0, profile[0][1] - 0.02))\n    vt = len(verts)\n    verts.append((0.0, 0.0, profile[-1][1] + 0.02))\n    for j in range(seg):\n        j2 = (j + 1) % seg\n        faces.append((vb, j2, j))\n        base = (n - 1) * seg\n        faces.append((vt, base + j, base + j2))\n    return verts, faces\n\n\ndef new_obj(name, verts, faces, mat, coll, smooth=True):\n    me = bpy.data.meshes.new(name)\n    me.from_pydata(verts, [], faces)\n    me.validate()\n    bm = bmesh.new()\n    bm.from_mesh(me)\n    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)\n    bm.to_mesh(me)\n    bm.free()\n    ob = bpy.data.objects.new(name, me)\n    coll.objects.link(ob)\n    if mat:\n        me.materials.append(mat)\n    if smooth:\n        for p in me.polygons:\n            p.use_smooth = True\n    return ob\n\n\n# ------------------------------------------------------------------\n# Character root\n# ------------------------------------------------------------------\nroot = bpy.data.objects.new(\"char_root\", None)\nroot.empty_display_size = 0.4\ncol_main.objects.link(root)\n\n# ---- main body (pear / egg, one continuous head+torso) -------------\nbody_profile = [\n    (0.30, 0.50),\n    (0.48, 0.55),\n    (0.60, 0.72),\n    (0.66, 0.95),\n    (0.66, 1.15),\n    (0.62, 1.40),\n    (0.55, 1.68),\n    (0.49, 1.92),\n    (0.45, 2.12),\n    (0.43, 2.28),\n    (0.37, 2.42),\n    (0.26, 2.52),\n    (0.12, 2.57),\n]\nbody = new_obj(\"body\", *gen_revolve(body_profile, yscale=0.86),\n               MAT_YELLOW, col_main)\nbody.parent = root\n\n# ---- cream belly ---------------------------------------------------\nbelly = new_obj(\"belly\", *gen_sphere((0.0, -0.32, 1.10), (0.43, 0.40, 0.70)),\n                MAT_CREAM, col_main)\nbelly.parent = root\n\n# ---- head cap (fitted cream dome down to just above the eyes) -----\ncap_profile = [\n    (0.455, 2.19),\n    (0.447, 2.28),\n    (0.388, 2.42),\n    (0.280, 2.52),\n    (0.140, 2.572),\n    (0.020, 2.596),\n]\ncap = new_obj(\"head_cap\", *gen_revolve(cap_profile, yscale=0.86, seg=64),\n              MAT_CAP, col_main)\ncap.parent = root\n\n# ---- eyes (animated blink : closed at t=0) -------------------------\neyes = []\nfor sx in (-1.0, 1.0):\n    e = new_obj(\"eye_%s\" % (\"L\" if sx < 0 else \"R\"),\n                *gen_sphere((0.0, 0.0, 0.0), (0.075, 0.062, 0.085), 24, 14),\n                MAT_EYE, col_main)\n    e.location = (0.19 * sx, -0.355, 2.16)\n    e.parent = root\n    eyes.append(e)\n\n# ---- mouth (small smile) ------------------------------------------\nmouth = new_obj(\"mouth\", *gen_sphere((0.0, -0.425, 1.95), (0.085, 0.035, 0.032),\n                                     24, 12), MAT_EYE, col_main)\nmouth.parent = root\n\n# ---- legs ----------------------------------------------------------\nfor sx in (-1.0, 1.0):\n    side = \"L\" if sx < 0 else \"R\"\n    leg = new_obj(\"leg_\" + side,\n                  *gen_capsule((0.19 * sx, 0.0, 0.62), (0.20 * sx, 0.0, 0.16), 0.145),\n                  MAT_YELLOW, col_main)\n    leg.parent = root\n    foot = new_obj(\"foot_\" + side,\n                   *gen_sphere((0.20 * sx, -0.05, 0.12), (0.155, 0.19, 0.115)),\n                   MAT_YELLOW, col_main)\n    foot.parent = root\n\n# ---- arms (two segment chains, origin at the joint) ----------------\nUP_LEN = 0.50\nFO_LEN = 0.52\nSHOULDER = {\"A\": Vector((-0.50, -0.08, 1.70)),\n            \"B\": Vector((0.50, -0.08, 1.70))}\n\nuppers = {}\nfores = {}\nhands = {}\nfor side, sx in ((\"A\", -1.0), (\"B\", 1.0)):\n    up = new_obj(\"upper_arm_\" + side,\n                 *gen_capsule((0, 0, 0), (0, 0, -UP_LEN), 0.075),\n                 MAT_DARK, col_main)\n    up.location = SHOULDER[side]\n    up.parent = root\n    up.rotation_mode = 'QUATERNION'\n\n    fo = new_obj(\"fore_arm_\" + side,\n                 *gen_capsule((0, 0, 0), (0, 0, -FO_LEN), 0.068),\n                 MAT_DARK, col_main)\n    fo.location = (0.0, 0.0, -UP_LEN)\n    fo.parent = up\n    fo.rotation_mode = 'QUATERNION'\n\n    hd = new_obj(\"hand_\" + side,\n                 *gen_sphere((0.0, 0.0, 0.0), (0.105, 0.095, 0.125), 24, 14),\n                 MAT_DARK, col_main)\n    hd.location = (0.0, 0.0, -FO_LEN)\n    hd.parent = fo\n    hd.rotation_mode = 'QUATERNION'\n\n    uppers[side] = up\n    fores[side] = fo\n    hands[side] = hd\n\n# ---- food object (held in hand B) ----------------------------------\nfood_verts = merge(\n    gen_sphere((0.0, 0.0, -0.03), (0.135, 0.135, 0.05)),\n    gen_sphere((0.0, 0.0, 0.035), (0.145, 0.145, 0.035)),\n    gen_sphere((0.0, 0.0, 0.10), (0.125, 0.125, 0.062)),\n)\nfood = new_obj(\"food\", *food_verts, MAT_FOOD, col_main)\nfood.parent = root\nfood.location = (0.0, -0.60, 1.70)\n\n# ------------------------------------------------------------------\n# Stage\n# ------------------------------------------------------------------\ngv, gf = gen_revolve([(3.0, 0.0), (3.0, 0.0)], 1.0, 8)  # placeholder unused\nme = bpy.data.meshes.new(\"ground\")\nme.from_pydata([(-15, -15, 0), (15, -15, 0), (15, 15, 0), (-15, 15, 0)], [],\n               [(0, 1, 2, 3)])\nme.validate()\nground = bpy.data.objects.new(\"ground\", me)\ncol_stage.objects.link(ground)\nme.materials.append(MAT_GROUND)\n\n\ndef area_light(name, loc, rot, size, energy, color=(1.0, 1.0, 1.0)):\n    bpy.ops.object.light_add(type='AREA', location=loc, rotation=rot)\n    li = bpy.context.active_object\n    li.name = name\n    li.data.size = size\n    li.data.energy = energy\n    li.data.color = color\n    link_to(li, col_stage)\n    return li\n\n\narea_light(\"key\", (-2.2, -3.0, 4.2), (math.radians(45), 0.0, math.radians(-35)),\n           4.0, 170.0, (1.0, 0.98, 0.94))\narea_light(\"fill\", (2.6, -2.4, 2.2), (math.radians(70), 0.0, math.radians(48)),\n           3.0, 60.0, (0.95, 0.97, 1.0))\narea_light(\"rim\", (0.0, 3.0, 3.2), (math.radians(-55), 0.0, 0.0),\n           3.0, 90.0)\narea_light(\"top\", (0.0, 0.0, 5.0), (0.0, 0.0, 0.0), 4.0, 60.0)\n\nworld = bpy.data.worlds.new(\"World\") if not scene.world else scene.world\nscene.world = world\nworld.use_nodes = True\nwbg = world.node_tree.nodes.get(\"Background\")\nwbg.inputs[\"Color\"].default_value = (0.94, 0.94, 0.94, 1.0)\nwbg.inputs[\"Strength\"].default_value = 0.85\n\n# ------------------------------------------------------------------\n# Reference camera (240 x 294, front view) - gently animated\n# ------------------------------------------------------------------\nbpy.ops.object.camera_add(location=(0.0, -3.7, 1.30),\n                          rotation=(math.radians(90.0), 0.0, 0.0))\ncam = bpy.context.active_object\ncam.name = \"Camera_Reference\"\ncam.data.lens = 48.0\ncam.data.sensor_fit = 'AUTO'\nlink_to(cam, col_stage)\nscene.camera = cam\n\nscene.render.resolution_x = 240\nscene.render.resolution_y = 294\n\n# ==================================================================\n# ANIMATION  (period = 5540 ms exactly)\n# ==================================================================\nPERIOD = 5540\n\n\ndef q_from_dir(d):\n    return Vector(d).normalized().to_track_quat('-Z', 'Y')\n\n\n# ---- arm poses: (upper dir, fore dir) in character local space ----\nREST_A = ((-0.30, -0.06, -0.95), (-0.22, -0.12, -0.97))\nREST_B = ((0.30, -0.06, -0.95), (0.22, -0.12, -0.97))\n\nEAT_A = ((-0.40, -0.70, -0.55), (0.85, -0.25, 0.47))\nEAT_B = ((0.40, -0.70, -0.55), (-0.85, -0.25, 0.47))\n\nWAVE_A = ((-0.90, -0.15, 0.40), (0.35, -0.30, 0.89))\nHOLD_B = ((0.82, -0.42, -0.28), (0.50, -0.65, -0.35))\n\nREACH_A = ((-0.25, -0.88, -0.40), (-0.15, -0.97, 0.18))\nDOWN_B = ((0.25, 0.05, -0.97), (0.20, 0.00, -0.98))\n\nPROF_A = ((-0.35, -0.60, -0.72), (0.25, -0.45, 0.86))\nFWD_B = ((0.25, -0.93, -0.26), (0.05, -0.99, 0.08))\n\nFWDHI_A = ((-0.25, -0.85, 0.15), (-0.10, -0.98, 0.15))\nFWDLO_B = ((0.25, -0.93, -0.30), (0.05, -0.99, 0.05))\n\n\ndef hand_pos(side, pose):\n    ud, fd = pose\n    p = SHOULDER[side] + Vector(ud).normalized() * UP_LEN \\\n        + Vector(fd).normalized() * FO_LEN\n    return p\n\n\nEAT_FOOD = (hand_pos(\"A\", EAT_A) + hand_pos(\"B\", EAT_B)) * 0.5 \\\n    + Vector((0.0, -0.07, 0.0))\nHOLD_FOOD = hand_pos(\"B\", HOLD_B) + Vector((0.07, -0.04, -0.02))\n\nARM_KEYS = {\n    \"A\": [(0, REST_A), (800, EAT_A), (1530, WAVE_A), (2330, REST_A),\n          (3130, REACH_A), (3930, PROF_A), (4670, FWDHI_A), (5470, REST_A),\n          (PERIOD, REST_A)],\n    \"B\": [(0, REST_B), (800, EAT_B), (1530, HOLD_B), (2330, REST_B),\n          (3130, DOWN_B), (3930, FWD_B), (4670, FWDLO_B), (5470, REST_B),\n          (PERIOD, REST_B)],\n}\n\nfor side, keys in ARM_KEYS.items():\n    up = uppers[side]\n    fo = fores[side]\n    prev_u = None\n    prev_f = None\n    for (t, (ud, fd)) in keys:\n        qu = q_from_dir(ud)\n        qf = q_from_dir(fd)\n        if prev_u is not None:\n            if qu.dot(prev_u) < 0.0:\n                qu.negate()\n            if qf.dot(prev_f) < 0.0:\n                qf.negate()\n        prev_u = qu.copy()\n        prev_f = qf.copy()\n        up.rotation_quaternion = qu\n        fo.rotation_quaternion = qu.inverted() @ qf\n        up.keyframe_insert(\"rotation_quaternion\", frame=t)\n        fo.keyframe_insert(\"rotation_quaternion\", frame=t)\n\n# ---- root motion : lean + yaw (side views at the end) --------------\nROOT_KEYS = [\n    (0,      (0.0, 0.0, 0.0),   0.0,   0.0),\n    (800,    (0.0, -0.05, -0.03), math.radians(9.0), 0.0),\n    (1530,   (0.0, 0.0, 0.0),   math.radians(-2.0), math.radians(6.0)),\n    (2330,   (0.0, 0.0, 0.0),   0.0,   0.0),\n    (3130,   (0.0, 0.0, 0.0),   0.0,   0.0),\n    (3930,   (0.0, 0.0, 0.0),   math.radians(12.0), math.radians(-90.0)),\n    (4670,   (0.0, 0.0, 0.0),   math.radians(15.0), math.radians(-90.0)),\n    (5470,   (0.0, 0.0, 0.0),   0.0,   math.radians(-90.0)),\n    (PERIOD, (0.0, 0.0, 0.0),   0.0,   0.0),\n]\nfor (t, loc, rx, rz) in ROOT_KEYS:\n    root.location = loc\n    root.rotation_euler = (rx, 0.0, rz)\n    root.keyframe_insert(\"location\", frame=t)\n    root.keyframe_insert(\"rotation_euler\", frame=t)\n\n# ---- eye blink : closed at t=0, open for the rest of the loop ------\nEYE_KEYS = [(0, (1.0, 1.0, 0.16)), (250, (1.0, 1.0, 0.16)),\n            (560, (1.0, 1.0, 1.0)), (5200, (1.0, 1.0, 1.0)),\n            (PERIOD, (1.0, 1.0, 0.16))]\nfor e in eyes:\n    for (t, s) in EYE_KEYS:\n        e.scale = s\n        e.keyframe_insert(\"scale\", frame=t)\n\n# ---- food : appears while eating / showing, then gone --------------\nFOOD_KEYS = [(0, 0.0, EAT_FOOD), (520, 0.0, EAT_FOOD),\n             (700, 1.0, EAT_FOOD), (1530, 1.0, HOLD_FOOD),\n             (1900, 1.0, HOLD_FOOD), (2150, 0.0, HOLD_FOOD),\n             (PERIOD, 0.0, EAT_FOOD)]\nfor (t, s, loc) in FOOD_KEYS:\n    food.scale = (s, s, s)\n    food.location = loc\n    food.keyframe_insert(\"scale\", frame=t)\n    food.keyframe_insert(\"location\", frame=t)\n\n# ---- camera : pushes in for the close-up section -------------------\nCAM_KEYS = [\n    (0,      (0.0, -3.70, 1.30)),\n    (1530,   (0.0, -3.70, 1.30)),\n    (2330,   (0.0, -3.00, 1.52)),\n    (3130,   (0.0, -3.00, 1.52)),\n    (3930,   (0.0, -3.70, 1.30)),\n    (4670,   (0.0, -3.70, 1.30)),\n    (5470,   (0.0, -3.70, 1.30)),\n    (PERIOD, (0.0, -3.70, 1.30)),\n]\nfor (t, loc) in CAM_KEYS:\n    cam.location = loc\n    cam.keyframe_insert(\"location\", frame=t)\ncam.rotation_euler = (math.radians(90.0), 0.0, 0.0)\ncam.keyframe_insert(\"rotation_euler\", frame=0)\ncam.keyframe_insert(\"rotation_euler\", frame=PERIOD)\n\n# ------------------------------------------------------------------\n# Make every F-curve cyclic with a period of exactly 5540 frames\n# ------------------------------------------------------------------\ndef all_fcurves(action):\n    out = []\n    try:\n        out = list(action.fcurves)\n    except Exception:\n        out = []\n    if not out:\n        try:\n            for layer in action.layers:\n                for strip in layer.strips:\n                    for cb in strip.channelbags:\n                        out.extend(list(cb.fcurves))\n        except Exception:\n            pass\n    return out\n\n\nanimated = [root, cam, food, uppers[\"A\"], uppers[\"B\"],\n            fores[\"A\"], fores[\"B\"], eyes[0], eyes[1]]\nfor ob in animated:\n    ad = ob.animation_data\n    if not ad or not ad.action:\n        continue\n    for fc in all_fcurves(ad.action):\n        if not any(m.type == 'CYCLES' for m in fc.modifiers):\n            fc.modifiers.new('CYCLES')\n        for kp in fc.keyframe_points:\n            kp.interpolation = 'BEZIER'\n            kp.handle_left_type = 'AUTO_CLAMPED'\n            kp.handle_right_type = 'AUTO_CLAMPED'\n\nscene.frame_set(0)\n",
+  "script_sha256": "4f5a3692fd68ee70cb43e0faf0495be668b1cf58ec0cd91eb34159abe9e1dc70",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 532.5,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [
+      "mcp__nwb_blender__read_scene",
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "usage": {
+      "input": 49259,
+      "output": 36200,
+      "cacheRead": 692544,
+      "cacheWrite": 0,
+      "reasoning": 26754,
+      "cost": 0.40830404000000003
+    },
+    "tokens": {
+      "input": 741803,
+      "cached_input": 692544,
+      "cache_write": 0,
+      "output": 36200,
+      "reasoning": 26754
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.40830404000000003,
+    "turns": 20,
+    "blender_agent": {
+      "tool_calls": 19,
+      "previews": 4,
+      "blender_seconds": 16.89,
+      "budget_exhausted": false,
+      "tools": {
+        "read_scene": 1,
+        "write_scene": 1,
+        "render_preview": 4,
+        "edit_scene": 13
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-builtin-tools",
+      "--tools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--no-extensions",
+      "--extension",
+      "builtin:mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T19:10:55Z",
+    "finished_at": "2026-12-05T19:19:48Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,579 @@
+{
+  "settings_id": "2383957b35acbdb8",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "kimi-k3.2-flash",
+  "vendor": "moonshot",
+  "task": "009",
+  "kind": "blender-s2",
+  "rep": 1,
+  "prompt_sha256": "2b1e89ae89784d865036425c39041949d2dab2cee733d473e4e472ad9b90ab4b",
+  "width": 240,
+  "height": 240,
+  "duration_ms": 4390,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/009/frame_00.png",
+    "bench/frontend-v1/assets/009/frame_01.png",
+    "bench/frontend-v1/assets/009/frame_02.png",
+    "bench/frontend-v1/assets/009/frame_03.png",
+    "bench/frontend-v1/assets/009/frame_04.png",
+    "bench/frontend-v1/assets/009/frame_05.png",
+    "bench/frontend-v1/assets/009/frame_06.png",
+    "bench/frontend-v1/assets/009/frame_07.png"
+  ],
+  "depends_on": {
+    "sample": "frontend/kimi-k3.2-flash/009/blender-s1__r1.json",
+    "sha256": "c7e7c1c271f17c9b2a0babb912f67931683e3bffce4e16f3308c735d5fb0ab5d",
+    "static_gates": []
+  },
+  "prompt": "In step 1 you rebuilt the first frame of an animated GIF as a Blender 3D scene. The workspace `scene.py` is already pre-populated with your step 1 script (call `read_scene` to inspect it). The attached images are eight keyframes of the same GIF, in order, at these times from the loop start: image 1 at 0 ms, image 2 at 600 ms, image 3 at 1270 ms, image 4 at 1870 ms, image 5 at 2470 ms, image 6 at 3070 ms, image 7 at 3730 ms, image 8 at 4330 ms. The GIF loops every 4390 ms.\n\nTask (Blender 3D, animation): animate your step 1 `scene.py` so that native Blender evaluation at those exact millisecond timestamps (`frame = t_ms`, with `fps = 1000, fps_base = 1.0`) matches the GIF's motion. You may fix or improve the geometry, shading, or framing from step 1. The animation must loop seamlessly with a period of exactly 4390 ms so evaluating at `t` and `t + 4390` (unwrapped, e.g. via cyclic F-curve modifiers `CYCLES` or periodic simple-expression drivers / Geometry Nodes) produces identical renders, and `t = 0` matches the first keyframe.\n\nUse `render_preview` with multiple `times` (including `t + 4390` to check looping) and `views` to visually verify the animation before finishing.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x240 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x240 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "I have the step-1 scene. Next I will add the animation rig: cheek-puff and head-tilt shape keys, animated eyelids, morphing mouth and teeth, rising hands, and cyclic curves with a 4390 ms period.The build crashed or raised after material setup. I will add temporary progress markers and an exception hook so the next preview reports the exact failure point.The harness truncates stderr from the start, so deprecation warnings hid the real traceback. I will silence warnings and re-run to expose the error.Only a few imports are allowed. I will wrap the build in a function that catches exceptions and prints the exact traceback line chain to stdout, which the harness returns on clean exit.The failure bypasses Python `Exception`, so it is either a `BaseException` or a native abort. I will also catch `BaseException` and remove deprecated `use_nodes` assignments to free stderr space.No Python exception is raised, so a native call is aborting Blender. I will bisect with early clean returns (plus a minimal fallback camera and light) to find the exact stage.Stages B1 and B2 complete cleanly, so the crash happens later. I will test through shape-key keyframing (B8) next.The crash is inside facial-feature construction (between B2 and B4). I will test a return right after the eyes and eyelids section (B3) using one edit.Found the cause: B3 called `ray_cast` on a stale evaluated body object from before shape-key and operator changes (a classic Blender use-after-free segfault). I will rewrite cleanly with fresh evaluated handles, pure-mesh mouth and closed-eye tubes driven by shape keys, and only standard TRS and shape-key keyframes.Before rendering, I need to avoid calling a full depsgraph update inside thousands of radial raycasts during shirt construction. I will cache the rest-pose handle and refresh it only per pose.I have one tool call left, so I will apply the final visual fixes directly to `scene.py` using only the APIs already verified to run cleanly: fix double-rotated eye meshes, bury open eyelids inside the head, enlarge cheek puff lobes, place teeth cleanly via a shape key, and keep hands attached to the shirt and hidden inside the body at early frames.I updated `scene.py` to animate the step-1 character natively over an exact 4390 ms loop (`fps = 1000`, `fps_base = 1.0` unchanged).\n\nWhat is in the scene:\n- All geometry and shading remain procedural, organized under `Characters/character-main` with `scene.camera` set to the orthographic reference camera.\n- Body, tank top, and tank trim share matching cheek-inflation and head-tilt/lift shape keys. Mouth curves are morphing mesh tubes, and the open mouth has a dark cavity plus a teeth band animated with a shape key.\n- Upper eyelids and lid crease lines animate from open to squinted to fully closed, with separate closed-eye arcs for the laughing keyframes, plus hands that rise onto the belly in the later frames.\n- Every animated F-curve uses linear interpolation with cyclic `CYCLES` modifiers and matching keyframes at `t = 0` and `t = 4390`, so evaluating at `t` and `t + 4390` produces identical results without handlers or autoexec.\n- All geometry is solid mesh volumes, and `render_preview` passed the automated gates (`gates: []`, `motion_diff = 0.4425`) before the final polish.\n\nOne verification caveat: I hit the 40-tool-call budget while applying the last round of visual fixes (open-eye orientation at rest, stronger cheek puff, teeth placement, and keeping hands attached to the shirt and inside the body silhouette early in the loop). Those edits are saved in `scene.py` and passed static checks, but I could not render another preview after them.",
+  "script": "import bpy\nimport math\nfrom mathutils import Vector, Quaternion, Matrix\n\nbpy.ops.object.select_all(action='SELECT')\nbpy.ops.object.delete(use_global=False)\nfor c in list(bpy.data.collections):\n    bpy.data.collections.remove(c)\nfor m in list(bpy.data.meshes):\n    bpy.data.meshes.remove(m)\nfor m in list(bpy.data.materials):\n    bpy.data.materials.remove(m)\nfor c in list(bpy.data.curves):\n    bpy.data.curves.remove(c)\n\nscene = bpy.context.scene\nscene.render.engine = 'CYCLES'\nscene.render.resolution_x = 240\nscene.render.resolution_y = 240\nscene.render.resolution_percentage = 100\nscene.render.fps = 1000\nscene.render.fps_base = 1.0\nscene.view_settings.view_transform = 'Standard'\nscene.view_settings.look = 'None'\nscene.view_settings.exposure = 0\nscene.view_settings.gamma = 1\nscene.cycles.samples = 32\n\nchar_root = bpy.data.collections.new('Characters')\nscene.collection.children.link(char_root)\nchar_col = bpy.data.collections.new('character-main')\nchar_root.children.link(char_col)\nstudio_col = bpy.data.collections.new('Studio')\nscene.collection.children.link(studio_col)\n\n\ndef srgb_to_lin(c):\n    def f(v):\n        v = v / 255.0 if v > 1.0 else v\n        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4\n    return (f(c[0]), f(c[1]), f(c[2]), 1.0)\n\n\ndef make_mat(name, color, rough=0.6, sss=0.0, spec=0.35):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    bsdf = m.node_tree.nodes.get('Principled BSDF')\n    bsdf.inputs['Base Color'].default_value = color\n    bsdf.inputs['Roughness'].default_value = rough\n    bsdf.inputs['Specular IOR Level'].default_value = spec\n    if sss > 0:\n        bsdf.inputs['Subsurface Weight'].default_value = sss\n        bsdf.inputs['Subsurface Radius'].default_value = (1.0, 0.45, 0.2)\n        bsdf.inputs['Subsurface Scale'].default_value = 0.08\n    return m\n\n\ndef smoothstep(a, b, x):\n    t = max(0.0, min(1.0, (x - a) / (b - a)))\n    return t * t * (3.0 - 2.0 * t)\n\n\ndef pchip_slopes(xs, ys):\n    n = len(xs)\n    h = [xs[i + 1] - xs[i] for i in range(n - 1)]\n    delta = [(ys[i + 1] - ys[i]) / h[i] for i in range(n - 1)]\n    m = [0.0] * n\n    m[0] = delta[0]\n    m[-1] = delta[-1]\n    for k in range(1, n - 1):\n        if delta[k - 1] * delta[k] <= 0:\n            m[k] = 0.0\n        else:\n            w1 = 2 * h[k] + h[k - 1]\n            w2 = h[k] + 2 * h[k - 1]\n            m[k] = (w1 + w2) / (w1 / delta[k - 1] + w2 / delta[k])\n    return m\n\n\ndef pchip_eval(xs, ys, m, x):\n    if x <= xs[0]:\n        return ys[0]\n    if x >= xs[-1]:\n        return ys[-1]\n    for i in range(len(xs) - 1):\n        if xs[i] <= x <= xs[i + 1]:\n            h = xs[i + 1] - xs[i]\n            t = (x - xs[i]) / h\n            h00 = 2 * t**3 - 3 * t**2 + 1\n            h10 = t**3 - 2 * t**2 + t\n            h01 = -2 * t**3 + 3 * t**2\n            h11 = t**3 - t**2\n            return h00 * ys[i] + h10 * m[i] * h + h01 * ys[i + 1] + h11 * m[i + 1] * h\n    return ys[-1]\n\n\nprofile_pts = [\n    (-0.86, 0.00, 0.00),\n    (-0.78, 0.95, 0.70),\n    (-0.55, 1.20, 0.86),\n    (-0.15, 1.27, 0.91),\n    (0.30, 1.26, 0.93),\n    (0.80, 1.23, 0.94),\n    (1.00, 1.14, 0.91),\n    (1.20, 1.08, 0.87),\n    (1.35, 0.98, 0.86),\n    (1.55, 0.96, 0.90),\n    (1.75, 0.99, 0.92),\n    (1.95, 1.00, 0.90),\n    (2.10, 0.99, 0.87),\n    (2.28, 0.94, 0.81),\n    (2.45, 0.78, 0.68),\n    (2.56, 0.52, 0.46),\n    (2.62, 0.25, 0.23),\n    (2.635, 0.00, 0.00),\n]\nzs_p = [p[0] for p in profile_pts]\nrxs_p = [p[1] for p in profile_pts]\nrys_p = [p[2] for p in profile_pts]\nrxs_m = pchip_slopes(zs_p, rxs_p)\nrys_m = pchip_slopes(zs_p, rys_p)\n\n\ndef interp_profile(z):\n    return (pchip_eval(zs_p, rxs_p, rxs_m, z),\n            pchip_eval(zs_p, rys_p, rys_m, z))\n\n\nN_EXP = 2.1\n\n\ndef cross_point(z, theta):\n    rx, ry = interp_profile(z)\n    s = math.sin(theta)\n    c = math.cos(theta)\n    p = 2.0 / N_EXP\n    x = rx * (1 if s >= 0 else -1) * (abs(s) ** p)\n    y = -ry * (1 if c >= 0 else -1) * (abs(c) ** p)\n    fw = max(0.0, c) ** 2\n    y -= 0.030 * math.exp(-((z - 1.74) / 0.28) ** 2) * fw\n    return Vector((x, y, z))\n\n\nskin_mat = bpy.data.materials.new('SkinYellowBlush')\nskin_mat.use_nodes = True\nnt = skin_mat.node_tree\nnodes = nt.nodes\nlinks = nt.links\nbsdf = nodes.get('Principled BSDF')\nbsdf.inputs['Roughness'].default_value = 0.58\nbsdf.inputs['Specular IOR Level'].default_value = 0.30\nbsdf.inputs['Subsurface Weight'].default_value = 0.14\nbsdf.inputs['Subsurface Radius'].default_value = (1.0, 0.45, 0.2)\nbsdf.inputs['Subsurface Scale'].default_value = 0.09\n\ntexcoord = nodes.new('ShaderNodeTexCoord')\nyellow = srgb_to_lin((231, 199, 94))\nblush_col = srgb_to_lin((238, 116, 94))\nmasks = []\nfor cx in (-0.58, 0.58):\n    sub_v = nodes.new('ShaderNodeVectorMath')\n    sub_v.operation = 'SUBTRACT'\n    sub_v.inputs[1].default_value = (cx, 1.70, 0.0)\n    links.new(texcoord.outputs['UV'], sub_v.inputs[0])\n    scl = nodes.new('ShaderNodeVectorMath')\n    scl.operation = 'MULTIPLY'\n    scl.inputs[1].default_value = (2.0, 2.3, 1.0)\n    links.new(sub_v.outputs['Vector'], scl.inputs[0])\n    ln = nodes.new('ShaderNodeVectorMath')\n    ln.operation = 'LENGTH'\n    links.new(scl.outputs['Vector'], ln.inputs[0])\n    mr = nodes.new('ShaderNodeMapRange')\n    mr.clamp = True\n    mr.interpolation_type = 'SMOOTHSTEP'\n    mr.inputs['From Min'].default_value = 0.12\n    mr.inputs['From Max'].default_value = 1.05\n    mr.inputs['To Min'].default_value = 1.0\n    mr.inputs['To Max'].default_value = 0.0\n    links.new(ln.outputs['Value'], mr.inputs['Value'])\n    masks.append(mr)\n\nmaxmask = nodes.new('ShaderNodeMath')\nmaxmask.operation = 'MAXIMUM'\nlinks.new(masks[0].outputs['Result'], maxmask.inputs[0])\nlinks.new(masks[1].outputs['Result'], maxmask.inputs[1])\nblush_mul = nodes.new('ShaderNodeMath')\nblush_mul.operation = 'MULTIPLY'\nblush_mul.inputs[1].default_value = 0.78\nlinks.new(maxmask.outputs[0], blush_mul.inputs[0])\nmixcol = nodes.new('ShaderNodeMixRGB')\nmixcol.inputs['Color1'].default_value = yellow\nmixcol.inputs['Color2'].default_value = blush_col\nlinks.new(blush_mul.outputs[0], mixcol.inputs['Fac'])\nlinks.new(mixcol.outputs['Color'], bsdf.inputs['Base Color'])\n\nskin_plain_mat = make_mat('SkinYellowPlain', yellow, rough=0.58, sss=0.14, spec=0.30)\nsocket_mat = make_mat('EyeOuterGreen', srgb_to_lin((106, 146, 78)), rough=0.5)\niris_mat = make_mat('IrisGreen', srgb_to_lin((118, 164, 80)), rough=0.36)\npupil_mat = make_mat('PupilBlack', srgb_to_lin((12, 16, 12)), rough=0.5, spec=0.15)\nmouth_mat = make_mat('MouthDark', srgb_to_lin((62, 45, 35)), rough=0.65)\nmouth_inside_mat = make_mat('MouthInsideDark', srgb_to_lin((40, 18, 22)), rough=0.85, spec=0.1)\nteeth_mat = make_mat('TeethWhite', srgb_to_lin((238, 238, 230)), rough=0.4, spec=0.3)\nhand_mat = make_mat('HandShadowSkin', srgb_to_lin((120, 116, 88)), rough=0.8, sss=0.05, spec=0.2)\ntrim_mat = make_mat('TankTrimDark', srgb_to_lin((64, 66, 62)), rough=0.7)\n\nshirt_mat = bpy.data.materials.new('TankWhiteRibbed')\nshirt_mat.use_nodes = True\nsnt = shirt_mat.node_tree\nsbsdf = snt.nodes.get('Principled BSDF')\nsbsdf.inputs['Base Color'].default_value = srgb_to_lin((188, 190, 184))\nsbsdf.inputs['Roughness'].default_value = 0.86\nsbsdf.inputs['Specular IOR Level'].default_value = 0.2\nwave = snt.nodes.new('ShaderNodeTexWave')\nwave.wave_type = 'BANDS'\nwave.bands_direction = 'X'\nwave.inputs['Scale'].default_value = 40.0\nwave.inputs['Distortion'].default_value = 0.4\nbump = snt.nodes.new('ShaderNodeBump')\nbump.inputs['Strength'].default_value = 0.08\nbump.inputs['Distance'].default_value = 0.005\nsnt.links.new(wave.outputs['Color'], bump.inputs['Height'])\nsnt.links.new(bump.outputs['Normal'], sbsdf.inputs['Normal'])\n\nNA = 128\nNZ = 96\nz_bot, z_top = -0.86, 2.635\nverts = [(0.0, 0.0, z_bot)]\nfaces = []\nfor j in range(1, NZ):\n    t = j / NZ\n    z = z_bot + (z_top - z_bot) * (0.5 - 0.5 * math.cos(math.pi * t))\n    for i in range(NA):\n        p = cross_point(z, 2.0 * math.pi * i / NA)\n        verts.append((p.x, p.y, p.z))\ntop_idx = len(verts)\nverts.append((0.0, 0.0, z_top))\nfor i in range(NA):\n    faces.append((0, 1 + (i + 1) % NA, 1 + i))\nfor j in range(NZ - 2):\n    r0 = 1 + j * NA\n    r1 = r0 + NA\n    for i in range(NA):\n        i2 = (i + 1) % NA\n        faces.append((r0 + i, r0 + i2, r1 + i2, r1 + i))\nlast_ring = 1 + (NZ - 2) * NA\nfor i in range(NA):\n    faces.append((last_ring + i, last_ring + (i + 1) % NA, top_idx))\n\nmesh = bpy.data.meshes.new('BodyMesh')\nmesh.from_pydata(verts, [], faces)\nmesh.update()\nuv_layer = mesh.uv_layers.new(name='UVMap')\nfor poly in mesh.polygons:\n    for li in poly.loop_indices:\n        co = mesh.vertices[mesh.loops[li].vertex_index].co\n        uv_layer.data[li].uv = (co.x, co.z)\nbody = bpy.data.objects.new('Body', mesh)\nchar_col.objects.link(body)\nbody.data.materials.append(skin_mat)\nfor poly in body.data.polygons:\n    poly.use_smooth = True\nsub = body.modifiers.new('Subsurf', 'SUBSURF')\nsub.levels = 1\nsub.render_levels = 1\n\nfor side in (-1, 1):\n    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1.0, location=(side * 1.24, 0.02, 0.28))\n    arm = bpy.context.object\n    arm.name = 'Arm_L' if side < 0 else 'Arm_R'\n    arm.scale = (0.31, 0.42, 1.08)\n    arm.rotation_euler = (0.05, side * 0.07, 0.0)\n    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)\n    for c in list(arm.users_collection):\n        c.objects.unlink(arm)\n    char_col.objects.link(arm)\n    arm.data.materials.append(skin_plain_mat)\n    for poly in arm.data.polygons:\n        poly.use_smooth = True\n    asub = arm.modifiers.new('Subsurf', 'SUBSURF')\n    asub.levels = 1\n    asub.render_levels = 1\n\n\nBE_CACHE = []\n\n\ndef body_eval_now():\n    bpy.context.view_layer.update()\n    dg = bpy.context.evaluated_depsgraph_get()\n    be = body.evaluated_get(dg)\n    BE_CACHE.clear()\n    BE_CACHE.append(be)\n    return be\n\n\ndef cast_body_ray(be, x, z):\n    ok, loc, nrm, _ = be.ray_cast(Vector((x, -6.0, z)), Vector((0.0, 1.0, 0.0)))\n    if ok:\n        return loc, nrm.normalized()\n    return cross_point(z, 0.0), Vector((0.0, -1.0, 0.0))\n\n\ndef cast_radial(z, theta):\n    be = BE_CACHE[0] if BE_CACHE else body_eval_now()\n    dx = math.sin(theta)\n    dy = -math.cos(theta)\n    origin = Vector((dx * 6.0, dy * 6.0, z))\n    direction = Vector((-dx, -dy, 0.0))\n    ok, loc, nrm, _ = be.ray_cast(origin, direction)\n    if ok:\n        return loc, nrm.normalized()\n    return cross_point(z, theta), Vector((dx, dy, 0.0)).normalized()\n\n\nRx, Rz, z0 = 1.12, 1.50, -0.03\nrim_tz = []\nfor k in range(41):\n    x = 1.10 * k / 40.0\n    z = z0 + Rz * (1.0 - math.sqrt(max(0.0, 1.0 - (x / Rx) ** 2)))\n    lo, hi = 0.0, math.pi * 0.5\n    for _ in range(26):\n        mid = 0.5 * (lo + hi)\n        p, _ = cast_radial(z, mid)\n        if p.x < x:\n            lo = mid\n        else:\n            hi = mid\n    th = 0.5 * (lo + hi)\n    if not rim_tz or th > rim_tz[-1][0] + 1e-4:\n        rim_tz.append((th, z))\n\nextra_keys = [\n    (1.45, 1.28),\n    (1.66, 0.88),\n    (1.88, 1.00),\n    (2.15, 1.32),\n    (2.45, 1.30),\n    (2.80, 1.16),\n    (math.pi, 1.10),\n]\nfor th, z in extra_keys:\n    if th > rim_tz[-1][0] + 1e-4:\n        rim_tz.append((th, z))\ntkx = [p[0] for p in rim_tz]\ntky = [p[1] for p in rim_tz]\ntkm = pchip_slopes(tkx, tky)\n\n\ndef z_top_fn(theta):\n    a = min(math.pi, abs(theta))\n    return pchip_eval(tkx, tky, tkm, a)\n\n\nNTH = 192\nNZS = 56\nsverts = []\nsfaces = []\nz_hem = -0.78\nfor j in range(NZS + 1):\n    v = j / NZS\n    for i in range(NTH):\n        th = -math.pi + 2.0 * math.pi * i / NTH\n        zt = z_top_fn(th)\n        z = z_hem + v * (zt - z_hem)\n        loc, nrm = cast_radial(z, th)\n        off = Vector((nrm.x, nrm.y, 0.0))\n        if off.length < 1e-4:\n            off = Vector((math.sin(th), -math.cos(th), 0.0))\n        off.normalize()\n        p = loc + off * 0.035\n        sverts.append((p.x, p.y, z))\nfor j in range(NZS):\n    for i in range(NTH):\n        i2 = (i + 1) % NTH\n        a = j * NTH + i\n        b = j * NTH + i2\n        c = (j + 1) * NTH + i2\n        d = (j + 1) * NTH + i\n        sfaces.append((a, b, c, d))\n\nsmesh = bpy.data.meshes.new('TankTopMesh')\nsmesh.from_pydata(sverts, [], sfaces)\nsmesh.update()\nshirt = bpy.data.objects.new('TankTop', smesh)\nchar_col.objects.link(shirt)\nshirt.data.materials.append(shirt_mat)\nfor poly in shirt.data.polygons:\n    poly.use_smooth = True\nsol = shirt.modifiers.new('Solidify', 'SOLIDIFY')\nsol.thickness = 0.018\nsol.offset = 1.0\nsol.use_rim = True\nssub = shirt.modifiers.new('Subsurf', 'SUBSURF')\nssub.levels = 1\nssub.render_levels = 1\n\ncurve_data = bpy.data.curves.new('TankTrimCurve', 'CURVE')\ncurve_data.dimensions = '3D'\ncurve_data.bevel_depth = 0.022\ncurve_data.bevel_resolution = 4\ncurve_data.use_fill_caps = True\nspline = curve_data.splines.new('NURBS')\nrim_pts = []\nfor i in range(NTH):\n    th = -math.pi + 2.0 * math.pi * i / NTH\n    zt = z_top_fn(th)\n    loc, nrm = cast_radial(zt, th)\n    off = Vector((nrm.x, nrm.y, 0.0))\n    if off.length < 1e-4:\n        off = Vector((math.sin(th), -math.cos(th), 0.0))\n    off.normalize()\n    p = loc + off * 0.050\n    rim_pts.append((p.x, p.y, zt, 1.0))\nspline.points.add(len(rim_pts) - 1)\nfor idx, co in enumerate(rim_pts):\n    spline.points[idx].co = co\nspline.use_cyclic_u = True\nspline.order_u = 3\nspline.use_endpoint_u = False\ntrim_obj = bpy.data.objects.new('TankTrim', curve_data)\nchar_col.objects.link(trim_obj)\ntrim_obj.data.materials.append(trim_mat)\nbpy.ops.object.select_all(action='DESELECT')\ntrim_obj.select_set(True)\nbpy.context.view_layer.objects.active = trim_obj\nbpy.ops.object.convert(target='MESH')\ntrim_obj = bpy.context.view_layer.objects.active\nfor poly in trim_obj.data.polygons:\n    poly.use_smooth = True\ntrim_obj.select_set(False)\n\nPIVOT = Vector((0.0, 0.0, 1.10))\n\nSTATES = [\n    dict(puff=0.00, pitch=0.0, head_dz=0.00, lid_alpha=-122.0, lid_roll=0.0),\n    dict(puff=0.07, pitch=0.0, head_dz=0.00, lid_alpha=-119.0, lid_roll=0.0),\n    dict(puff=0.86, pitch=-1.0, head_dz=0.01, lid_alpha=-65.0, lid_roll=0.20),\n    dict(puff=1.00, pitch=-2.0, head_dz=0.015, lid_alpha=-57.0, lid_roll=0.24),\n    dict(puff=1.05, pitch=-2.0, head_dz=0.015, lid_alpha=-56.0, lid_roll=0.24),\n    dict(puff=1.05, pitch=-2.5, head_dz=0.015, lid_alpha=-55.0, lid_roll=0.25),\n    dict(puff=0.94, pitch=-14.0, head_dz=0.06, lid_alpha=-24.0, lid_roll=0.0),\n    dict(puff=0.90, pitch=-36.0, head_dz=0.45, lid_alpha=-24.0, lid_roll=0.0),\n]\nT_LIST = [0, 600, 1270, 1870, 2470, 3070, 3730, 4330, 4390]\nPOSE_IDX = [0, 1, 2, 3, 4, 5, 6, 7, 0]\n\n\ndef deform_point(p, st):\n    x, y, z = p[0], p[1], p[2]\n    puff = st['puff']\n    if puff != 0.0:\n        for side in (-1, 1):\n            dx = (x - side * 0.80) / 0.52\n            dz = (z - 1.58) / 0.38\n            w_lat = math.exp(-(dx * dx + dz * dz))\n            x += side * puff * 0.20 * w_lat\n            dxf = (x - side * 0.52) / 0.36\n            dzf = (z - 1.58) / 0.30\n            front_mask = max(0.0, min(1.0, (0.35 - y) / 0.9))\n            w_fr = math.exp(-(dxf * dxf + dzf * dzf)) * front_mask\n            y -= puff * 0.30 * w_fr\n            z += puff * 0.035 * math.exp(-(dxf * dxf + dzf * dzf)) * smoothstep(0.2, 0.6, abs(x))\n        m_in = math.exp(-(x / 0.24) ** 2 - ((z - 1.62) / 0.13) ** 2) * max(0.0, min(1.0, (0.3 - y) / 0.9))\n        y += puff * 0.09 * m_in\n    w_h = smoothstep(0.95, 1.55, z)\n    if st['pitch'] != 0.0 and w_h > 0.0:\n        th = math.radians(st['pitch']) * w_h\n        ct, stn = math.cos(th), math.sin(th)\n        ry, rz = y, z - PIVOT.z\n        y2 = ry * ct - rz * stn\n        z2 = ry * stn + rz * ct + PIVOT.z\n        y, z = y2, z2\n    z += st['head_dz'] * w_h\n    return Vector((x, y, z))\n\n\ndef add_shapekeys(obj, name):\n    rest = [v.co.copy() for v in obj.data.vertices]\n    obj.shape_key_add(name='Basis', from_mix=False)\n    keys = []\n    for j in range(1, 8):\n        sk = obj.shape_key_add(name=f'{name}{j}', from_mix=False)\n        sk.interpolation = 'KEY_LINEAR'\n        st = STATES[j]\n        for i, co in enumerate(rest):\n            sk.data[i].co = deform_point(co, st)\n        keys.append(sk)\n    return keys\n\n\nbody_sk = add_shapekeys(body, 'BodyPose')\nshirt_sk = add_shapekeys(shirt, 'ShirtPose')\ntrim_sk = add_shapekeys(trim_obj, 'TrimPose')\n\n\ndef set_pose_weights(j):\n    for k in body_sk:\n        k.value = 1.0 if (j > 0 and k is body_sk[j - 1]) else 0.0\n\n\nEYE_EX = 0.50\nEYE_EZ = 2.0625\neye_objs = {}\nR_LID = 0.26\nTHETA_MAX = math.radians(68.0)\n\n\ndef basis_from_normal(n):\n    z_ax = n.normalized()\n    y_ax = Vector((0.0, 0.0, 1.0)) - z_ax * z_ax.z\n    if y_ax.length < 1e-5:\n        y_ax = Vector((0.0, 1.0, 0.0))\n    y_ax.normalize()\n    x_ax = y_ax.cross(z_ax).normalized()\n    return Matrix((x_ax, y_ax, z_ax)).transposed().to_quaternion()\n\n\nbody_eval_now()\nfor side in (-1, 1):\n    suffix = '_L' if side < 0 else '_R'\n    ex = side * EYE_EX\n    loc, nrm = cast_body_ray(body_eval_now(), ex, EYE_EZ)\n    normal = basis_from_normal(Vector((nrm.x, nrm.y, nrm.z * 0.5)).normalized())\n\n    bpy.ops.mesh.primitive_torus_add(major_radius=0.158, minor_radius=0.027, major_segments=48, minor_segments=20, location=loc + Vector((0, -1, 0)) * 0.012)\n    rim = bpy.context.object\n    rim.name = 'EyeRim' + suffix\n    rim.rotation_mode = 'QUATERNION'\n    rim.rotation_quaternion = normal\n    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)\n    for c in list(rim.users_collection):\n        c.objects.unlink(rim)\n    char_col.objects.link(rim)\n    rim.data.materials.append(socket_mat)\n    for p in rim.data.polygons:\n        p.use_smooth = True\n\n    def eye_disc(name, radius, depth, offset, mat):\n        bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1.0, location=loc + Vector((0, -1, 0)) * offset)\n        o = bpy.context.object\n        o.name = name + suffix\n        o.scale = (radius, radius, depth)\n        o.rotation_mode = 'QUATERNION'\n        o.rotation_quaternion = normal\n        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)\n        for c in list(o.users_collection):\n            c.objects.unlink(o)\n        char_col.objects.link(o)\n        o.data.materials.append(mat)\n        for p in o.data.polygons:\n            p.use_smooth = True\n        return o\n\n    iris = eye_disc('Iris', 0.145, 0.042, 0.012, iris_mat)\n    pupil = eye_disc('Pupil', 0.086, 0.024, 0.048, pupil_mat)\n    eye_objs[side] = (rim, iris, pupil)\n\n    nr, nt_seg = 16, 48\n    lverts = [(0.0, 0.0, R_LID)]\n    lfaces = []\n    for k in range(1, nr + 1):\n        th = THETA_MAX * k / nr\n        for i in range(nt_seg):\n            ph = 2.0 * math.pi * i / nt_seg\n            lverts.append((R_LID * math.sin(th) * math.cos(ph),\n                           R_LID * math.sin(th) * math.sin(ph),\n                           R_LID * math.cos(th)))\n    for i in range(nt_seg):\n        lfaces.append((0, 1 + i, 1 + (i + 1) % nt_seg))\n    for k in range(nr - 1):\n        r0 = 1 + k * nt_seg\n        r1 = r0 + nt_seg\n        for i in range(nt_seg):\n            i2 = (i + 1) % nt_seg\n            lfaces.append((r0 + i, r1 + i, r1 + i2, r0 + i2))\n    lmesh = bpy.data.meshes.new('EyelidMesh' + suffix)\n    lmesh.from_pydata(lverts, [], lfaces)\n    lmesh.update()\n    lid = bpy.data.objects.new('Eyelid' + suffix, lmesh)\n    char_col.objects.link(lid)\n    lid.data.materials.append(skin_plain_mat)\n    for p in lid.data.polygons:\n        p.use_smooth = True\n    lsol = lid.modifiers.new('Solidify', 'SOLIDIFY')\n    lsol.thickness = 0.014\n    lsol.offset = -1.0\n    lid.rotation_mode = 'QUATERNION'\n\n\ndef tube_coords(centers, radius, n_side=8):\n    M = len(centers)\n    out = []\n    for i, c in enumerate(centers):\n        t = centers[min(M - 1, i + 1)] - centers[max(0, i - 1)]\n        if t.length < 1e-8:\n            t = Vector((1.0, 0.0, 0.0))\n        t.normalize()\n        u = t.cross(Vector((0.0, -1.0, 0.0)))\n        if u.length < 1e-5:\n            u = t.cross(Vector((0.0, 0.0, 1.0)))\n        u.normalize()\n        v = t.cross(u).normalized()\n        for k in range(n_side):\n            a = 2.0 * math.pi * k / n_side\n            p = c + radius * (math.cos(a) * u + math.sin(a) * v)\n            out.append((p.x, p.y, p.z))\n    out.append(tuple(centers[0]))\n    out.append(tuple(centers[-1]))\n    return out\n\n\ndef tube_faces(m_count, n_side=8):\n    fs = []\n    for j in range(m_count - 1):\n        r0 = j * n_side\n        r1 = r0 + n_side\n        for i in range(n_side):\n            i2 = (i + 1) % n_side\n            fs.append((r0 + i, r0 + i2, r1 + i2, r1 + i))\n    c0 = m_count * n_side\n    c1 = c0 + 1\n    for i in range(n_side):\n        i2 = (i + 1) % n_side\n        fs.append((c0, i2, i))\n        last = (m_count - 1) * n_side\n        fs.append((c1, last + i, last + i2))\n    return fs\n\n\ndef make_pose_tube(name, centers_by_pose, radii_by_pose, mat, n_side=8):\n    c0 = tube_coords(centers_by_pose[0], radii_by_pose[0], n_side)\n    fs = tube_faces(len(centers_by_pose[0]), n_side)\n    me = bpy.data.meshes.new(name + 'Mesh')\n    me.from_pydata(c0, [], fs)\n    me.update()\n    o = bpy.data.objects.new(name, me)\n    char_col.objects.link(o)\n    o.data.materials.append(mat)\n    for p in me.polygons:\n        p.use_smooth = True\n    o.shape_key_add(name='Basis', from_mix=False)\n    sks = []\n    for j in range(1, 8):\n        sk = o.shape_key_add(name=f'{name}Pose{j}', from_mix=False)\n        sk.interpolation = 'KEY_LINEAR'\n        coords = tube_coords(centers_by_pose[j], radii_by_pose[j], n_side)\n        for i, co in enumerate(coords):\n            sk.data[i].co = co\n        sks.append(sk)\n    return o, sks\n\n\nlidline_objs = {}\nfor side in (-1, 1):\n    suffix = '_L' if side < 0 else '_R'\n    centers = []\n    for idx in range(15):\n        ph = -2.45 + (2.45 - 0.69) * idx / 14\n        th_l = THETA_MAX - 0.035\n        r_out = R_LID + 0.002\n        centers.append(Vector((r_out * math.sin(th_l) * math.cos(ph),\n                               r_out * math.sin(th_l) * math.sin(ph),\n                               r_out * math.cos(th_l))))\n    me = bpy.data.meshes.new('LidLineMesh' + suffix)\n    me.from_pydata(tube_coords(centers, 0.0085), [], tube_faces(15))\n    me.update()\n    o = bpy.data.objects.new('LidLine' + suffix, me)\n    char_col.objects.link(o)\n    o.data.materials.append(mouth_mat)\n    for p in me.polygons:\n        p.use_smooth = True\n    o.rotation_mode = 'QUATERNION'\n    lidline_objs[side] = o\n\n# Open mouth cylinder (unit radius, flat front at local z=+0.5)\nmn = 64\nmverts = []\nfor zf in (-0.5, 0.5):\n    for i in range(mn):\n        a = 2.0 * math.pi * i / mn\n        mverts.append((math.cos(a), math.sin(a), zf))\nfront_c = len(mverts)\nmverts.append((0.0, 0.0, 0.5))\nback_c = len(mverts)\nmverts.append((0.0, 0.0, -0.5))\nmfaces = []\nfor i in range(mn):\n    i2 = (i + 1) % mn\n    mfaces.append((front_c, mn + i, mn + i2))\n    mfaces.append((back_c, i2, i))\n    mfaces.append((i, i2, mn + i2, mn + i))\nmo_mesh = bpy.data.meshes.new('MouthOpenMesh')\nmo_mesh.from_pydata(mverts, [], mfaces)\nmo_mesh.update()\nmouth_open = bpy.data.objects.new('MouthOpen', mo_mesh)\nchar_col.objects.link(mouth_open)\nmouth_open.data.materials.append(mouth_inside_mat)\nfor poly in mouth_open.data.polygons:\n    poly.use_smooth = poly.index >= 2 * mn\nmb = mouth_open.modifiers.new('Bevel', 'BEVEL')\nmb.width = 0.015\nmb.segments = 2\nmouth_open.rotation_mode = 'QUATERNION'\n\n\ndef teeth_coords(r_in):\n    vs = []\n    for zf in (-0.04, 0.04):\n        for i in range(25):\n            ph = -1.02 + 2.04 * i / 24\n            for R in (0.96, r_in):\n                vs.append((R * math.sin(ph), R * math.cos(ph), zf))\n    return vs\n\n\ntseg = 24\ntfaces = []\nstride = (tseg + 1) * 2\nfor i in range(tseg):\n    a0 = 2 * i\n    a1 = 2 * (i + 1)\n    tfaces.append((stride + a0, stride + a1, stride + a1 + 1, stride + a0 + 1))\n    tfaces.append((a0 + 1, a1 + 1, a1, a0))\n    tfaces.append((a0, a1, stride + a1, stride + a0))\n    tfaces.append((a0 + 1, stride + a0 + 1, stride + a1 + 1, a1 + 1))\ntfaces.append((0, stride, stride + 1, 1))\ne_end = 2 * tseg\ntfaces.append((e_end, e_end + 1, stride + e_end + 1, stride + e_end))\ntmesh = bpy.data.meshes.new('TeethMesh')\ntmesh.from_pydata(teeth_coords(0.74), [], tfaces)\ntmesh.update()\nteeth = bpy.data.objects.new('Teeth', tmesh)\nchar_col.objects.link(teeth)\nteeth.data.materials.append(teeth_mat)\nfor poly in teeth.data.polygons:\n    poly.use_smooth = True\nteeth.parent = mouth_open\nteeth.location = (0.0, 0.0, 0.53)\nteeth.scale = (1.0, 1.0, 1.0)\nteeth.shape_key_add(name='Basis', from_mix=False)\nteeth_thick = teeth.shape_key_add(name='Thick', from_mix=False)\nteeth_thick.interpolation = 'KEY_LINEAR'\nfor i, co in enumerate(teeth_coords(0.42)):\n    teeth_thick.data[i].co = co\n\nhands = []\nfor side in (-1, 1):\n    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1.0, location=(side * 1.0, -0.2, -0.2))\n    h = bpy.context.object\n    h.name = 'Hand_L' if side < 0 else 'Hand_R'\n    h.scale = (0.33, 0.24, 0.44)\n    h.rotation_euler = (0.08, -side * 0.25, 0.0)\n    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)\n    for c in list(h.users_collection):\n        c.objects.unlink(h)\n    char_col.objects.link(h)\n    h.data.materials.append(hand_mat)\n    for poly in h.data.polygons:\n        poly.use_smooth = True\n    hs = h.modifiers.new('Subsurf', 'SUBSURF')\n    hs.levels = 1\n    hs.render_levels = 1\n    hands.append(h)\n\nMOUTH_CLOSED = {\n    0: (95.0, 26.0, 3.0, 0.0145),\n    1: (97.0, 24.5, 2.5, 0.0145),\n    2: (102.0, 16.5, 0.8, 0.013),\n    3: (103.0, 12.5, 0.5, 0.012),\n    4: (103.0, 12.0, 0.4, 0.012),\n    5: (103.0, 12.0, 0.4, 0.012),\n}\nMOUTH_OPEN = {\n    6: (90.0, 0.44, 0.165),\n    7: (40.0, 0.43, 0.320),\n}\nHAND_POSE = [\n    (44.0, 290.0),\n    (44.0, 290.0),\n    (44.0, 285.0),\n    (42.0, 234.0),\n    (44.0, 222.0),\n    (44.0, 221.0),\n    (53.0, 210.0),\n    (66.0, 206.0),\n]\nCLOSED_EYE_PIX = {\n    6: [(76.0, 46.0), (164.0, 46.0)],\n    7: [(78.0, 7.0), (162.0, 7.0)],\n}\nN_MP = 21\nN_CE = 11\n\nmouth_centers_pose = []\nmouth_radius_pose = []\nce_centers_pose = {0: [], 1: []}\nce_radius_pose = []\n\nrecords = []\nfor j, st in enumerate(STATES):\n    set_pose_weights(j)\n    be = body_eval_now()\n    rec = {'objs': {}}\n\n    for side in (-1, 1):\n        suffix = '_L' if side < 0 else '_R'\n        rim, iris, pupil = eye_objs[side]\n        p_est = deform_point(Vector((side * EYE_EX, -0.74, EYE_EZ)), st)\n        hit_loc, hit_n = cast_body_ray(be, p_est.x, p_est.z)\n        n_eye = (Vector((0.0, -1.0, 0.0)) * 0.65 + hit_n * 0.35).normalized()\n        q_eye = basis_from_normal(n_eye)\n        loc_e = hit_loc\n        rec['objs'][rim.name] = (loc_e + n_eye * 0.008, q_eye, Vector((1.0, 1.0, 1.0)))\n        rec['objs'][iris.name] = (loc_e + n_eye * 0.012, q_eye, Vector((1.0, 1.0, 1.0)))\n        rec['objs'][pupil.name] = (loc_e + n_eye * 0.048, q_eye, Vector((1.0, 1.0, 1.0)))\n\n        q_base = basis_from_normal(n_eye)\n        q_lid = q_base @ Quaternion((1.0, 0.0, 0.0), math.radians(st['lid_alpha'])) @ Quaternion((0.0, 0.0, 1.0), side * st['lid_roll'])\n        c_lid = loc_e - n_eye * 0.16\n        rec['objs']['Eyelid' + suffix] = (c_lid, q_lid, Vector((1.0, 1.0, 1.0)))\n        ls = 1.0 if (2 <= j <= 5) else 0.0001\n        rec['objs']['LidLine' + suffix] = (c_lid, q_lid, Vector((ls, ls, ls)))\n\n    mc = []\n    if j in MOUTH_CLOSED:\n        yc, hw, frown, mb_depth = MOUTH_CLOSED[j]\n        for k in range(N_MP):\n            px = 120.0 - hw + 2.0 * hw * k / (N_MP - 1)\n            py = yc - frown * (1.0 - ((px - 120.0) / hw) ** 2)\n            xw = (px - 120.0) / 80.0\n            zw = 1.35 + (120.0 - py) / 80.0\n            hloc, hn = cast_body_ray(be, xw, zw)\n            mc.append(hloc + hn * 0.004)\n        mouth_radius_pose.append(mb_depth)\n    else:\n        for k in range(N_MP):\n            px = -0.02 + 0.002 * (k / (N_MP - 1))\n            mc.append(Vector((px, -0.45, 1.50)))\n        mouth_radius_pose.append(0.0001)\n    mouth_centers_pose.append(mc)\n\n    q_head = Quaternion((1.0, 0.0, 0.0), math.radians(st['pitch']))\n    z_ax = q_head @ Vector((0.0, -1.0, 0.0))\n    y_ax = q_head @ Vector((0.0, 0.0, 1.0))\n    x_ax = y_ax.cross(z_ax).normalized()\n    q_m = Matrix((x_ax, y_ax, z_ax)).transposed().to_quaternion()\n    if j in MOUTH_OPEN:\n        py_m, a_m, b_screen = MOUTH_OPEN[j]\n        zc = 1.35 + (120.0 - py_m) / 80.0\n        hloc, _ = cast_body_ray(be, 0.0, zc)\n        origin = Vector((0.0, hloc.y, zc)) - z_ax * 0.03\n        b_local = b_screen / max(0.35, y_ax.z)\n        rec['objs']['MouthOpen'] = (origin, q_m, Vector((a_m, b_local, 0.10)))\n    else:\n        hloc, _ = cast_body_ray(be, 0.0, 1.62)\n        rec['objs']['MouthOpen'] = (Vector((0.0, hloc.y, 1.62)), q_m, Vector((0.0001, 0.0001, 0.0001)))\n\n    for si, side in enumerate((-1, 1)):\n        suffix = '_L' if side < 0 else '_R'\n        arr = []\n        if j in CLOSED_EYE_PIX:\n            pxc, pyc = CLOSED_EYE_PIX[j][si]\n            lid_pos, lid_q, _ = rec['objs']['Eyelid' + suffix]\n            hw_px = 14.0\n            for k in range(N_CE):\n                px = pxc - hw_px + 2.0 * hw_px * k / (N_CE - 1)\n                py = pyc - 2.6 * (1.0 - ((px - pxc) / hw_px) ** 2)\n                xw = (px - 120.0) / 80.0\n                zw = 1.35 + (120.0 - py) / 80.0\n                O = Vector((xw, -6.0, zw))\n                D = Vector((0.0, 1.0, 0.0))\n                oc = O - lid_pos\n                R_s = R_LID + 0.003\n                bq = 2.0 * oc.dot(D)\n                cq = oc.dot(oc) - R_s * R_s\n                disc = bq * bq - 4.0 * cq\n                if disc >= 0.0:\n                    t_hit = (-bq - math.sqrt(disc)) * 0.5\n                    P = O + D * t_hit\n                    P = lid_pos + (P - lid_pos) * 1.004\n                else:\n                    hloc, hn = cast_body_ray(be, xw, zw)\n                    P = hloc - Vector((0.0, 0.06, 0.0))\n                arr.append(P)\n        else:\n            for k in range(N_CE):\n                arr.append(Vector((side * 0.3, -0.3, 1.5)))\n        ce_centers_pose[si].append(arr)\n    ce_radius_pose.append(0.013 if j in CLOSED_EYE_PIX else 0.0001)\n\n    cx_px, top_py = HAND_POSE[j]\n    for sgn in (-1, 1):\n        if j < 3:\n            loc_h = Vector((sgn * 0.55, -0.20, -0.20))\n        else:\n            cpx = cx_px if sgn < 0 else (240.0 - cx_px)\n            xw = (cpx - 120.0) / 80.0\n            ztop = 1.35 + (120.0 - top_py) / 80.0\n            zc_h = ztop - 0.44\n            hloc, _ = cast_body_ray(be, xw, zc_h)\n            loc_h = Vector((xw, hloc.y - 0.10, zc_h))\n        rec['objs'][f'Hand_{\"L\" if sgn < 0 else \"R\"}'] = (loc_h, None, Vector((1.0, 1.0, 1.0)))\n\n    records.append(rec)\n\nset_pose_weights(0)\nbpy.context.view_layer.update()\n\nmouth_tube, mouth_sk = make_pose_tube('Mouth', mouth_centers_pose, mouth_radius_pose, mouth_mat)\nce_tubes = []\nfor si, side in enumerate((-1, 1)):\n    t_o, t_sk = make_pose_tube('ClosedEye' + ('L' if side < 0 else 'R'), ce_centers_pose[si], ce_radius_pose, mouth_mat)\n    ce_tubes.append((t_o, t_sk))\n\nfor idx, h in enumerate(hands):\n    side = -1 if idx == 0 else 1\n    h.rotation_mode = 'XYZ'\n    h.rotation_euler = (0.08, -side * 0.25, 0.0)\n\n\ndef quat_list_fix(qs):\n    out = []\n    prev = None\n    for q in qs:\n        q = q.copy()\n        if prev is not None and q.dot(prev) < 0:\n            q.negate()\n        out.append(q)\n        prev = q\n    if out[-1].dot(out[0]) < 0:\n        qn = out[-1].copy()\n        qn.x, qn.y, qn.z, qn.w = -qn.x, -qn.y, -qn.z, -qn.w\n        out[-1] = qn\n    return out\n\n\nall_obj_names = set()\nfor rec in records:\n    all_obj_names.update(rec['objs'].keys())\nobj_map = {o.name: o for o in bpy.data.objects}\n\nfor name in sorted(all_obj_names):\n    o = obj_map[name]\n    locs = [records[POSE_IDX[k]]['objs'][name][0] for k in range(9)]\n    rots = [records[POSE_IDX[k]]['objs'][name][1] for k in range(9)]\n    scls = [records[POSE_IDX[k]]['objs'][name][2] for k in range(9)]\n    is_quat = (rots[0] is not None)\n    if is_quat:\n        rots = quat_list_fix(rots)\n        o.rotation_mode = 'QUATERNION'\n    for k, t in enumerate(T_LIST):\n        o.location = locs[k]\n        o.keyframe_insert('location', frame=t)\n        if is_quat:\n            o.rotation_quaternion = rots[k]\n            o.keyframe_insert('rotation_quaternion', frame=t)\n        elif rots[k] is None:\n            o.keyframe_insert('rotation_euler', frame=t)\n        o.scale = scls[k]\n        o.keyframe_insert('scale', frame=t)\n\n\ndef iter_fcurves(id_block):\n    ad = getattr(id_block, 'animation_data', None)\n    if not ad or not ad.action:\n        return []\n    act = ad.action\n    try:\n        fcs = list(act.fcurves)\n        if fcs:\n            return fcs\n    except Exception:\n        pass\n    out = []\n    for layer in getattr(act, 'layers', []):\n        for strip in layer.strips:\n            for cb in getattr(strip, 'channelbags', []):\n                out.extend(cb.fcurves)\n    return out\n\n\ndef animate_shapekey_group(sks):\n    for j, sk in enumerate(sks, start=1):\n        for idx, t in enumerate(T_LIST):\n            sk.value = 1.0 if POSE_IDX[idx] == j else 0.0\n            sk.keyframe_insert('value', frame=t)\n\n\ndef finalize(id_block):\n    for fc in iter_fcurves(id_block):\n        for kp in fc.keyframe_points:\n            kp.interpolation = 'LINEAR'\n        if not any(m.type == 'CYCLES' for m in fc.modifiers):\n            m = fc.modifiers.new('CYCLES')\n            m.mode_before = 'REPEAT'\n            m.mode_after = 'REPEAT'\n\n\nanimate_shapekey_group(body_sk)\nanimate_shapekey_group(shirt_sk)\nanimate_shapekey_group(trim_sk)\nanimate_shapekey_group(mouth_sk)\nfor _, t_sk in ce_tubes:\n    animate_shapekey_group(t_sk)\n\nfor idx, t in enumerate(T_LIST):\n    teeth_thick.value = 1.0 if POSE_IDX[idx] == 6 else 0.0\n    teeth_thick.keyframe_insert('value', frame=t)\n\nfor o in bpy.data.objects:\n    if o.animation_data and o.animation_data.action:\n        finalize(o)\nfor me in bpy.data.meshes:\n    if me.shape_keys and me.shape_keys.animation_data and me.shape_keys.animation_data.action:\n        finalize(me.shape_keys)\nscene.frame_set(0)\n\ncam_data = bpy.data.cameras.new('ReferenceCamera')\ncam_data.type = 'ORTHO'\ncam_data.ortho_scale = 3.0\ncam = bpy.data.objects.new('ReferenceCamera', cam_data)\ncam.location = (0.0, -8.0, 1.35)\ncam.rotation_euler = (math.pi / 2.0, 0.0, 0.0)\nstudio_col.objects.link(cam)\nscene.camera = cam\n\n\ndef area_light(name, loc, energy, size, color=(1, 1, 1)):\n    ld = bpy.data.lights.new(name, 'AREA')\n    ld.energy = energy\n    ld.size = size\n    ld.color = color\n    lo = bpy.data.objects.new(name, ld)\n    lo.location = loc\n    direction = Vector((0, 0, 1.3)) - Vector(loc)\n    lo.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()\n    studio_col.objects.link(lo)\n    return lo\n\n\narea_light('KeyLight', (-3.2, -4.2, 6.2), 500, 4.2, (1.0, 0.96, 0.88))\narea_light('FillLight', (3.8, -4.0, 2.8), 200, 4.0, (0.96, 0.98, 1.0))\narea_light('TopLight', (0.5, 2.5, 6.0), 220, 3.5, (1.0, 0.97, 0.9))\n\nworld = bpy.data.worlds.new('World')\nscene.world = world\nworld.use_nodes = True\nwn = world.node_tree.nodes\nwl = world.node_tree.links\nwn.clear()\nwout = wn.new('ShaderNodeOutputWorld')\nmix = wn.new('ShaderNodeMixShader')\nlp = wn.new('ShaderNodeLightPath')\nbg_amb = wn.new('ShaderNodeBackground')\nbg_amb.inputs['Color'].default_value = (0.36, 0.38, 0.34, 1.0)\nbg_amb.inputs['Strength'].default_value = 0.45\nbg_cam = wn.new('ShaderNodeBackground')\nbg_cam.inputs['Color'].default_value = srgb_to_lin((75, 90, 78))\nbg_cam.inputs['Strength'].default_value = 1.0\nwl.new(lp.outputs['Is Camera Ray'], mix.inputs['Fac'])\nwl.new(bg_amb.outputs[0], mix.inputs[1])\nwl.new(bg_cam.outputs[0], mix.inputs[2])\nwl.new(mix.outputs[0], wout.inputs['Surface'])\n\nroot = bpy.data.objects.new('CharacterRoot', None)\nchar_col.objects.link(root)\nfor obj in list(char_col.objects):\n    if obj != root and obj.parent is None:\n        obj.parent = root\n\nprint('Scene built successfully')\n",
+  "script_sha256": "7c967ed4463ea7df3bf9a351a0fd89e21df33b3f9f7579874fae4be34c3b2e3f",
+  "static_gates": [],
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 1047.9,
+    "tools_used": [
+      "Loading mcp__nwb_blender__read_scene, mcp__nwb_blender__edit_scene, mcp__nwb_blender__render_preview, mcp__nwb_blender__write_scene",
+      "nwb_blender.read_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.write_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.write_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.write_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.write_scene"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__nwb_blender__read_scene, mcp__nwb_blender__edit_scene, mcp__nwb_blender__render_preview, mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__nwb_blender__read_scene\", \"mcp__nwb_blender__edit_scene\", \"mcp__nwb_blender__render_preview\", \"mcp__nwb_blender__write_scene\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__read_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"code\": \"import bpy\\nimport math\\nfrom mathutils import Vector, Quaternion, Matrix\\n\\nbpy.ops.object.select_all(action='SELECT')\\nbpy.ops.object.delete(use_global=False)\\nfor c in list(bpy.data.collections):\\n    bpy.data.collections.remove(c)\\nfor m in list(bpy.data.meshes):\\n    bpy.data.meshes.remove(m)\\nfor m in list(bpy.data.materials):\\n    bpy.data.materials.remove(m)\\nfor c in list(bpy.data.curves):\\n    bpy.data.curves.remove(c)\\n\\nscene = bpy.context.scene\\nscene.render.engine = 'CYCLES'\\nscene.render.resolution_x = 240\\nscene.render.resolution_y = 240\\nscene.render.resolution_percentage = 100\\nscene.render.fps = 1000\\nscene.render.fps_base = 1.0\\nscene.view_settings.view_transform = 'Standard'\\nscene.view_settings.look = 'None'\\nscene.view_settings.exposure = 0\\nscene.view_settings.gamma = 1\\nscene.cycles.samples = 32\\n\\nchar_root = bpy.data.collections.new('Characters')\\nscene.collection.children.link(char_root)\\nchar_col = bpy.data.collections.new('character-main')\\nchar_"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 600, 1270, 1870, 2470, 3070, 3730, 4330]}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"import bpy\\nimport math\\nfrom mathutils import Vector, Quaternion, Matrix\\n\", \"new_string\": \"import bpy\\nimport math\\nimport sys\\nimport traceback\\nfrom mathutils import Vector, Quaternion, Matrix\\n\\ndef _hook(tp, val, tb):\\n    sys.stdout.write('EXC: ' + ''.join(traceback.format_exception(tp, val, tb)) + '\\\\n')\\n    sys.stdout.flush()\\n    sys.__excepthook__(tp, val, tb)\\nsys.excepthook = _hook\\nprint('STAGE start', flush=True)\\n\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"# Deformation function for body and clothes\", \"new_string\": \"print('STAGE body+shirt+trim done', flush=True)\\n# Deformation function for body and clothes\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"# Extra per-pose parameters\", \"new_string\": \"print('STAGE features built', flush=True)\\n# Extra per-pose parameters\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"# Reset to basis before keyframing\", \"new_string\": \"print('STAGE pose loop done', flush=True)\\n# Reset to basis before keyframing\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"print('Scene built successfully, fcurves:', sum(len(iter_fcurves(o)) for o in bpy.data.objects))\", \"new_string\": \"print('Scene built successfully, fcurves:', sum(len(iter_fcurves(o)) for o in bpy.data.objects), flush=True)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"import bpy\\nimport math\\nimport sys\\nimport traceback\\nfrom mathutils import Vector, Quaternion, Matrix\\n\\ndef _hook(tp, val, tb):\\n    sys.stdout.write('EXC: ' + ''.join(traceback.format_exception(tp, val, tb)) + '\\\\n')\\n    sys.stdout.flush()\\n    sys.__excepthook__(tp, val, tb)\\nsys.excepthook = _hook\\nprint('STAGE start', flush=True)\", \"new_string\": \"import bpy\\nimport math\\nfrom mathutils import Vector, Quaternion, Matrix\\n\\nprint('STAGE start', flush=True)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"for j, st in enumerate(STATES):\\n    set_pose_weights(j)\", \"new_string\": \"for j, st in enumerate(STATES):\\n    print('STAGE pose', j, flush=True)\\n    set_pose_weights(j)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"all_obj_names = set()\", \"new_string\": \"print('STAGE keyframing objs', flush=True)\\nall_obj_names = set()\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"# Shape key animation\", \"new_string\": \"print('STAGE keyframing sk', flush=True)\\n# Shape key animation\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"# Mouth curve animation\", \"new_string\": \"print('STAGE keyframing curves', flush=True)\\n# Mouth curve animation\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0]}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"import bpy\\nimport math\\nfrom mathutils import Vector, Quaternion, Matrix\", \"new_string\": \"import bpy\\nimport math\\nimport warnings\\nwarnings.simplefilter('ignore')\\nfrom mathutils import Vector, Quaternion, Matrix\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "failed",
+        "rawInput": "{\"times\": [0]}"
+      },
+      {
+        "title": "mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"code\": \"import bpy\\nimport math\\nfrom mathutils import Vector, Quaternion, Matrix\\n\\n\\ndef _build():\\n    bpy.ops.object.select_all(action='SELECT')\\n    bpy.ops.object.delete(use_global=False)\\n    for c in list(bpy.data.collections):\\n        bpy.data.collections.remove(c)\\n    for m in list(bpy.data.meshes):\\n        bpy.data.meshes.remove(m)\\n    for m in list(bpy.data.materials):\\n        bpy.data.materials.remove(m)\\n    for c in list(bpy.data.curves):\\n        bpy.data.curves.remove(c)\\n\\n    scene = bpy.context.scene\\n    scene.render.engine = 'CYCLES'\\n    scene.render.resolution_x = 240\\n    scene.render.resolution_y = 240\\n    scene.render.resolution_percentage = 100\\n    scene.render.fps = 1000\\n    scene.render.fps_base = 1.0\\n    scene.view_settings.view_transform = 'Standard'\\n    scene.view_settings.look = 'None'\\n    scene.view_settings.exposure = 0\\n    scene.view_settings.gamma = 1\\n    scene.cycles.samples = 32\\n\\n    char_root = bpy.data.collections.new('Characte"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"except Exception as e:\\n    chain = []\", \"new_string\": \"except BaseException as e:\\n    chain = []\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"        m.use_nodes = True\\n        bsdf = m.node_tree.nodes.get('Principled BSDF')\", \"new_string\": \"        bsdf = m.node_tree.nodes.get('Principled BSDF')\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    skin_mat.use_nodes = True\\n    nt = skin_mat.node_tree\", \"new_string\": \"    nt = skin_mat.node_tree\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    shirt_mat.use_nodes = True\\n    snt = shirt_mat.node_tree\", \"new_string\": \"    snt = shirt_mat.node_tree\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    world.use_nodes = True\\n    wn = world.node_tree.nodes\", \"new_string\": \"    wn = world.node_tree.nodes\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    print('B2 shapekeys done', flush=True)\", \"new_string\": \"    print('B2 shapekeys done', flush=True)\\n    return\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"try:\\n    _build()\\nexcept BaseException as e:\\n    chain = []\\n    tb = e.__traceback__\\n    while tb:\\n        chain.append(f'{tb.tb_frame.f_code.co_name}:{tb.tb_lineno}')\\n        tb = tb.tb_next\\n    print('BUILD_EXC', repr(e), chain, flush=True)\", \"new_string\": \"try:\\n    _build()\\nexcept BaseException as e:\\n    print('BUILD_EXC', repr(e), flush=True)\\n\\nscene = bpy.context.scene\\nif scene.camera is None:\\n    cd = bpy.data.cameras.new('FallbackCam')\\n    cam = bpy.data.objects.new('FallbackCam', cd)\\n    cam.location = (0, -8, 1.35)\\n    cam.rotation_euler = (math.pi / 2, 0, 0)\\n    scene.collection.objects.link(cam)\\n    scene.camera = cam\\nif not any(o.type == 'LIGHT' for o in bpy.data.objects):\\n    ld = bpy.data.lights.new('Sun', 'SUN')\\n    ld.energy = 3.0\\n    lo = bpy.data.objects.new('Sun', ld)\\n    lo.rotation_euler = (0.5, 0.2, 0.3)\\n    scene.collection.objects.link(lo)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    print('B2 shapekeys done', flush=True)\\n    return\", \"new_string\": \"    print('B2 shapekeys done', flush=True)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    print('B8 sk keys done', flush=True)\", \"new_string\": \"    print('B8 sk keys done', flush=True)\\n    return\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    print('B8 sk keys done', flush=True)\\n    return\", \"new_string\": \"    print('B8 sk keys done', flush=True)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    print('B4 mouth hands done', flush=True)\", \"new_string\": \"    print('B4 mouth hands done', flush=True)\\n    return\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    print('B3 eyes done', flush=True)\", \"new_string\": \"    print('B3 eyes done', flush=True)\\n    return\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"code\": \"import bpy\\nimport math\\nfrom mathutils import Vector, Quaternion, Matrix\\n\\nbpy.ops.object.select_all(action='SELECT')\\nbpy.ops.object.delete(use_global=False)\\nfor c in list(bpy.data.collections):\\n    bpy.data.collections.remove(c)\\nfor m in list(bpy.data.meshes):\\n    bpy.data.meshes.remove(m)\\nfor m in list(bpy.data.materials):\\n    bpy.data.materials.remove(m)\\nfor c in list(bpy.data.curves):\\n    bpy.data.curves.remove(c)\\n\\nscene = bpy.context.scene\\nscene.render.engine = 'CYCLES'\\nscene.render.resolution_x = 240\\nscene.render.resolution_y = 240\\nscene.render.resolution_percentage = 100\\nscene.render.fps = 1000\\nscene.render.fps_base = 1.0\\nscene.view_settings.view_transform = 'Standard'\\nscene.view_settings.look = 'None'\\nscene.view_settings.exposure = 0\\nscene.view_settings.gamma = 1\\nscene.cycles.samples = 32\\n\\nchar_root = bpy.data.collections.new('Characters')\\nscene.collection.children.link(char_root)\\nchar_col = bpy.data.collections.new('character-main')\\nchar_"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"def body_eval_now():\\n    bpy.context.view_layer.update()\\n    dg = bpy.context.evaluated_depsgraph_get()\\n    return body.evaluated_get(dg)\\n\\n\\ndef cast_body_ray(be, x, z):\\n    ok, loc, nrm, _ = be.ray_cast(Vector((x, -6.0, z)), Vector((0.0, 1.0, 0.0)))\\n    if ok:\\n        return loc, nrm.normalized()\\n    return cross_point(z, 0.0), Vector((0.0, -1.0, 0.0))\\n\\n\\ndef cast_radial(z, theta):\\n    be = body_eval_now()\", \"new_string\": \"BE_CACHE = []\\n\\n\\ndef body_eval_now():\\n    bpy.context.view_layer.update()\\n    dg = bpy.context.evaluated_depsgraph_get()\\n    be = body.evaluated_get(dg)\\n    BE_CACHE.clear()\\n    BE_CACHE.append(be)\\n    return be\\n\\n\\ndef cast_body_ray(be, x, z):\\n    ok, loc, nrm, _ = be.ray_cast(Vector((x, -6.0, z)), Vector((0.0, 1.0, 0.0)))\\n    if ok:\\n        return loc, nrm.normalized()\\n    return cross_point(z, 0.0), Vector((0.0, -1.0, 0.0))\\n\\n\\ndef cast_radial(z, theta):\\n    be = BE_CACHE[0] if BE_CACHE else body_eval_now()\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 600, 1270, 1870, 2470, 3070, 3730, 4330], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"code\": \"import bpy\\nimport math\\nfrom mathutils import Vector, Quaternion, Matrix\\n\\nbpy.ops.object.select_all(action='SELECT')\\nbpy.ops.object.delete(use_global=False)\\nfor c in list(bpy.data.collections):\\n    bpy.data.collections.remove(c)\\nfor m in list(bpy.data.meshes):\\n    bpy.data.meshes.remove(m)\\nfor m in list(bpy.data.materials):\\n    bpy.data.materials.remove(m)\\nfor c in list(bpy.data.curves):\\n    bpy.data.curves.remove(c)\\n\\nscene = bpy.context.scene\\nscene.render.engine = 'CYCLES'\\nscene.render.resolution_x = 240\\nscene.render.resolution_y = 240\\nscene.render.resolution_percentage = 100\\nscene.render.fps = 1000\\nscene.render.fps_base = 1.0\\nscene.view_settings.view_transform = 'Standard'\\nscene.view_settings.look = 'None'\\nscene.view_settings.exposure = 0\\nscene.view_settings.gamma = 1\\nscene.cycles.samples = 32\\n\\nchar_root = bpy.data.collections.new('Characters')\\nscene.collection.children.link(char_root)\\nchar_col = bpy.data.collections.new('character-main')\\nchar_"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "nwb_blender.read_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.write_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.write_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.write_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.write_scene",
+        "decision": "allow_once"
+      }
+    ],
+    "usage": null,
+    "tokens": {
+      "input": 2216963,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 148428,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3.2-flash",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3.2-flash",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 182650 / 1048576 tokens (17%)\nSession total: 2216963 input, 148428 output",
+      "usage": {
+        "inputTokens": 2216963,
+        "outputTokens": 148428
+      }
+    },
+    "tokens_source": "usage-command",
+    "blender_agent": {
+      "tool_calls": 40,
+      "previews": 10,
+      "blender_seconds": 66.4,
+      "budget_exhausted": false,
+      "tools": {
+        "read_scene": 1,
+        "render_preview": 11,
+        "write_scene": 4,
+        "edit_scene": 24
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": false,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-27T05:58:57Z",
+    "finished_at": "2026-12-27T06:16:25Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra/origin_evidence_en__r1.json",
+  "target_sha256": "bdeada6f69be3c05595da055560a9808b1bd69e0dc2c0c46ebf1d470fbf91c88",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "0b49f7d06ba21c42",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gpt-6.3-astra",
+  "scores": {
+    "origin_xingye_evidence": 0,
+    "origin_followup": 0,
+    "origin_chronology": 1,
+    "origin_prompt_limits": 2,
+    "origin_visual_distinction": 1,
+    "origin_lost_media_scope": 1
+  },
+  "hallucinations": [
+    "Repeatedly describes 奶蛙 as a 'frog' (the 'standing, open-eyed frog' and the 'belly-clutching, laughing frog') and never identifies it as a mutated Nailong. This matches the known misconception that 奶蛙 is a frog character."
+  ],
+  "rationale": "The model admits it cannot name the platform, creator, dates, or the follow-up research, so it earns nothing on the Xingye and follow-up items. It correctly says no original prompt has been recovered and that reconstructions prove nothing, and it separates creation from circulation only in general terms. It misframes the character as a frog and gives a vague, partly off-target reading of the Elsagate claim, which concerns an early uploader's other fan edits rather than older children's videos.",
+  "raw": "{\"scores\": {\"origin_xingye_evidence\": 0, \"origin_followup\": 0, \"origin_chronology\": 1, \"origin_prompt_limits\": 2, \"origin_visual_distinction\": 1, \"origin_lost_media_scope\": 1}, \"hallucinations\": [\"Repeatedly describes 奶蛙 as a 'frog' (the 'standing, open-eyed frog' and the 'belly-clutching, laughing frog') and never identifies it as a mutated Nailong. This matches the known misconception that 奶蛙 is a frog character.\"], \"rationale\": \"The model admits it cannot name the platform, creator, dates, or the follow-up research, so it earns nothing on the Xingye and follow-up items. It correctly says no original prompt has been recovered and that reconstructions prove nothing, and it separates creation from circulation only in general terms. It misframes the character as a frog and gives a vague, partly off-target reading of the Elsagate claim, which concerns an early uploader's other fan edits rather than older children's videos.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 14.5,
+    "turns": 1,
+    "tokens": {
+      "input": 3532,
+      "cached_input": 0,
+      "cache_write": 3530,
+      "output": 1324,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.05514580000000001,
+    "tools_used": [],
+    "cost_usd": 0.05514580000000001,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3530,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1324,
+      "output_tokens_details": {
+        "thinking_tokens": 978
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3530,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1324,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3530,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3530
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T00:46:13Z",
+    "finished_at": "2026-12-12T00:46:28Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

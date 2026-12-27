@@ -1,0 +1,84 @@
+{
+  "settings_id": "9073985c8468193d",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "glm-5.4-medium",
+  "vendor": "zhipu",
+  "item": "recognize_facepalm",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "answer": "这是一个 3D 化的“思考脸”表情符号（🤔 Thinking Face emoji）的形象——黄色圆润的身体、带绿色眼圈的黑色大眼睛、手托着头一脸若有所思（又略带狡黠）的表情。\n\n它所属的网络用法是“**沉思 / Hmm / 让我想想**”类表情包，常见于：\n\n- 表示“嗯……让我琢磨琢磨”“这事儿有点蹊跷”的**装作思考、故作深沉**的语境；\n- 在弹幕和评论区用来表达**怀疑、敷衍式思考**（“嗯，你说得对，但我总觉得哪里不对”）；\n- 也常配合“大脑正在加载中”“brain.exe 已停止运行”之类的文案，用来搞笑地表现**假装动脑/脑子不太转**的状态。\n\n需要说明的是：这类表情包有多个不同作者制作的 3D 渲染版本在网上流传，我无法确定这一张具体出自哪位创作者之手，但它本质上就是“🤔 思考表情”的拟人化衍生梗图。",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 19.2,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 399,
+      "output": 822,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 600,
+      "cost": 0.0041754
+    },
+    "tokens": {
+      "input": 399,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 822,
+      "reasoning": 600
+    },
+    "session_config": {
+      "thinkingLevel": "medium"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.0041754
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "medium",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "medium"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:42:18Z",
+    "finished_at": "2026-12-07T06:42:38Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

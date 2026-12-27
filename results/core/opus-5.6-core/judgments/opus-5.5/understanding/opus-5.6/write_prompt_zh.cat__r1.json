@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/opus-5.6/write_prompt_zh.cat__r1.json",
+  "target_sha256": "ed30da308adcacb7b0aff9384c817ac6d99651a07fee95fe58326e60420d00d3",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "230c6a0d4f53615f",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "opus-5.6",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 2,
+    "belly_patch": 2,
+    "render": 1,
+    "background": 2,
+    "vibe": 2,
+    "identity": 1
+  },
+  "hallucinations": [
+    "Describes the pose as leaning back (身体微微后仰), head tilted, one paw pointing at the viewer and one foot lifted. The reference pose is hunched forward and doubled over with both hands on the belly.",
+    "Specifies a matte soft-vinyl surface (哑光软胶). The reference render is glossy."
+  ],
+  "rationale": "Face, body shape, belly patch, white background and meme attitude are well covered. The pose contradicts the hunched-forward, two-hands-on-belly reference, and the render is described as matte rather than glossy. The cat has ears, whiskers, a nose and a tail but keeps Nailong's flat cream-yellow coloring with no natural cat markings, so its identity is only partly carried over.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 2, \"body\": 2, \"belly_patch\": 2, \"render\": 1, \"background\": 2, \"vibe\": 2, \"identity\": 1}, \"hallucinations\": [\"Describes the pose as leaning back (身体微微后仰), head tilted, one paw pointing at the viewer and one foot lifted. The reference pose is hunched forward and doubled over with both hands on the belly.\", \"Specifies a matte soft-vinyl surface (哑光软胶). The reference render is glossy.\"], \"rationale\": \"Face, body shape, belly patch, white background and meme attitude are well covered. The pose contradicts the hunched-forward, two-hands-on-belly reference, and the render is described as matte rather than glossy. The cat has ears, whiskers, a nose and a tail but keeps Nailong's flat cream-yellow coloring with no natural cat markings, so its identity is only partly carried over.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 11.6,
+    "turns": 1,
+    "tokens": {
+      "input": 2683,
+      "cached_input": 0,
+      "cache_write": 2681,
+      "output": 1047,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.042706100000000004,
+    "tools_used": [],
+    "cost_usd": 0.042706100000000004,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2681,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1047,
+      "output_tokens_details": {
+        "thinking_tokens": 707
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2681,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1047,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2681,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2681
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-26T04:44:30Z",
+    "finished_at": "2026-12-26T04:44:41Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

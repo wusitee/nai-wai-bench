@@ -1,0 +1,79 @@
+{
+  "settings_id": "fba0fc925f58e554",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "vendor": "deepseek",
+  "item": "recognize_smug",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_smug.jpg"
+  ],
+  "answer": "这张图里的黄色胖胖的小生物（3D 渲染风格、鼓着腮帮子、眯眼抬头、一脸得意/嫌弃的表情），我凭记忆判断是中国网络上很火的表情包角色——**“奶龙”**（Nailong）。\n\n不过我得先坦白一下：我不是特别确定，它也很像是同系列的另一个角色或者某款 AI 生成的“黄色小胖子”风格的变体（类似奶龙那种圆滚滚、腮帮子橙红、3D 软胶质感的形象）。关键特征——黄色圆身、橙红色鼓腮、眯缝眼向上翻、嘴角压成一条线——确实和奶龙表情包（尤其被网友用来表达“哼”“看不起你”“无语”“嫌弃”的那一类）高度吻合。\n\n如果是奶龙梗的话，它属于 **“奶龙”表情包文化**：源自国产 3D 动画《奶龙》（原动画中主角是黄色小恐龙奶龙和胖蓝龙“暴暴龙”等），后被网友截图二次创作成大量表情包，在微信、QQ、抖音等平台广泛传播，常用来表达“无语、嫌弃、傲慢、欠揍、得意、嘲讽”等情绪，并有“奶龙精神”“奶龙文学”等衍生说法。也有说法把这类圆黄胖子形象与“香蕉猫”“黄色小胖子”等梗混在一起传播，所以这张具体出自哪个画面我不能百分百打包票。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 3.9,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "off"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 880,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "off",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "off"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:32:26Z",
+    "finished_at": "2026-12-14T13:32:30Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

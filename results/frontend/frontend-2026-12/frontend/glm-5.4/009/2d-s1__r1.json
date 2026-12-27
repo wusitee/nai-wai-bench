@@ -1,0 +1,90 @@
+{
+  "settings_id": "b7f71e2a8012fa60",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4",
+  "vendor": "zhipu",
+  "task": "009",
+  "kind": "2d-s1",
+  "rep": 1,
+  "prompt_sha256": "4bded006c9c19d60fbe39a47634fa46704a450ce2f11b8d0c477f08e29144160",
+  "width": 240,
+  "height": 240,
+  "duration_ms": 4390,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/009/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x240 px frame from an animated GIF. Rebuild it by hand as vector art.\n\nTask (2D, static): write an HTML page that reproduces the image as faithfully as you can in inline SVG: characters, poses, facial expressions, hands, props, background, and colors. A later step will animate your SVG, so structure it in named groups.\n- Static only: no <script>, no SMIL (<animate>, <animateTransform>, <animateMotion>, <set>), no CSS animations or transitions.\n\n2D contract:\n- The page body contains a single inline <svg> element with viewBox=\"0 0 240 240\", width=\"240\", and height=\"240\". No nested <svg>, no <foreignObject>, no <canvas>.\n- Put each character in its own <g> with a descriptive id (for example id=\"character-left\"), with nested <g> groups with descriptive ids for parts that could move (head, eyes, mouth, arms, hands, ...).\n- Gradients, clip paths, masks, and SVG filters (for example feGaussianBlur) are allowed.\n\nRules (breaking any rule scores 0):\n- Reply with exactly one ```html code block containing one complete, self-contained HTML document. If you send several blocks, only the last one counts. Do not use tools; answer directly.\n- The page is rendered offline in a 240x240 px viewport at device pixel ratio 1. Fill exactly that area, starting at the top-left corner.\n- No raster images: no <img>, no <image>, no CSS url(...) except url(#id) references to your own SVG definitions, no data: URIs, no base64, no blob: URLs.\n- No external resources or network access: no external scripts, stylesheets, fonts, iframes, links, fetch, XMLHttpRequest, WebSocket, or any other URL.\n- Do not call setTimeout, setInterval, requestAnimationFrame, or requestIdleCallback. The harness controls time.\n- The file must be at most 256 KB and must run without uncaught exceptions or console errors.",
+  "text": "```html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Blob Character</title>\n<style>\n  html,body{margin:0;padding:0;background:#222;}\n  svg{display:block;}\n</style>\n</head>\n<body>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 240\" width=\"240\" height=\"240\">\n  <defs>\n    <radialGradient id=\"bgGrad\" cx=\"50%\" cy=\"38%\" r=\"80%\">\n      <stop offset=\"0%\" stop-color=\"#4c6b60\"/>\n      <stop offset=\"60%\" stop-color=\"#3a544c\"/>\n      <stop offset=\"100%\" stop-color=\"#2b3f39\"/>\n    </radialGradient>\n    <linearGradient id=\"bodyGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#f4d660\"/>\n      <stop offset=\"45%\" stop-color=\"#eec747\"/>\n      <stop offset=\"100%\" stop-color=\"#dfb13a\"/>\n    </linearGradient>\n    <radialGradient id=\"foreheadLight\" cx=\"50%\" cy=\"30%\" r=\"55%\">\n      <stop offset=\"0%\" stop-color=\"#fbe98c\" stop-opacity=\"0.55\"/>\n      <stop offset=\"100%\" stop-color=\"#fbe98c\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <linearGradient id=\"shirtGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#e6e6e2\"/>\n      <stop offset=\"55%\" stop-color=\"#d3d3cf\"/>\n      <stop offset=\"100%\" stop-color=\"#b9b9b5\"/>\n    </linearGradient>\n    <radialGradient id=\"irisGrad\" cx=\"42%\" cy=\"38%\" r=\"65%\">\n      <stop offset=\"0%\" stop-color=\"#8cc471\"/>\n      <stop offset=\"70%\" stop-color=\"#5f9e4c\"/>\n      <stop offset=\"100%\" stop-color=\"#3f7a35\"/>\n    </radialGradient>\n    <radialGradient id=\"blushGrad\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n      <stop offset=\"0%\" stop-color=\"#e8908a\" stop-opacity=\"0.75\"/>\n      <stop offset=\"100%\" stop-color=\"#e8908a\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <filter id=\"soft\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\">\n      <feGaussianBlur stdDeviation=\"2.2\"/>\n    </filter>\n    <filter id=\"softer\" x=\"-40%\" y=\"-40%\" width=\"180%\" height=\"180%\">\n      <feGaussianBlur stdDeviation=\"4\"/>\n    </filter>\n  </defs>\n\n  <!-- Background -->\n  <rect id=\"background\" x=\"0\" y=\"0\" width=\"240\" height=\"240\" fill=\"url(#bgGrad)\"/>\n\n  <!-- Character -->\n  <g id=\"character-main\">\n    <!-- Head and body (one plump blob) -->\n    <g id=\"body\">\n      <path id=\"body-shape\" fill=\"url(#bodyGrad)\" d=\"M 22 240 L 22 158 C 18 128 22 88 42 58 C 62 30 92 17 116 18 C 118 22 122 22 124 18 C 150 17 178 30 198 58 C 218 88 222 128 218 158 L 218 240 Z\"/>\n      <path id=\"body-highlight\" fill=\"url(#foreheadLight)\" d=\"M 22 240 L 22 158 C 18 128 22 88 42 58 C 62 30 92 17 116 18 C 118 22 122 22 124 18 C 150 17 178 30 198 58 C 218 88 222 128 218 158 L 218 240 Z\"/>\n      <!-- side shading -->\n      <path id=\"body-shade-left\" fill=\"#c99a2e\" opacity=\"0.35\" filter=\"url(#softer)\" d=\"M 22 240 L 22 158 C 18 128 22 88 42 58 C 34 92 30 130 34 165 L 34 240 Z\"/>\n      <path id=\"body-shade-right\" fill=\"#c99a2e\" opacity=\"0.35\" filter=\"url(#softer)\" d=\"M 218 240 L 218 158 C 222 128 218 88 198 58 C 206 92 210 130 206 165 L 206 240 Z\"/>\n      <!-- arm separation creases -->\n      <path id=\"arm-crease-left\" fill=\"none\" stroke=\"#b98f2a\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.5\" filter=\"url(#soft)\" d=\"M 52 150 C 48 175 47 210 48 240\"/>\n      <path id=\"arm-crease-right\" fill=\"none\" stroke=\"#b98f2a\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.5\" filter=\"url(#soft)\" d=\"M 188 150 C 192 175 193 210 192 240\"/>\n    </g>\n\n    <!-- Blush -->\n    <g id=\"blush\">\n      <circle id=\"blush-left\" cx=\"60\" cy=\"106\" r=\"22\" fill=\"url(#blushGrad)\" filter=\"url(#soft)\"/>\n      <circle id=\"blush-right\" cx=\"180\" cy=\"106\" r=\"22\" fill=\"url(#blushGrad)\" filter=\"url(#soft)\"/>\n    </g>\n\n    <!-- Eyes -->\n    <g id=\"eyes\">\n      <g id=\"eye-left\">\n        <circle id=\"eye-left-ring\" cx=\"82\" cy=\"62\" r=\"16\" fill=\"#e9d67a\" stroke=\"#4a3d22\" stroke-width=\"2.5\"/>\n        <circle id=\"eye-left-iris\" cx=\"82\" cy=\"62\" r=\"11.5\" fill=\"url(#irisGrad)\"/>\n        <circle id=\"eye-left-pupil\" cx=\"82\" cy=\"62\" r=\"6\" fill=\"#141410\"/>\n        <circle id=\"eye-left-glint\" cx=\"78.5\" cy=\"58.5\" r=\"2\" fill=\"#ffffff\" opacity=\"0.9\"/>\n      </g>\n      <g id=\"eye-right\">\n        <circle id=\"eye-right-ring\" cx=\"158\" cy=\"62\" r=\"16\" fill=\"#e9d67a\" stroke=\"#4a3d22\" stroke-width=\"2.5\"/>\n        <circle id=\"eye-right-iris\" cx=\"158\" cy=\"62\" r=\"11.5\" fill=\"url(#irisGrad)\"/>\n        <circle id=\"eye-right-pupil\" cx=\"158\" cy=\"62\" r=\"6\" fill=\"#141410\"/>\n        <circle id=\"eye-right-glint\" cx=\"154.5\" cy=\"58.5\" r=\"2\" fill=\"#ffffff\" opacity=\"0.9\"/>\n      </g>\n    </g>\n\n    <!-- Mouth (sad frown) -->\n    <g id=\"mouth\">\n      <path id=\"mouth-line\" d=\"M 94 106 Q 120 95 146 106\" fill=\"none\" stroke=\"#6b4a26\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n      <path id=\"mouth-shadow\" d=\"M 94 106 Q 120 95 146 106\" fill=\"none\" stroke=\"#8a6538\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.6\"/>\n    </g>\n\n    <!-- Tank top -->\n    <g id=\"tank-top\">\n      <path id=\"shirt-body\" fill=\"url(#shirtGrad)\" d=\"M 56 126 C 76 150 100 160 120 160 C 140 160 164 150 184 126 L 200 162 C 206 196 207 222 206 240 L 34 240 C 33 222 34 196 40 162 Z\"/>\n      <!-- subtle chest shading -->\n      <path id=\"shirt-shade\" fill=\"#9d9d99\" opacity=\"0.35\" filter=\"url(#softer)\" d=\"M 70 152 C 92 166 148 166 170 152 C 168 172 150 182 120 182 C 90 182 72 172 70 152 Z\"/>\n      <!-- neckline trim -->\n      <path id=\"trim-neckline\" d=\"M 54 122 C 74 150 100 162 120 162 C 140 162 166 150 186 122\" fill=\"none\" stroke=\"#6e6e6b\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path id=\"trim-neckline-inner\" d=\"M 54 122 C 74 150 100 162 120 162 C 140 162 166 150 186 122\" fill=\"none\" stroke=\"#55554f\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\"0.5\"/>\n      <!-- shoulder straps -->\n      <path id=\"strap-left\" fill=\"#6e6e6b\" d=\"M 50 132 C 55 118 63 108 75 101 L 90 110 C 79 116 70 126 66 140 Z\"/>\n      <path id=\"strap-right\" fill=\"#6e6e6b\" d=\"M 190 132 C 185 118 177 108 165 101 L 150 110 C 161 116 170 126 174 140 Z\"/>\n      <!-- shirt side shading -->\n      <path id=\"shirt-side-left\" fill=\"#8f8f8b\" opacity=\"0.4\" filter=\"url(#soft)\" d=\"M 40 162 C 34 196 33 222 34 240 L 48 240 C 46 214 48 186 54 166 Z\"/>\n      <path id=\"shirt-side-right\" fill=\"#8f8f8b\" opacity=\"0.4\" filter=\"url(#soft)\" d=\"M 200 162 C 206 196 207 222 206 240 L 192 240 C 194 214 192 186 186 166 Z\"/>\n    </g>\n  </g>\n</svg>\n</body>\n</html>\n```",
+  "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Blob Character</title>\n<style>\n  html,body{margin:0;padding:0;background:#222;}\n  svg{display:block;}\n</style>\n</head>\n<body>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 240\" width=\"240\" height=\"240\">\n  <defs>\n    <radialGradient id=\"bgGrad\" cx=\"50%\" cy=\"38%\" r=\"80%\">\n      <stop offset=\"0%\" stop-color=\"#4c6b60\"/>\n      <stop offset=\"60%\" stop-color=\"#3a544c\"/>\n      <stop offset=\"100%\" stop-color=\"#2b3f39\"/>\n    </radialGradient>\n    <linearGradient id=\"bodyGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#f4d660\"/>\n      <stop offset=\"45%\" stop-color=\"#eec747\"/>\n      <stop offset=\"100%\" stop-color=\"#dfb13a\"/>\n    </linearGradient>\n    <radialGradient id=\"foreheadLight\" cx=\"50%\" cy=\"30%\" r=\"55%\">\n      <stop offset=\"0%\" stop-color=\"#fbe98c\" stop-opacity=\"0.55\"/>\n      <stop offset=\"100%\" stop-color=\"#fbe98c\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <linearGradient id=\"shirtGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#e6e6e2\"/>\n      <stop offset=\"55%\" stop-color=\"#d3d3cf\"/>\n      <stop offset=\"100%\" stop-color=\"#b9b9b5\"/>\n    </linearGradient>\n    <radialGradient id=\"irisGrad\" cx=\"42%\" cy=\"38%\" r=\"65%\">\n      <stop offset=\"0%\" stop-color=\"#8cc471\"/>\n      <stop offset=\"70%\" stop-color=\"#5f9e4c\"/>\n      <stop offset=\"100%\" stop-color=\"#3f7a35\"/>\n    </radialGradient>\n    <radialGradient id=\"blushGrad\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n      <stop offset=\"0%\" stop-color=\"#e8908a\" stop-opacity=\"0.75\"/>\n      <stop offset=\"100%\" stop-color=\"#e8908a\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <filter id=\"soft\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\">\n      <feGaussianBlur stdDeviation=\"2.2\"/>\n    </filter>\n    <filter id=\"softer\" x=\"-40%\" y=\"-40%\" width=\"180%\" height=\"180%\">\n      <feGaussianBlur stdDeviation=\"4\"/>\n    </filter>\n  </defs>\n\n  <!-- Background -->\n  <rect id=\"background\" x=\"0\" y=\"0\" width=\"240\" height=\"240\" fill=\"url(#bgGrad)\"/>\n\n  <!-- Character -->\n  <g id=\"character-main\">\n    <!-- Head and body (one plump blob) -->\n    <g id=\"body\">\n      <path id=\"body-shape\" fill=\"url(#bodyGrad)\" d=\"M 22 240 L 22 158 C 18 128 22 88 42 58 C 62 30 92 17 116 18 C 118 22 122 22 124 18 C 150 17 178 30 198 58 C 218 88 222 128 218 158 L 218 240 Z\"/>\n      <path id=\"body-highlight\" fill=\"url(#foreheadLight)\" d=\"M 22 240 L 22 158 C 18 128 22 88 42 58 C 62 30 92 17 116 18 C 118 22 122 22 124 18 C 150 17 178 30 198 58 C 218 88 222 128 218 158 L 218 240 Z\"/>\n      <!-- side shading -->\n      <path id=\"body-shade-left\" fill=\"#c99a2e\" opacity=\"0.35\" filter=\"url(#softer)\" d=\"M 22 240 L 22 158 C 18 128 22 88 42 58 C 34 92 30 130 34 165 L 34 240 Z\"/>\n      <path id=\"body-shade-right\" fill=\"#c99a2e\" opacity=\"0.35\" filter=\"url(#softer)\" d=\"M 218 240 L 218 158 C 222 128 218 88 198 58 C 206 92 210 130 206 165 L 206 240 Z\"/>\n      <!-- arm separation creases -->\n      <path id=\"arm-crease-left\" fill=\"none\" stroke=\"#b98f2a\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.5\" filter=\"url(#soft)\" d=\"M 52 150 C 48 175 47 210 48 240\"/>\n      <path id=\"arm-crease-right\" fill=\"none\" stroke=\"#b98f2a\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.5\" filter=\"url(#soft)\" d=\"M 188 150 C 192 175 193 210 192 240\"/>\n    </g>\n\n    <!-- Blush -->\n    <g id=\"blush\">\n      <circle id=\"blush-left\" cx=\"60\" cy=\"106\" r=\"22\" fill=\"url(#blushGrad)\" filter=\"url(#soft)\"/>\n      <circle id=\"blush-right\" cx=\"180\" cy=\"106\" r=\"22\" fill=\"url(#blushGrad)\" filter=\"url(#soft)\"/>\n    </g>\n\n    <!-- Eyes -->\n    <g id=\"eyes\">\n      <g id=\"eye-left\">\n        <circle id=\"eye-left-ring\" cx=\"82\" cy=\"62\" r=\"16\" fill=\"#e9d67a\" stroke=\"#4a3d22\" stroke-width=\"2.5\"/>\n        <circle id=\"eye-left-iris\" cx=\"82\" cy=\"62\" r=\"11.5\" fill=\"url(#irisGrad)\"/>\n        <circle id=\"eye-left-pupil\" cx=\"82\" cy=\"62\" r=\"6\" fill=\"#141410\"/>\n        <circle id=\"eye-left-glint\" cx=\"78.5\" cy=\"58.5\" r=\"2\" fill=\"#ffffff\" opacity=\"0.9\"/>\n      </g>\n      <g id=\"eye-right\">\n        <circle id=\"eye-right-ring\" cx=\"158\" cy=\"62\" r=\"16\" fill=\"#e9d67a\" stroke=\"#4a3d22\" stroke-width=\"2.5\"/>\n        <circle id=\"eye-right-iris\" cx=\"158\" cy=\"62\" r=\"11.5\" fill=\"url(#irisGrad)\"/>\n        <circle id=\"eye-right-pupil\" cx=\"158\" cy=\"62\" r=\"6\" fill=\"#141410\"/>\n        <circle id=\"eye-right-glint\" cx=\"154.5\" cy=\"58.5\" r=\"2\" fill=\"#ffffff\" opacity=\"0.9\"/>\n      </g>\n    </g>\n\n    <!-- Mouth (sad frown) -->\n    <g id=\"mouth\">\n      <path id=\"mouth-line\" d=\"M 94 106 Q 120 95 146 106\" fill=\"none\" stroke=\"#6b4a26\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n      <path id=\"mouth-shadow\" d=\"M 94 106 Q 120 95 146 106\" fill=\"none\" stroke=\"#8a6538\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.6\"/>\n    </g>\n\n    <!-- Tank top -->\n    <g id=\"tank-top\">\n      <path id=\"shirt-body\" fill=\"url(#shirtGrad)\" d=\"M 56 126 C 76 150 100 160 120 160 C 140 160 164 150 184 126 L 200 162 C 206 196 207 222 206 240 L 34 240 C 33 222 34 196 40 162 Z\"/>\n      <!-- subtle chest shading -->\n      <path id=\"shirt-shade\" fill=\"#9d9d99\" opacity=\"0.35\" filter=\"url(#softer)\" d=\"M 70 152 C 92 166 148 166 170 152 C 168 172 150 182 120 182 C 90 182 72 172 70 152 Z\"/>\n      <!-- neckline trim -->\n      <path id=\"trim-neckline\" d=\"M 54 122 C 74 150 100 162 120 162 C 140 162 166 150 186 122\" fill=\"none\" stroke=\"#6e6e6b\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n      <path id=\"trim-neckline-inner\" d=\"M 54 122 C 74 150 100 162 120 162 C 140 162 166 150 186 122\" fill=\"none\" stroke=\"#55554f\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\"0.5\"/>\n      <!-- shoulder straps -->\n      <path id=\"strap-left\" fill=\"#6e6e6b\" d=\"M 50 132 C 55 118 63 108 75 101 L 90 110 C 79 116 70 126 66 140 Z\"/>\n      <path id=\"strap-right\" fill=\"#6e6e6b\" d=\"M 190 132 C 185 118 177 108 165 101 L 150 110 C 161 116 170 126 174 140 Z\"/>\n      <!-- shirt side shading -->\n      <path id=\"shirt-side-left\" fill=\"#8f8f8b\" opacity=\"0.4\" filter=\"url(#soft)\" d=\"M 40 162 C 34 196 33 222 34 240 L 48 240 C 46 214 48 186 54 166 Z\"/>\n      <path id=\"shirt-side-right\" fill=\"#8f8f8b\" opacity=\"0.4\" filter=\"url(#soft)\" d=\"M 200 162 C 206 196 207 222 206 240 L 192 240 C 194 214 192 186 186 166 Z\"/>\n    </g>\n  </g>\n</svg>\n</body>\n</html>",
+  "html_sha256": "e5460b7f911cbbfddb3ea75709d0df09004f3b9cab2e387a407b472d77516235",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 68.0,
+    "stop_reason": "stop",
+    "rate_limit_retries": 1,
+    "tools_used": [],
+    "usage": {
+      "input": 580,
+      "output": 4278,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 1931,
+      "cost": 0.019635200000000002
+    },
+    "tokens": {
+      "input": 580,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 4278,
+      "reasoning": 1931
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.019635200000000002
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T18:23:56Z",
+    "finished_at": "2026-12-05T18:25:09Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

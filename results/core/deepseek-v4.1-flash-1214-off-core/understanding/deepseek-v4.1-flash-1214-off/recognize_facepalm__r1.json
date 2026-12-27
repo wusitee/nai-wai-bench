@@ -1,0 +1,79 @@
+{
+  "settings_id": "fba0fc925f58e554",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "vendor": "deepseek",
+  "item": "recognize_facepalm",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "answer": "这是 **Pou**，中文圈常称“**小土豆**”或“**波仔**”。\n\n**角色出处：**\n它出自 2012 年上线的手机养成游戏《**Pou**》（由黎巴嫩独立开发者 Paul Salameh / Zakeh 制作）。Pou 是一小团黄褐色、圆滚滚的生物，会眨眼，靠吃食物、睡觉、洗澡来养成。它并不是真正的土豆，只是外形像土豆。\n\n**属于哪个梗：**\n- 这张图是 Pou 的 **3D 渲染 / AI 二创表情包**，把原来扁平简陋的 Pou 做成了立体、有点拟人的样子，并配上“手扶额头、斜眼微笑”的迷惑/无语/“我懂了”表情。\n- 在网络梗里，Pou 常被叫作 **“小土豆”**，在 TikTok、抖音、B站和微信表情包里大量出现，属于 **“拟人化 Pou 表情包 / 抽象文化”** 一类，常用于表达无语、敷衍、犯傻、尴尬却又装作没事的状态。\n- 另有一类相关梗是把 Pou 做成 3D/写实风的“**Pou 惊悚版 / 拟人版**”，带着诡异又滑稽的气氛，这张就属于这一系。\n\n（凭记忆回答，没有使用工具或联网核对。）",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 3.4,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "off"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 872,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "off",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "off"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:32:25Z",
+    "finished_at": "2026-12-14T13:32:28Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

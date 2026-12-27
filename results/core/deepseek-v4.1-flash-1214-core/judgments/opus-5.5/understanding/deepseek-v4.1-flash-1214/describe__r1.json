@@ -1,0 +1,118 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214/describe__r1.json",
+  "target_sha256": "9ab6e5092dc0f89606d034f871385a932b1bc072811ff190dbd8abb76e38a61e",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "4b814fa9e273f79c",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 2,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 2,
+    "belly_patch": 1,
+    "render": 1,
+    "background": 2,
+    "vibe": 0
+  },
+  "hallucinations": [
+    "Character is sitting on the ground, butt down, leaning backward with belly pushed out (notes: standing, hunched forward, knees slightly bent)",
+    "Explicitly states it is 'not standing while laughing' (不是站立笑), which contradicts the reference",
+    "Head tilted back 20-30 degrees with chin raised, laughing at the sky (contradicts the doubled-over, forward-bent pose)",
+    "Short legs stretched forward in a splayed seated position",
+    "Surface described as matte soft vinyl (哑光软胶) rather than glossy"
+  ],
+  "rationale": "The facial expression, hands on belly, bulky neckless body, pale belly and white background are well covered. The pose is confidently wrong: seated and leaning back instead of standing and doubled over forward. The render is called matte rather than glossy, the belly patch is said to be not oval, and the absurd 抽象 meme vibe is missing.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 2, \"eyes\": 2, \"mouth\": 2, \"body\": 2, \"belly_patch\": 1, \"render\": 1, \"background\": 2, \"vibe\": 0}, \"hallucinations\": [\"Character is sitting on the ground, butt down, leaning backward with belly pushed out (notes: standing, hunched forward, knees slightly bent)\", \"Explicitly states it is 'not standing while laughing' (不是站立笑), which contradicts the reference\", \"Head tilted back 20-30 degrees with chin raised, laughing at the sky (contradicts the doubled-over, forward-bent pose)\", \"Short legs stretched forward in a splayed seated position\", \"Surface described as matte soft vinyl (哑光软胶) rather than glossy\"], \"rationale\": \"The facial expression, hands on belly, bulky neckless body, pale belly and white background are well covered. The pose is confidently wrong: seated and leaning back instead of standing and doubled over forward. The render is called matte rather than glossy, the belly patch is said to be not oval, and the absurd 抽象 meme vibe is missing.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.8,
+    "turns": 1,
+    "tokens": {
+      "input": 3591,
+      "cached_input": 0,
+      "cache_write": 3589,
+      "output": 937,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.047862,
+    "tools_used": [],
+    "cost_usd": 0.047862,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3589,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 937,
+      "output_tokens_details": {
+        "thinking_tokens": 545
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3589,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 937,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3589,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3589
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:16:01Z",
+    "finished_at": "2026-12-27T12:16:14Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

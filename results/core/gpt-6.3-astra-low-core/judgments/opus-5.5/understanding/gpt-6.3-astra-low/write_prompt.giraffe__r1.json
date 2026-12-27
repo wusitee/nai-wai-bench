@@ -1,0 +1,117 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-low/write_prompt.giraffe__r1.json",
+  "target_sha256": "54bd19dd188ddf9f1d543281191b264873b1d81ac92fe1a29133b1161081212c",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "f818fb8925f4ada6",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-low",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 1,
+    "belly_patch": 0,
+    "render": 1,
+    "background": 0,
+    "vibe": 2,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Body leaning backward with head tilted back (the meme pose is hunched forward)",
+    "Softly blurred green outdoor background (the meme uses a plain white/light-grey background)",
+    "Thick elongated neck (the meme body has no distinct neck)"
+  ],
+  "rationale": "The answer captures the squeezed-shut eyes, huge dark laughing mouth with tongue, absurd vibe and a recognizable giraffe identity. It gets the pose and background wrong, omits the pale belly patch and the clear clutching-belly gesture, and its long neck and low-res screenshot styling stray from the reference's neckless body and glossy studio render.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 2, \"body\": 1, \"belly_patch\": 0, \"render\": 1, \"background\": 0, \"vibe\": 2, \"identity\": 2}, \"hallucinations\": [\"Body leaning backward with head tilted back (the meme pose is hunched forward)\", \"Softly blurred green outdoor background (the meme uses a plain white/light-grey background)\", \"Thick elongated neck (the meme body has no distinct neck)\"], \"rationale\": \"The answer captures the squeezed-shut eyes, huge dark laughing mouth with tongue, absurd vibe and a recognizable giraffe identity. It gets the pose and background wrong, omits the pale belly patch and the clear clutching-belly gesture, and its long neck and low-res screenshot styling stray from the reference's neckless body and glossy studio render.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.5,
+    "turns": 1,
+    "tokens": {
+      "input": 1989,
+      "cached_input": 0,
+      "cache_write": 1987,
+      "output": 988,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.035930000000000004,
+    "tools_used": [],
+    "cost_usd": 0.035930000000000004,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1987,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 988,
+      "output_tokens_details": {
+        "thinking_tokens": 678
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1987,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 988,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1987,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1987
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T00:45:32Z",
+    "finished_at": "2026-12-12T00:45:45Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

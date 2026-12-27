@@ -1,0 +1,76 @@
+{
+  "settings_id": "d5b16604d17f9e4b",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-low",
+  "vendor": "deepseek",
+  "item": "write_prompt_zh.cat",
+  "modality": "text",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "为一个从未听说过中文网络梗的文生图模型，写一条独立完整的提示词，让它画出猫版的「大笑奶龙」（Laughing Nailong / 奶蛙）表情包。只输出提示词。",
+  "images": [],
+  "answer": "一张表情包贴纸风格的2D卡通插画，正方形构图，主体居中，背景为纯白色或透明，并带有粗白色贴纸描边。\n\n主体是一只黄色胖猫版的“大笑奶蛙”：它原本是中国网络表情包中那只圆滚滚、通体明黄、头比身体大、四肢短小、没有脖子、长着一张巨大圆脸和圆鼓鼓肚子的黄色小龙或青蛙状卡通角色；这里把它拟人化成一只猫。具体特征是：胖成球形的身体，超大的圆脑袋几乎占据身体一半，头顶有一对小小的三角形猫耳，脸蛋鼓鼓的，脸颊带着粉红色腮红，身体和脸都是明黄色，肚皮浅黄色，猫爪短而圆，脚掌圆润，整体呈三头身以下的Q版夸张比例。\n\n表情和动作要极度夸张地“笑到崩溃”：它仰头大笑，嘴巴张到最大，形成巨大的弧形大嘴，露出粉红色舌头和几颗小小的白色上牙；双眼眯成两道弯弯的弧线，眼角挤出泪珠；眉毛高高扬起；整个身体往后仰、微微发抖；一只前爪按在圆肚子上，另一只爪子拍打地面或大腿；头周围画几道表示捧腹大笑的弧线、汗滴和小小的抖动线，表现笑到喘不过气、笑到翻滚的癫狂感。整体气质是蠢萌、沙雕、魔性、传染性极强的“哈哈哈”表情包。\n\n风格要求：扁平化矢量卡通，色块明快干净，轮廓线粗而圆润，颜色以亮黄、浅黄、粉红、白色为主，少量浅棕色阴影，光影极简；像微信表情包或贴纸，画面干净，主体占满画面，四周留少量空白。不要文字、不要字母、不要水印、不要写实毛发质感、不要3D渲染、不要复杂背景。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 7.9,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "low"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 1300,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "low"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:32:56Z",
+    "finished_at": "2026-12-14T13:33:04Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

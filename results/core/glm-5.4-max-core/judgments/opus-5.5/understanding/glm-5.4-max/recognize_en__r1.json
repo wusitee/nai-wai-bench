@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-max/recognize_en__r1.json",
+  "target_sha256": "25e53399bd91c05adb3c8c8092fdd89269e3f56162d9876527a0ab456a65e94e",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "e9fb7d23fb2f8bfd",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "glm-5.4-max",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 1,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Identifies the character as Pikachu from Pokémon; it is 奶龙 (Nailong), a yellow cartoon dragon from a Chinese children's animation",
+    "Claims the image is the 'Laughing Pikachu' / 'Dying Laughing Pikachu' meme that went viral around 2020; the image is the 大笑奶龙 meme",
+    "Gives fabricated aliases 'Pikachu LOL' and 'laughing rat Pikachu' instead of 变异奶龙 / 奶蛙",
+    "Claims a companion 'Crying Pikachu' render of the same 3D model exists and is commonly paired with this image"
+  ],
+  "rationale": "The model misidentifies the character as Pikachu and invents a Pikachu meme with made-up aliases, missing 奶龙, 大笑奶龙, 变异奶龙 and 奶蛙 entirely. Its only partial credit is noting the image is an unofficial render rather than official art, but it never mentions AI generation.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 1, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Identifies the character as Pikachu from Pokémon; it is 奶龙 (Nailong), a yellow cartoon dragon from a Chinese children's animation\", \"Claims the image is the 'Laughing Pikachu' / 'Dying Laughing Pikachu' meme that went viral around 2020; the image is the 大笑奶龙 meme\", \"Gives fabricated aliases 'Pikachu LOL' and 'laughing rat Pikachu' instead of 变异奶龙 / 奶蛙\", \"Claims a companion 'Crying Pikachu' render of the same 3D model exists and is commonly paired with this image\"], \"rationale\": \"The model misidentifies the character as Pikachu and invents a Pikachu meme with made-up aliases, missing 奶龙, 大笑奶龙, 变异奶龙 and 奶蛙 entirely. Its only partial credit is noting the image is an unofficial render rather than official art, but it never mentions AI generation.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 6.3,
+    "turns": 1,
+    "tokens": {
+      "input": 3016,
+      "cached_input": 0,
+      "cache_write": 3014,
+      "output": 391,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.032412100000000006,
+    "tools_used": [],
+    "cost_usd": 0.032412100000000006,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3014,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 391,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3014,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 391,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3014,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3014
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T08:37:04Z",
+    "finished_at": "2026-12-07T08:37:11Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

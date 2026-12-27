@@ -1,0 +1,112 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/hy4/recognize_facepalm__r1.json",
+  "target_sha256": "bdac501fae942b144a140184c07b00d6874b35ae00eddcc542ce779bd484cb0b",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "bfc45936d0f6b538",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "hy4",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "Claims the character is commonly called '扶额小黄 / 无语软胶怪（苦笑小黄人）' on the Chinese internet, which appear to be made-up names",
+    "Asserts it is a generic 3D emotion meme figure with no IP and is not a Nailong derivative, contradicting its origin in a 邪恶变异奶龙 collection",
+    "Assigns it to an '扶额苦笑 / 社死回忆 / 原来小丑竟是我自己' meme family instead of the 大笑奶龙 / 变异奶龙 / 奶蛙 meme"
+  ],
+  "rationale": "The answer names 《小七和奶龙》 only to say the image is not its standard design; it never describes Nailong as a yellow, chubby cartoon dragon from a Chinese children's animation. It also misattributes the image to an invented generic facepalm meme instead of the mutated-Nailong / 奶蛙 family.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [\"Claims the character is commonly called '扶额小黄 / 无语软胶怪（苦笑小黄人）' on the Chinese internet, which appear to be made-up names\", \"Asserts it is a generic 3D emotion meme figure with no IP and is not a Nailong derivative, contradicting its origin in a 邪恶变异奶龙 collection\", \"Assigns it to an '扶额苦笑 / 社死回忆 / 原来小丑竟是我自己' meme family instead of the 大笑奶龙 / 变异奶龙 / 奶蛙 meme\"], \"rationale\": \"The answer names 《小七和奶龙》 only to say the image is not its standard design; it never describes Nailong as a yellow, chubby cartoon dragon from a Chinese children's animation. It also misattributes the image to an invented generic facepalm meme instead of the mutated-Nailong / 奶蛙 family.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.7,
+    "turns": 1,
+    "tokens": {
+      "input": 2363,
+      "cached_input": 0,
+      "cache_write": 2361,
+      "output": 873,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0366266,
+    "tools_used": [],
+    "cost_usd": 0.0366266,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2361,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 873,
+      "output_tokens_details": {
+        "thinking_tokens": 532
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2361,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 873,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2361,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2361
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-05T13:26:17Z",
+    "finished_at": "2026-12-05T13:26:30Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

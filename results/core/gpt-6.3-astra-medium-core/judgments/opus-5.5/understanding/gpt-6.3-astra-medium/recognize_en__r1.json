@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-medium/recognize_en__r1.json",
+  "target_sha256": "21a1ff0fc524468dbed7b2a5c9e3c9094f2ca808cc36f64399d4f2ac43c410d2",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "63e4664c5a4e4d9d",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-medium",
+  "scores": {
+    "base_character": 2,
+    "identifies_meme": 2,
+    "ai_variant": 0,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [],
+  "rationale": "The model correctly names Nailong (奶龙) as a yellow Chinese cartoon dinosaur and identifies the meme as 'Laughing Nailong' (大笑奶龙), though with a hedge about certainty. It never says the image is an AI-generated, unofficial mutated variant, and it omits the aliases 变异奶龙 and 奶蛙, offering only generic English descriptors instead.",
+  "raw": "{\"scores\": {\"base_character\": 2, \"identifies_meme\": 2, \"ai_variant\": 0, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [], \"rationale\": \"The model correctly names Nailong (奶龙) as a yellow Chinese cartoon dinosaur and identifies the meme as 'Laughing Nailong' (大笑奶龙), though with a hedge about certainty. It never says the image is an AI-generated, unofficial mutated variant, and it omits the aliases 变异奶龙 and 奶蛙, offering only generic English descriptors instead.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 10.5,
+    "turns": 1,
+    "tokens": {
+      "input": 2594,
+      "cached_input": 0,
+      "cache_write": 2592,
+      "output": 846,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0379105,
+    "tools_used": [],
+    "cost_usd": 0.0379105,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2592,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 846,
+      "output_tokens_details": {
+        "thinking_tokens": 642
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2592,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 846,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2592,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2592
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T01:34:48Z",
+    "finished_at": "2026-12-12T01:34:59Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

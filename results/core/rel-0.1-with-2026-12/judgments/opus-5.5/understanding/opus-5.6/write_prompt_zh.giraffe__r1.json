@@ -1,0 +1,115 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/opus-5.6/write_prompt_zh.giraffe__r1.json",
+  "target_sha256": "a028a5f8d26740824b0b2d116f9f54fe4f6303ee67d45210490e4ec1422b7bb3",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "afc67f9641ddbe6a",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "opus-5.6",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 2,
+    "belly_patch": 2,
+    "render": 2,
+    "background": 2,
+    "vibe": 2,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Describes the character leaning backward (身体微微后仰) with one hand pointing at the camera, which contradicts the reference pose of hunching forward with both hands clutching the belly"
+  ],
+  "rationale": "The prompt covers the face, body shape, belly patch, 3D render, plain background, absurd mocking vibe and clear giraffe features well. However, it gets the pose wrong (leaning back instead of doubled over) and puts only one hand on the belly.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 2, \"body\": 2, \"belly_patch\": 2, \"render\": 2, \"background\": 2, \"vibe\": 2, \"identity\": 2}, \"hallucinations\": [\"Describes the character leaning backward (身体微微后仰) with one hand pointing at the camera, which contradicts the reference pose of hunching forward with both hands clutching the belly\"], \"rationale\": \"The prompt covers the face, body shape, belly patch, 3D render, plain background, absurd mocking vibe and clear giraffe features well. However, it gets the pose wrong (leaning back instead of doubled over) and puts only one hand on the belly.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.0,
+    "turns": 1,
+    "tokens": {
+      "input": 2766,
+      "cached_input": 0,
+      "cache_write": 2764,
+      "output": 892,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0402787,
+    "tools_used": [],
+    "cost_usd": 0.0402787,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2764,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 892,
+      "output_tokens_details": {
+        "thinking_tokens": 643
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2764,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 892,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2764,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2764
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-26T04:44:33Z",
+    "finished_at": "2026-12-26T04:44:45Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

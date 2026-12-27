@@ -1,0 +1,118 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4/write_prompt_zh.giraffe__r1.json",
+  "target_sha256": "35a29b03a15276fa8b658ef7db5ac08be34f7010ca1e09817e2ac243934656be",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "30cf24f5ca14557a",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "glm-5.4",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 0,
+    "render": 0,
+    "background": 2,
+    "vibe": 0,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Says the head is thrown back with the body leaning backward, but the meme pose is hunched forward, doubled over with laughter",
+    "Specifies a flat 2D cartoon illustration with bold outlines, but the meme is a glossy 3D CG render",
+    "Calls for a cute, soft (软萌) style, which misses the absurd, unhinged meme energy",
+    "Only one paw is on the belly while the other slaps the knee, but the meme has both hands clutching the belly"
+  ],
+  "rationale": "The answer gets the eyes, the plain background and recognizable giraffe features (ossicones, brown patches on yellow) right. It reverses the pose, swaps the 3D render for flat 2D, adds a long neck that contradicts the neckless bean body, omits the belly patch, and goes for kawaii instead of absurd meme energy.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 0, \"render\": 0, \"background\": 2, \"vibe\": 0, \"identity\": 2}, \"hallucinations\": [\"Says the head is thrown back with the body leaning backward, but the meme pose is hunched forward, doubled over with laughter\", \"Specifies a flat 2D cartoon illustration with bold outlines, but the meme is a glossy 3D CG render\", \"Calls for a cute, soft (软萌) style, which misses the absurd, unhinged meme energy\", \"Only one paw is on the belly while the other slaps the knee, but the meme has both hands clutching the belly\"], \"rationale\": \"The answer gets the eyes, the plain background and recognizable giraffe features (ossicones, brown patches on yellow) right. It reverses the pose, swaps the 3D render for flat 2D, adds a long neck that contradicts the neckless bean body, omits the belly patch, and goes for kawaii instead of absurd meme energy.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 11.8,
+    "turns": 1,
+    "tokens": {
+      "input": 1866,
+      "cached_input": 0,
+      "cache_write": 1864,
+      "output": 837,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0319151,
+    "tools_used": [],
+    "cost_usd": 0.0319151,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1864,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 837,
+      "output_tokens_details": {
+        "thinking_tokens": 471
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1864,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 837,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1864,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1864
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-05T18:26:40Z",
+    "finished_at": "2026-12-05T18:26:52Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

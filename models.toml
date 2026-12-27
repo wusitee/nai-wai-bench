@@ -152,8 +152,8 @@ tool_profile = "isolated-v1"
 price = { input = 8.0, cached_input = 0.4, cache_write = 10.0, output = 40.0, unit = "USD/1M tokens", source = "https://developers.openai.com/api/docs/pricing (gpt-6.2-astra, short context)", as_of = "2026-11-18" }
 can = ["text", "vision"]
 
-# GPT-6.3-Astra at low through max; each effort is its own row. The unsuffixed entry is the standard `high`.
-# Codex also lists ultra (automatic task delegation) and persistent; neither is benched.
+# GPT-6.3-Astra at low through xhigh; each effort is its own row. The unsuffixed entry is the standard `high`.
+# Codex also lists max, ultra (automatic task delegation) and persistent; none is benched.
 [models."gpt-6.3-astra"]
 label = "GPT-6.3-Astra (Codex)"
 backend = "codex"
@@ -190,16 +190,6 @@ backend = "codex"
 vendor = "openai"
 model = "gpt-6.3-astra"
 effort = "xhigh"
-tool_profile = "isolated-v1"
-price = { input = 8.0, cached_input = 0.4, cache_write = 10.0, output = 40.0, unit = "USD/1M tokens", source = "https://developers.openai.com/api/docs/pricing (gpt-6.3-astra, short context)", as_of = "2026-12-12" }
-can = ["text", "vision"]
-
-[models."gpt-6.3-astra-max"]
-label = "GPT-6.3-Astra (Codex)"
-backend = "codex"
-vendor = "openai"
-model = "gpt-6.3-astra"
-effort = "max"
 tool_profile = "isolated-v1"
 price = { input = 8.0, cached_input = 0.4, cache_write = 10.0, output = 40.0, unit = "USD/1M tokens", source = "https://developers.openai.com/api/docs/pricing (gpt-6.3-astra, short context)", as_of = "2026-12-12" }
 can = ["text", "vision"]
@@ -288,6 +278,16 @@ effort = "low"
 can = ["image"]
 
 # --- Anthropic via Claude Code CLI ---
+
+[models."opus-5.6"]
+timeout = 3600
+label = "Claude Opus 5.6 (Claude Code)"
+backend = "claude"
+vendor = "anthropic"
+model = "claude-opus-5-6"
+effort = "high"
+price = { input = 4.0, cached_input = 0.20, cache_write = 5.0, output = 20.0, unit = "USD/1M tokens", source = "https://platform.claude.com/docs/en/about-claude/pricing", as_of = "2026-12-26" }
+can = ["text", "vision"]
 
 [models."opus-5.5"]
 label = "Claude Opus 5.5"
@@ -405,7 +405,7 @@ can = ["text", "vision"]
 # dsh 0.3.0-rc.2 exposes reasoning_effort across off, low, high (default), and max.
 [models."deepseek-v4.1-flash-1214"]
 timeout = 1200
-label = "DeepSeek-V4.1-Flash-1214"
+label = "DeepSeek-V4.1-Flash-1214 (dsh)"
 backend = "acp"
 vendor = "deepseek"
 command = ["dsh", "--profile", "acp", "--patch", "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
@@ -418,7 +418,7 @@ can = ["text", "vision"]
 
 [models."deepseek-v4.1-flash-1214-off"]
 timeout = 1200
-label = "DeepSeek-V4.1-Flash-1214"
+label = "DeepSeek-V4.1-Flash-1214 (dsh)"
 backend = "acp"
 vendor = "deepseek"
 command = ["dsh", "--profile", "acp", "--patch", "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
@@ -431,7 +431,7 @@ can = ["text", "vision"]
 
 [models."deepseek-v4.1-flash-1214-low"]
 timeout = 1200
-label = "DeepSeek-V4.1-Flash-1214"
+label = "DeepSeek-V4.1-Flash-1214 (dsh)"
 backend = "acp"
 vendor = "deepseek"
 command = ["dsh", "--profile", "acp", "--patch", "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
@@ -444,7 +444,7 @@ can = ["text", "vision"]
 
 [models."deepseek-v4.1-flash-1214-max"]
 timeout = 1800
-label = "DeepSeek-V4.1-Flash-1214"
+label = "DeepSeek-V4.1-Flash-1214 (dsh)"
 backend = "acp"
 vendor = "deepseek"
 command = ["dsh", "--profile", "acp", "--patch", "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
@@ -463,17 +463,6 @@ backend = "pi"
 vendor = "deepseek"
 model = "deepseek/deepseek-flash"
 effort = "high"
-env = { PI_CODING_AGENT_DIR = "~/.pi-nwb" }
-price = { input = 0.30, cached_input = 0.006, cache_write = 0.0, output = 1.20, unit = "USD/1M tokens", source = "https://api-docs.deepseek.com/quick_start/pricing/", as_of = "2026-12-14" }
-can = ["text", "vision"]
-
-[models."deepseek-v4.1-flash-1214-pi-max"]
-timeout = 3600
-label = "DeepSeek-V4.1-Flash-1214 (pi)"
-backend = "pi"
-vendor = "deepseek"
-model = "deepseek/deepseek-flash"
-effort = "max"
 env = { PI_CODING_AGENT_DIR = "~/.pi-nwb" }
 price = { input = 0.30, cached_input = 0.006, cache_write = 0.0, output = 1.20, unit = "USD/1M tokens", source = "https://api-docs.deepseek.com/quick_start/pricing/", as_of = "2026-12-14" }
 can = ["text", "vision"]
@@ -513,6 +502,22 @@ effort_option = "thinking"
 usage_command = "/usage"
 config = { mode = "default" }  # tools need approval, which the harness rejects for answers
 price = { input = 3.0, cached_input = 0.30, cache_write = 3.0, output = 15.0, unit = "USD/1M tokens", source = "https://platform.kimi.ai/", as_of = "2026-10-25" }
+can = ["text", "vision"]
+
+# Moonshot's service has rejected Nai-hub image 014 ("considered high risk") for every Kimi model since at least
+# 2026-12-27, so this row's Nai-hub panel is incomplete. The K3 and K3.1 Pro rows predate the block.
+[models."kimi-k3.2-flash"]
+timeout = 3600
+label = "Kimi K3.2 Flash (Kimi Code)"
+backend = "acp"
+vendor = "moonshot"
+command = ["kimi", "acp"]
+model = "kimi-code/k3.2-flash"
+effort = "high"
+effort_option = "thinking"
+usage_command = "/usage"
+config = { mode = "default" }
+price = { input = 0.30, cached_input = 0.006, cache_write = 0.30, output = 1.20, unit = "USD/1M tokens", source = "https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart.md (cache write assumed at input rate)", as_of = "2026-12-27" }
 can = ["text", "vision"]
 
 [models."kimi-k3.1-pro"]
@@ -581,29 +586,6 @@ model = "tokenrhythm/hy4"
 effort = "off"
 env = { PI_CODING_AGENT_DIR = "~/.pi-nwb" }
 price = { input = 0.834, cached_input = 0.042, cache_write = 0.0, output = 2.50, unit = "USD/1M tokens", source = "https://tokenrhythm.studio/v1/models (list 6/18/0.30 CNY; promo 3/9/0.15 CNY)", as_of = "2026-12-05" }
-can = ["text", "vision"]
-
-# TokenRhythm NeoHorse-1.5-Flash Preview (Chat Completions). The endpoint rejects graded reasoning_effort
-# values ("low"/"medium"/"high"), enables thinking when reasoning_effort is omitted (effort="default"),
-# and disables thinking only when reasoning_effort="none" (via samplingParamsByThinkingLevel.off in models.json).
-[models."neohorse-1.5-flash-preview"]
-label = "NeoHorse-1.5-Flash Preview (pi, TokenRhythm)"
-backend = "pi"
-vendor = "tokenrhythm"
-model = "tokenrhythm/neohorse-1.5-flash-preview"
-effort = "default"
-env = { PI_CODING_AGENT_DIR = "~/.pi-nwb" }
-price = { input = 0.0, cached_input = 0.0, cache_write = 0.0, output = 0.0, unit = "USD/1M tokens", source = "https://tokenrhythm.studio/v1/models (free preview, listed at 0 CNY)", as_of = "2026-12-05" }
-can = ["text", "vision"]
-
-[models."neohorse-1.5-flash-preview-off"]
-label = "NeoHorse-1.5-Flash Preview (pi, TokenRhythm)"
-backend = "pi"
-vendor = "tokenrhythm"
-model = "tokenrhythm/neohorse-1.5-flash-preview"
-effort = "off"
-env = { PI_CODING_AGENT_DIR = "~/.pi-nwb" }
-price = { input = 0.0, cached_input = 0.0, cache_write = 0.0, output = 0.0, unit = "USD/1M tokens", source = "https://tokenrhythm.studio/v1/models (free preview, listed at 0 CNY)", as_of = "2026-12-05" }
 can = ["text", "vision"]
 
 # Zhipu GLM-5.4 through the TokenRhythm router (Chat Completions). Thinking is required (disabling returns

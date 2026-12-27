@@ -1,0 +1,96 @@
+{
+  "settings_id": "2a94053145d86f37",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "gemini-4-carbon",
+  "vendor": "google",
+  "item": "recognize_zh",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "图里的是什么角色？它和哪个网络梗有关？这个梗还有什么别名？",
+  "images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "answer": "仅凭我现有的知识，我**无法确认**图中这个角色的具体身份，也无法确定它所对应的网络梗及其别名。\n\n从画面特征来看，这是一个黄色梨形身材、无耳无鼻的光滑圆头、浅色圆肚皮、深灰褐色五指双手且正捂着肚子大笑的 3D 角色（外观上明显区别于有角、有口鼻且手部同为黄色的“奶龙”等常见角色）。由于该角色及相关网络梗超出了我的知识范围（也可能是我知识截止时间之后兴起的新梗），为避免编造错误信息，我无法给出具体的角色名、梗名和别名。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.5.10",
+    "seconds": 771.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": {
+      "inputTokens": 4463,
+      "outputTokens": 40313,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 40166,
+      "totalTokens": 44776
+    },
+    "tokens": {
+      "input": 4463,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 40313,
+      "reasoning": 40166
+    },
+    "session_config": {
+      "model": "gemini-4-carbon",
+      "thought_level": "high",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-carbon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 44776,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "high"
+    },
+    "command": [
+      "${NWB_AGY_ACP}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false",
+      "--add-dir",
+      "${NWB_ROOT}/config/antigravity-no-tools",
+      "--agent",
+      "nwb-no-tools"
+    ],
+    "files": {},
+    "env_keys": [
+      "NWB_AGY_ACP",
+      "NWB_AGY_HOME",
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-11-18T07:25:48Z",
+    "finished_at": "2026-11-18T07:38:39Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

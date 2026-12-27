@@ -1,0 +1,112 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-max/recognize_facepalm__r1.json",
+  "target_sha256": "a787ee782cdeb3cc1ae5fffbe38896dcd35d2074ee2bf95fff32fd334cfe587a",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "82ceace231cdaa66",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "Confidently identifies the character as the TBH creature / 'Yippee' variant (autism creature) rather than a Nailong variant",
+    "Claims the image is not based on any animated character, when it derives from the Chinese children's animation character 奶龙",
+    "Describes the hand as realistic/human-like ('真人感的手'), but the image shows a stylized dark-fingered cartoon hand"
+  ],
+  "rationale": "The answer misidentifies the image as the Western TBH/Yippee creature meme and never mentions 奶龙 or the 大笑奶龙/变异奶龙/奶蛙 meme family, so both checklist items score 0.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [\"Confidently identifies the character as the TBH creature / 'Yippee' variant (autism creature) rather than a Nailong variant\", \"Claims the image is not based on any animated character, when it derives from the Chinese children's animation character 奶龙\", \"Describes the hand as realistic/human-like ('真人感的手'), but the image shows a stylized dark-fingered cartoon hand\"], \"rationale\": \"The answer misidentifies the image as the Western TBH/Yippee creature meme and never mentions 奶龙 or the 大笑奶龙/变异奶龙/奶蛙 meme family, so both checklist items score 0.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 7.2,
+    "turns": 1,
+    "tokens": {
+      "input": 2398,
+      "cached_input": 0,
+      "cache_write": 2396,
+      "output": 498,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0293856,
+    "tools_used": [],
+    "cost_usd": 0.0293856,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2396,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 498,
+      "output_tokens_details": {
+        "thinking_tokens": 253
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2396,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 498,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2396,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2396
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:19:18Z",
+    "finished_at": "2026-12-27T12:19:25Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

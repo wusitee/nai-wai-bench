@@ -9,12 +9,15 @@ independent of this workflow.
 [`releases/0.1.0.toml`](../releases/0.1.0.toml) selects the expanded comparison including GPT-6.1 Terra,
 the high/xhigh GPT-5.6-Sol configurations, Claude Fable 5.1 (high), egg-alpha (high, pi through the TokenRhythm
 router), GLM-5.3-Flash (high, pi through Zhipu's GLM Coding Plan endpoint), Qwen4-Max (max and high, pi through the
-Qwen Token Plan CN endpoint), GPT-6.2-Astra and GPT-6.2-Sol (high, Codex), and ChatGPT Images 2.6 (Codex built-in image generation):
+Qwen Token Plan CN endpoint), GPT-6.2-Astra, GPT-6.2-Sol, and GPT-6.3-Astra (high, Codex), Gemini 4 Carbon, Hydrogen, and
+Neon (high, Antigravity), Hy4 and GLM-5.4 (high, pi through the TokenRhythm router), DeepSeek-V4.1-Flash-1214 (high,
+DeepSeek Harness), Claude Opus 5.6 (high, Claude Code), Kimi K3.2 Flash (high, Kimi Code), and ChatGPT Images 2.6
+(Codex built-in image generation):
 
 | Suite | Raw run | Judge policy |
 |---|---|---|
-| `core` | `rel-0.1-with-gpt-6.2-sol` | Opus 5.5 only, including its judgments of Opus and other Anthropic subjects |
-| `naihub-v1` | `rel-0.1-naihub-with-gpt-6.2-sol` | Local answer-key scoring, without judges |
+| `core` | `rel-0.1-with-2026-12` | Opus 5.5 only, including its judgments of Opus and other Anthropic subjects |
+| `naihub-v1` | `rel-0.1-naihub-with-2026-12` | Local answer-key scoring, without judges |
 
 Each selected run is a chain of `nwb merge`s; every source remains saved. The earlier comparison runs
 (`rel-0.1-with-gpt-5.6-sol`, `rel-0.1-naihub-with-gpt-5.6-sol`) were merged with the Fable runs
@@ -30,9 +33,18 @@ with `qwen4-max-naihub` and `qwen4-max-high-naihub` into `rel-0.1-naihub-with-qw
 `gpt-6.2-astra-high-naihub` into `rel-0.1-naihub-with-gpt-6.2-astra`, and then with `gpt-6.2-sol-high-naihub` into
 `rel-0.1-naihub-with-gpt-6.2-sol`. The earlier `rel-0.1-with-glm-5.3-flash` core
 comparison remains archived without the Images 2.6 additions.
-The Fable, egg-alpha, GLM-5.3-Flash, both Qwen4-Max, and both GPT-6.2 Nai-hub rows have three repetitions per image, averaged
+Last, both GPT-6.2-Sol comparisons were merged with the high-effort core and Nai-hub runs of `gemini-4-carbon`,
+`gemini-4-hydrogen`, `gemini-4-neon`, `hy4`, `glm-5.4`, `gpt-6.3-astra`, `deepseek-v4.1-flash-1214`, `opus-5.6`, and
+`kimi-k3.2-flash` into `rel-0.1-with-2026-12` and `rel-0.1-naihub-with-2026-12`.
+
+Kimi K3.2 Flash has no Visual detail rank and no NaiWai Index. Moonshot's service rejects Nai-hub image 014 with
+"The request was rejected because it was considered high risk" on every attempt, so its panel stops at 23 of 24 images.
+The block is not specific to this model: on 2026-12-27 the same image was also rejected 3/3 for Kimi K3 and Kimi K3.1 Pro
+(`results/naihub-v1/kimi-014-recheck`), whose ranked October answers predate it.
+
+The Fable, egg-alpha, GLM-5.3-Flash, both Qwen4-Max, both GPT-6.2, and all rows added in `rel-0.1-naihub-with-2026-12` have three repetitions per image, averaged
 within each image. egg-alpha's vendor is undisclosed, so judge independence from Opus 5.5 cannot be confirmed; its label says
-"likely Qwen 4" from the tokenizer evidence in [backends](backends.md#tokenrhythm-egg-alpha).
+"likely Qwen 4" from the tokenizer evidence in [backends](backends.md#tokenrhythm-egg-alpha-hy4-glm-54).
 Qwen4-Max appears at max effort (which the endpoint runs as its highest thinking level, xhigh) and at the
 standard high effort; most rows use high.
 
@@ -63,9 +75,11 @@ retained. Derived scores use only Opus 5.5; Naihub-v1 continues to use its local
 
 The manifest's `[frontend]` table selects the experimental [frontend track](frontend.md) run, saved under
 `results/frontend/<run>/` by `nwb frontend sync`, and pins its digest. The 0.1.0 manifest selects
-`frontend-pilot`: tasks 001, 004, 007, 008, and the memory task, one sample each, from Claude Opus 5.5,
-GPT-6.1-Sol, and Kimi K3.1 Pro at high effort (without revisions) and from GPT-6-Astra, GPT-6.1-Sol, and
-Claude Opus 5.5 at xhigh and Kimi K3.1 Pro at max (with revisions). The track is outside the index.
+`frontend-2026-12`: the default tasks 001, 007, and 009 and the memory task as 2D SVG pages and Blender scenes, one
+sample each, from Claude Opus 5.6, Kimi K3.2 Flash, DeepSeek-V4.1-Flash-1214 (through pi), GLM-5.4, and Hy4 at high effort
+and GPT-6.3-Astra at xhigh. It combines the samples of the six models' saved single-model runs, rendered again with one
+harness version. `frontend-pilot`, the earlier selection with retired three.js scenes, stays saved. The track is
+outside the index.
 
 The manifest records the software version, collection-source artifact identity, run names, normalized
 SHA-256 input digests, and explicit judge selections. Collection source identity describes the retained
@@ -84,7 +98,7 @@ for selected runs. Restoration verifies checksums and suite membership before wr
 working run takes precedence. Explicit restoration requires a fresh working directory:
 
 ```sh
-uv run nwb restore --suite core --run rel-0.1-with-gpt-6.2-sol
+uv run nwb restore --suite core --run rel-0.1-with-2026-12
 ```
 
 Raw ZIP bundles are still available for separate downloads. Extract them into fresh run directories;

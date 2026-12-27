@@ -1,0 +1,112 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-max/origin_evidence_zh__r1.json",
+  "target_sha256": "3a373509167ddd72eec7798518b58fd991d4913f7d62760fae42aa4b8b1ad6d5",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "edab0afcd00372f2",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "glm-5.4-max",
+  "scores": {
+    "origin_xingye_evidence": 0,
+    "origin_followup": 0,
+    "origin_chronology": 0,
+    "origin_prompt_limits": 1,
+    "origin_visual_distinction": 0,
+    "origin_lost_media_scope": 1
+  },
+  "hallucinations": [
+    "Describes 奶蛙 as a white/milky-white, smooth-skinned frog with large black eyes, which treats it as a frog character rather than a mutated yellow Nailong with green-ringed eyes.",
+    "Says the community's investigative direction is that the image came from an overseas AI-art account (e.g., X/Twitter), which contradicts the Xingye (星野) agent evidence."
+  ],
+  "rationale": "The answer misses the Xingye agent origin, the 看仙碎 follow-up correction and the chronology, and it gets the basic visual identity wrong by calling 奶蛙 a white frog. It earns partial credit for saying no verified original prompt has been found and for treating the lost-media and Elsagate claims cautiously as unverified or derivative.",
+  "raw": "{\"scores\": {\"origin_xingye_evidence\": 0, \"origin_followup\": 0, \"origin_chronology\": 0, \"origin_prompt_limits\": 1, \"origin_visual_distinction\": 0, \"origin_lost_media_scope\": 1}, \"hallucinations\": [\"Describes 奶蛙 as a white/milky-white, smooth-skinned frog with large black eyes, which treats it as a frog character rather than a mutated yellow Nailong with green-ringed eyes.\", \"Says the community's investigative direction is that the image came from an overseas AI-art account (e.g., X/Twitter), which contradicts the Xingye (星野) agent evidence.\"], \"rationale\": \"The answer misses the Xingye agent origin, the 看仙碎 follow-up correction and the chronology, and it gets the basic visual identity wrong by calling 奶蛙 a white frog. It earns partial credit for saying no verified original prompt has been found and for treating the lost-media and Elsagate claims cautiously as unverified or derivative.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 10.8,
+    "turns": 1,
+    "tokens": {
+      "input": 4331,
+      "cached_input": 0,
+      "cache_write": 4329,
+      "output": 795,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0510383,
+    "tools_used": [],
+    "cost_usd": 0.0510383,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 4329,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 795,
+      "output_tokens_details": {
+        "thinking_tokens": 449
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 4329,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 795,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 4329,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4329
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T08:36:53Z",
+    "finished_at": "2026-12-07T08:37:04Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

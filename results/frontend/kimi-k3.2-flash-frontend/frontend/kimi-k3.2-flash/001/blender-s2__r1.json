@@ -1,0 +1,480 @@
+{
+  "settings_id": "2383957b35acbdb8",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "kimi-k3.2-flash",
+  "vendor": "moonshot",
+  "task": "001",
+  "kind": "blender-s2",
+  "rep": 1,
+  "prompt_sha256": "a0736175d238f303674e5ca1435074573d4dca8bc54c8fb863a37bbe7c753b10",
+  "width": 240,
+  "height": 242,
+  "duration_ms": 1500,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/001/frame_00.png",
+    "bench/frontend-v1/assets/001/frame_01.png",
+    "bench/frontend-v1/assets/001/frame_02.png",
+    "bench/frontend-v1/assets/001/frame_03.png",
+    "bench/frontend-v1/assets/001/frame_04.png",
+    "bench/frontend-v1/assets/001/frame_05.png",
+    "bench/frontend-v1/assets/001/frame_06.png",
+    "bench/frontend-v1/assets/001/frame_07.png"
+  ],
+  "depends_on": {
+    "sample": "frontend/kimi-k3.2-flash/001/blender-s1__r1.json",
+    "sha256": "eb1275647a00c696b72526a9f2eae5b787eedbcbbca29d7a9c54ba1f48d76d60",
+    "static_gates": []
+  },
+  "prompt": "In step 1 you rebuilt the first frame of an animated GIF as a Blender 3D scene. The workspace `scene.py` is already pre-populated with your step 1 script (call `read_scene` to inspect it). The attached images are eight keyframes of the same GIF, in order, at these times from the loop start: image 1 at 0 ms, image 2 at 200 ms, image 3 at 400 ms, image 4 at 600 ms, image 5 at 800 ms, image 6 at 1000 ms, image 7 at 1200 ms, image 8 at 1400 ms. The GIF loops every 1500 ms.\n\nTask (Blender 3D, animation): animate your step 1 `scene.py` so that native Blender evaluation at those exact millisecond timestamps (`frame = t_ms`, with `fps = 1000, fps_base = 1.0`) matches the GIF's motion. You may fix or improve the geometry, shading, or framing from step 1. The animation must loop seamlessly with a period of exactly 1500 ms so evaluating at `t` and `t + 1500` (unwrapped, e.g. via cyclic F-curve modifiers `CYCLES` or periodic simple-expression drivers / Geometry Nodes) produces identical renders, and `t = 0` matches the first keyframe.\n\nUse `render_preview` with multiple `times` (including `t + 1500` to check looping) and `views` to visually verify the animation before finishing.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x242 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x242 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "Step 1's static scene is already in place. I'll render it at `t = 0` with the novel views to check the baseline pose and geometry against keyframe 1.The baseline passes all gates and looks solid in 3D. Now I'll add two-bone armature rigs for both characters, keyframe the motion loop natively (head bow/turn for the left character, writing pen motion, shoulder patting and belly rubbing for the right), and adjust a few facial/arm details to match keyframe 1 better.The animation script is written with no static errors. Now I'll render all 8 keyframe timestamps from the reference camera to compare with the GIF.The animation loop and rigs work cleanly. Comparing with the GIF keyframes, I need to: reduce the left head's final turn so both eyes stay visible, make its t=0 bow less far left, raise the belly-rubbing hand onto the belly, shorten/tuck the over-shoulder arm, center the right smile, and enlarge the pen. Applying these adjustments now.Now updating the pose curves for head angles and wrist targets.Rendering the revised animation at the eight keyframe times.Left character's head motion now tracks the GIF well. Next I'll make the belly-rubbing dark hand clearly visible on top of the belly, tuck the shoulder-patting hand higher on the neck, slightly reduce the right belly patch, and bring the notebooks/desk forward so they fill the bottom of the frame like the GIF.Now verifying the updated poses, unwrapped loop matching (`t` vs `t + 1500`), and the four novel views on the rigged characters.Looping is exact (`loop_diff: 0.0`) and novel views are clean. I found why the hands looked wrong: palms were facing upward (edge-on to the camera) and partially buried inside the neck/belly surfaces. I'll turn the dark palms toward the camera, position them on the visible shoulder and belly surfaces, and fine-tune the left eye/head pose.Rendering the eight keyframes with the corrected hand orientations and head angles.Found a real rig bug in `pose_chain`: the forearm bone used the incremental elbow rotation `q2` instead of the accumulated world rotation `q2 @ q1`, so forearms and attached hands were not landing at their IK wrist targets. Fixing that one line now.Re-rendering all eight keyframes with the corrected forearm kinematics.The kinematics fix worked: the belly hand, shoulder hand, and pen hand are all visible and land on target. Now I'll curve the belly-wrapping arm lower so it hugs the bellies instead of forming a high straight rod, and make final small head/face alignment tweaks.Rendering all eight keyframes to check the refined arm curve and face alignment.The eight keyframes now match the GIF's action and staging closely. I'll do a final touch on left mouth height, remove unused helper code from the script, and run a final verification render.Running the final verification render across keyframes, off-grid loop timestamps (`1600` vs `3100`), and all four novel views.Animated `scene.py` so the scene loops seamlessly over exactly 1500 ms with native Blender animation, and verified it with `render_preview`.\n\n**What was animated**\n- **Two-bone armature rigs** (`Left_Rig`, `Right_Rig`) inside each character's collection under `Characters/character-left` and `Characters/character-right`, driving the bodies, bellies, eyes, mouths, arms, hands, and pen via Armature modifiers with smooth shoulder/elbow/neck weights.\n- **Left character:** bows its head to the notebook and writes with the pen at `t = 0` (with periodic writing jitter), lifts and turns its head toward the right character through `t = 200–1000` with the pen hand drifting toward the left frame edge, holds its gaze with subtle head bob through `t = 1400`, and bows back to writing by `t = 1500` (`t = 0`).\n- **Right character:** leans and nods gently while smiling, pats near the left character's shoulder/neck, and rubs the left character's belly with a wrapping arm driven by analytic two-bone IK (a world-space rotation accumulation bug in the forearm pose matrix was found and fixed).\n- **Baking:** pose bone locations/quaternions are keyframed every 10 ms from `0` to `1500` with linear interpolation and cyclic (`CYCLES`) F-curve modifiers, so evaluation works purely natively at `scene.frame_set(t_ms)` without drivers or handlers, including under `--disable-autoexec`.\n- Kept `fps = 1000`, `fps_base = 1.0`, Cycles with `Standard` (`look = 'None'`, `exposure = 0`, `gamma = 1`), and set `scene.camera` to the reference camera.\n\n**Verification results**\n- Automated gates: none failing (`gates: []`), characters well above minimum volume/thickness and framing requirements.\n- Loop check: `loop_diff = 0.0` for unwrapped pairs including `0`/`1500` and off-keyframe `1600`/`3100`; `t = 0` matches keyframe 1.\n- Novel views (`side`, `back`, `three_quarter`, `top`) rendered cleanly with solid, well-lit geometry and no detached parts.",
+  "script": "import bpy\nimport bmesh\nimport math\nfrom mathutils import Vector, Matrix, Euler\n\nscene = bpy.context.scene\nbpy.ops.object.select_all(action='SELECT')\nbpy.ops.object.delete(use_global=False)\nfor block in list(bpy.data.collections):\n    bpy.data.collections.remove(block)\nfor block in list(bpy.data.meshes):\n    bpy.data.meshes.remove(block)\nfor block in list(bpy.data.materials):\n    bpy.data.materials.remove(block)\nfor block in list(bpy.data.armatures):\n    bpy.data.armatures.remove(block)\nfor block in list(bpy.data.actions):\n    bpy.data.actions.remove(block)\n\nscene.render.fps = 1000\nscene.render.fps_base = 1.0\n\ndef new_col(name, parent=None):\n    c = bpy.data.collections.new(name)\n    if parent is None:\n        scene.collection.children.link(c)\n    else:\n        parent.children.link(c)\n    return c\n\nchars_col = new_col('Characters')\nleft_col = new_col('character-left', chars_col)\nright_col = new_col('character-right', chars_col)\nenv_col = new_col('Environment')\nlight_col = new_col('Lights')\n\nscene.render.engine = 'CYCLES'\nscene.render.resolution_x = 240\nscene.render.resolution_y = 242\nscene.render.resolution_percentage = 100\nscene.view_settings.view_transform = 'Standard'\nscene.view_settings.look = 'None'\nscene.view_settings.exposure = 0.0\nscene.view_settings.gamma = 1.0\nscene.cycles.samples = 48\nscene.cycles.use_denoising = True\n\ndef simple_mat(name, color, roughness=0.5, metallic=0.0, subsurface=0.0, spec=0.5):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    bsdf = m.node_tree.nodes.get('Principled BSDF')\n    bsdf.inputs['Base Color'].default_value = color\n    bsdf.inputs['Roughness'].default_value = roughness\n    bsdf.inputs['Metallic'].default_value = metallic\n    if 'Specular IOR Level' in bsdf.inputs:\n        bsdf.inputs['Specular IOR Level'].default_value = spec\n    if subsurface > 0 and 'Subsurface Weight' in bsdf.inputs:\n        bsdf.inputs['Subsurface Weight'].default_value = subsurface\n        bsdf.inputs['Subsurface Radius'].default_value = (1.0, 0.55, 0.15)\n        bsdf.inputs['Subsurface Scale'].default_value = 0.10\n    return m\n\nyellow_mat = simple_mat('Nailong Yellow', (1.0, 0.50, 0.018, 1), roughness=0.44, subsurface=0.14, spec=0.35)\nbelly_mat = simple_mat('Cream Belly', (0.85, 0.70, 0.45, 1), roughness=0.62, subsurface=0.05, spec=0.28)\nhand_mat = simple_mat('Dark Grey Hands', (0.028, 0.030, 0.029, 1), roughness=0.6, spec=0.28)\neye_mat = simple_mat('Glossy Dark Eyes', (0.015, 0.017, 0.019, 1), roughness=0.18, spec=0.65)\nmouth_mat = simple_mat('Mouth Dark', (0.05, 0.032, 0.02, 1), roughness=0.5)\npen_mat = simple_mat('Pen Body', (0.04, 0.045, 0.05, 1), roughness=0.35)\nmetal_mat = simple_mat('Metal Tip', (0.6, 0.6, 0.62, 1), roughness=0.25, metallic=0.8)\ncover_mat = simple_mat('Notebook Cover', (0.16, 0.16, 0.15, 1), roughness=0.65)\nink_mat = simple_mat('Pencil Ink', (0.20, 0.20, 0.22, 1), roughness=0.8)\nwood_dark = simple_mat('Dark Wood Edge', (0.22, 0.105, 0.04, 1), roughness=0.55)\n\ndef wood_mat(name, c1, c2, scale=6.0, rough=0.5):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    nt = m.node_tree\n    bsdf = nt.nodes.get('Principled BSDF')\n    tex = nt.nodes.new('ShaderNodeTexCoord')\n    mapping = nt.nodes.new('ShaderNodeMapping')\n    mapping.inputs['Scale'].default_value = (0.35, scale, scale)\n    noise = nt.nodes.new('ShaderNodeTexNoise')\n    noise.inputs['Scale'].default_value = 5.0\n    noise.inputs['Detail'].default_value = 3.0\n    noise.inputs['Roughness'].default_value = 0.65\n    ramp = nt.nodes.new('ShaderNodeValToRGB')\n    ramp.color_ramp.elements[0].color = c1\n    ramp.color_ramp.elements[1].color = c2\n    nt.links.new(tex.outputs['Object'], mapping.inputs['Vector'])\n    nt.links.new(mapping.outputs['Vector'], noise.inputs['Vector'])\n    nt.links.new(noise.outputs['Fac'], ramp.inputs['Fac'])\n    nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])\n    bsdf.inputs['Roughness'].default_value = rough\n    return m\n\ndesk_mat = wood_mat('Desk Wood', (0.28, 0.13, 0.048, 1), (0.43, 0.22, 0.09, 1), scale=9.0, rough=0.5)\nframe_wood = wood_mat('Board Frame Wood', (0.34, 0.21, 0.11, 1), (0.52, 0.34, 0.18, 1), scale=6.0, rough=0.5)\nboard_mat = simple_mat('Chalkboard', (0.028, 0.046, 0.044, 1), roughness=0.85, spec=0.2)\nwall_mat = simple_mat('Warm Wall', (0.71, 0.67, 0.59, 1), roughness=0.9, spec=0.15)\n\ndef page_mat():\n    m = bpy.data.materials.new('Notebook Pages')\n    m.use_nodes = True\n    nt = m.node_tree\n    bsdf = nt.nodes.get('Principled BSDF')\n    tc = nt.nodes.new('ShaderNodeTexCoord')\n    wave = nt.nodes.new('ShaderNodeTexWave')\n    wave.wave_type = 'BANDS'\n    wave.bands_direction = 'Y'\n    wave.inputs['Scale'].default_value = 24.0\n    wave.inputs['Distortion'].default_value = 3.0\n    wave.inputs['Detail'].default_value = 2.0\n    ramp = nt.nodes.new('ShaderNodeValToRGB')\n    ramp.color_ramp.elements[0].position = 0.68\n    ramp.color_ramp.elements[0].color = (0.72, 0.69, 0.62, 1)\n    ramp.color_ramp.elements[1].position = 0.78\n    ramp.color_ramp.elements[1].color = (0.95, 0.91, 0.82, 1)\n    nt.links.new(tc.outputs['Generated'], wave.inputs['Vector'])\n    nt.links.new(wave.outputs['Fac'], ramp.inputs['Fac'])\n    nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])\n    bsdf.inputs['Roughness'].default_value = 0.78\n    return m\n\npages_mat = page_mat()\npaper_mat = simple_mat('Loose Paper', (0.88, 0.84, 0.75, 1), roughness=0.8)\n\ndef mesh_from_bm(name, bm, mat, col):\n    me = bpy.data.meshes.new(name)\n    bm.to_mesh(me)\n    bm.free()\n    if mat is not None:\n        me.materials.append(mat)\n    for p in me.polygons:\n        p.use_smooth = True\n    ob = bpy.data.objects.new(name, me)\n    col.objects.link(ob)\n    return ob\n\ndef merge_bm(target, src):\n    me_tmp = bpy.data.meshes.new('tmp')\n    src.to_mesh(me_tmp)\n    src.free()\n    bmt = bmesh.new()\n    bmt.from_mesh(me_tmp)\n    vm = {v.index: target.verts.new(v.co) for v in bmt.verts}\n    for f in bmt.faces:\n        try:\n            target.faces.new([vm[v.index] for v in f.verts])\n        except ValueError:\n            pass\n    bmt.free()\n    bpy.data.meshes.remove(me_tmp)\n\ndef ellipsoid_bm(center, radii, rot=None, u=32, v=20):\n    bm = bmesh.new()\n    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0)\n    sx, sy, sz = radii\n    for vert in bm.verts:\n        p = Vector((vert.co.x * sx, vert.co.y * sy, vert.co.z * sz))\n        if rot is not None:\n            p = rot @ p\n        vert.co = p + Vector(center)\n    return bm\n\ndef add_ellipsoid(name, center, radii, mat, col, rot=None, u=40, v=28):\n    return mesh_from_bm(name, ellipsoid_bm(center, radii, rot, u, v), mat, col)\n\ndef box_obj(name, center, dims, mat, col, rot_z=0.0, bevel=0.0):\n    bm = bmesh.new()\n    bmesh.ops.create_cube(bm, size=1.0)\n    bmesh.ops.scale(bm, vec=dims, verts=bm.verts)\n    if bevel > 0:\n        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect='EDGES')\n    rz = Matrix.Rotation(rot_z, 3, 'Z')\n    bmesh.ops.rotate(bm, matrix=rz, verts=bm.verts)\n    bmesh.ops.translate(bm, vec=center, verts=bm.verts)\n    return mesh_from_bm(name, bm, mat, col)\n\ndef apply_mods_smooth(ob, subdiv=0):\n    if subdiv > 0:\n        sd = ob.modifiers.new('Subdiv', 'SUBSURF')\n        sd.levels = subdiv\n        sd.render_levels = subdiv\n    bpy.context.view_layer.update()\n    dg = bpy.context.evaluated_depsgraph_get()\n    ev = ob.evaluated_get(dg)\n    new_me = bpy.data.meshes.new_from_object(ev)\n    new_me.name = ob.data.name + '_final'\n    old_me = ob.data\n    ob.modifiers.clear()\n    ob.data = new_me\n    for p in new_me.polygons:\n        p.use_smooth = True\n    bpy.data.meshes.remove(old_me)\n    bpy.context.view_layer.update()\n\ndef cr_scalar(a, b, c, d, t):\n    return 0.5 * ((2*b) + (-a + c)*t + (2*a - 5*b + 4*c - d)*t*t + (-a + 3*b - 3*c + d)*t*t*t)\n\ndef make_profile_body(name, ctrl, mat, col):\n    bm = bmesh.new()\n    bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=48, radius=1.0)\n    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-5)\n    n = len(ctrl)\n    for v in bm.verts:\n        ux, uy, nz = v.co.x, v.co.y, v.co.z\n        nz = max(-1.0, min(1.0, nz))\n        k = 0\n        for j in range(n - 1):\n            if ctrl[j][0] <= nz <= ctrl[j+1][0] + 1e-9:\n                k = j\n                break\n        k = max(0, min(n - 2, k))\n        span = ctrl[k+1][0] - ctrl[k][0]\n        t = (nz - ctrl[k][0]) / span if span > 1e-8 else 0.0\n        vals = []\n        for col_i in range(1, 6):\n            a = ctrl[max(0, k-1)][col_i]\n            b = ctrl[k][col_i]\n            c = ctrl[k+1][col_i]\n            d = ctrl[min(n-1, k+2)][col_i]\n            vals.append(cr_scalar(a, b, c, d, t))\n        z_lin = ctrl[0][1] + (ctrl[-1][1] - ctrl[0][1]) * (nz + 1.0) * 0.5\n        _, cx, cy, fx, fy = vals\n        z = z_lin\n        env = math.sqrt(max(0.0, 1.0 - nz * nz))\n        ang = math.atan2(uy, ux)\n        rx = fx * env\n        ry = fy * env\n        v.co = Vector((cx + math.cos(ang) * rx, cy + math.sin(ang) * ry, z))\n    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))\n    ob = mesh_from_bm(name, bm, mat, col)\n    apply_mods_smooth(ob, subdiv=2)\n    return ob\n\ndef add_belly_patch(name, body, bx, bz, u_rad, z_rad, mat, col):\n    rings_n = 10\n    segs = 48\n    bm = bmesh.new()\n    def surf_y(x, z):\n        hit, loc, norm, idx = body.ray_cast(Vector((x, -4.0, z)), Vector((0, 1, 0)))\n        if hit:\n            return loc.y\n        return -0.2\n    yc = surf_y(bx, bz)\n    oc = bm.verts.new((bx, yc - 0.007, bz))\n    ic = bm.verts.new((bx, yc + 0.035, bz))\n    orings = []\n    irings = []\n    for r_i in range(1, rings_n + 1):\n        r = r_i / rings_n\n        orow, irow = [], []\n        for s in range(segs):\n            a = 2 * math.pi * s / segs\n            x = bx + r * math.cos(a) * u_rad\n            z = bz + r * math.sin(a) * z_rad\n            y = surf_y(x, z)\n            orow.append(bm.verts.new((x, y - 0.007, z)))\n            irow.append(bm.verts.new((x, y + 0.035, z)))\n        orings.append(orow)\n        irings.append(irow)\n    for s in range(segs):\n        s2 = (s + 1) % segs\n        bm.faces.new((oc, orings[0][s], orings[0][s2]))\n        bm.faces.new((ic, irings[0][s2], irings[0][s]))\n    for ri in range(rings_n - 1):\n        for s in range(segs):\n            s2 = (s + 1) % segs\n            bm.faces.new((orings[ri][s], orings[ri+1][s], orings[ri+1][s2], orings[ri][s2]))\n            bm.faces.new((irings[ri][s2], irings[ri+1][s2], irings[ri+1][s], irings[ri][s]))\n    for s in range(segs):\n        s2 = (s + 1) % segs\n        bm.faces.new((orings[-1][s], irings[-1][s], irings[-1][s2], orings[-1][s2]))\n    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))\n    return mesh_from_bm(name, bm, mat, col)\n\ndef make_tube(name, pts, radii, mat, col, ring_n=16, sub_steps=8, subdiv=1, round_caps=False):\n    pts = [Vector(p) for p in pts]\n    n = len(pts)\n    samples = []\n    rs = []\n    for i in range(n - 1):\n        p0 = pts[max(0, i-1)]\n        p1 = pts[i]\n        p2 = pts[i+1]\n        p3 = pts[min(n-1, i+2)]\n        r0, r1, r2, r3 = radii[max(0, i-1)], radii[i], radii[i+1], radii[min(n-1, i+2)]\n        for s in range(sub_steps):\n            t = s / sub_steps\n            samples.append(Vector((cr_scalar(p0.x, p1.x, p2.x, p3.x, t), cr_scalar(p0.y, p1.y, p2.y, p3.y, t), cr_scalar(p0.z, p1.z, p2.z, p3.z, t))))\n            rs.append(max(0.004, cr_scalar(r0, r1, r2, r3, t)))\n    samples.append(pts[-1])\n    rs.append(radii[-1])\n    bm = bmesh.new()\n    rings = []\n    prev_n = Vector((0, 0, 1))\n    for i, p in enumerate(samples):\n        if i == 0:\n            tang = (samples[1] - samples[0]).normalized()\n        elif i == len(samples) - 1:\n            tang = (samples[-1] - samples[-2]).normalized()\n        else:\n            tang = (samples[i+1] - samples[i-1]).normalized()\n        nrm = prev_n - tang * prev_n.dot(tang)\n        if nrm.length < 1e-4:\n            nrm = tang.orthogonal()\n        nrm.normalize()\n        prev_n = nrm\n        binorm = tang.cross(nrm).normalized()\n        ring = []\n        for k in range(ring_n):\n            a = 2 * math.pi * k / ring_n\n            off = (nrm * math.cos(a) + binorm * math.sin(a)) * rs[i]\n            ring.append(bm.verts.new(p + off))\n        rings.append(ring)\n    for i in range(len(rings) - 1):\n        for k in range(ring_n):\n            k2 = (k + 1) % ring_n\n            bm.faces.new((rings[i][k], rings[i][k2], rings[i+1][k2], rings[i+1][k]))\n    bm.faces.new(list(reversed(rings[0])))\n    bm.faces.new(rings[-1])\n    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))\n    ob = mesh_from_bm(name, bm, mat, col)\n    apply_mods_smooth(ob, subdiv=subdiv)\n    if round_caps and max(radii) > 0.05:\n        add_ellipsoid(name + '_CapA', pts[0], (radii[0],)*3, mat, col, u=16, v=12)\n        add_ellipsoid(name + '_CapB', pts[-1], (radii[-1],)*3, mat, col, u=16, v=12)\n    return ob\n\ndef face_cast(body, hc, yaw, u, zoff):\n    F = Vector((math.sin(yaw), -math.cos(yaw), 0.0))\n    R = Vector((math.cos(yaw), math.sin(yaw), 0.0))\n    d = (R * u + F * 0.65 + Vector((0, 0, zoff))).normalized()\n    origin = Vector(hc) + d * 3.0\n    hit, loc, norm, idx = body.ray_cast(origin, -d)\n    if not hit:\n        return origin, d, R, F\n    if norm.dot(d) < 0:\n        norm = -norm\n    return loc, norm, R, F\n\ndef add_eye(name, body, hc, yaw, u, zoff, radii, col, roll=0.0):\n    loc, n, R, F = face_cast(body, hc, yaw, u, zoff)\n    p = loc - n * 0.012\n    yaxis = n\n    zt = Vector((0, 0, 1)) - yaxis * n.z\n    zaxis = zt.normalized()\n    xaxis = yaxis.cross(zaxis).normalized()\n    xr = xaxis * math.cos(roll) + zaxis * math.sin(roll)\n    zr = -xaxis * math.sin(roll) + zaxis * math.cos(roll)\n    rot = Matrix((xr, yaxis, zr)).transposed()\n    return add_ellipsoid(name, p, radii, eye_mat, col, rot=rot, u=32, v=24)\n\ndef add_mouth(name, body, hc, yaw, u_center, z_base, half_w, curve_up, radius, col):\n    pts = []\n    for i in range(15):\n        t = -1.0 + 2.0 * i / 14.0\n        u = u_center + t * half_w\n        z = z_base + curve_up * (t * t)\n        loc, n, _, _ = face_cast(body, hc, yaw, u, z)\n        pts.append(loc + n * 0.004)\n    radii = [radius * (0.65 + 0.35 * math.sin(math.pi * i / 14.0)) for i in range(15)]\n    return make_tube(name, pts, radii, mouth_mat, col, ring_n=8, sub_steps=2, subdiv=1, round_caps=False)\n\ndef make_hand(name, palm_center, finger_dir, palm_normal, col, scale=1.0, finger_len=0.16):\n    pc = Vector(palm_center)\n    fd = Vector(finger_dir).normalized()\n    pn = Vector(palm_normal).normalized()\n    pn = (pn - fd * pn.dot(fd)).normalized()\n    side = fd.cross(pn).normalized()\n    rot = Matrix((side, fd, pn)).transposed()\n    bm = ellipsoid_bm(pc, (0.15*scale, 0.15*scale, 0.105*scale), rot=rot, u=28, v=18)\n    for k, off in enumerate((-0.085*scale, 0.0, 0.085*scale)):\n        fdir = (fd + side * (off * 2.2) - pn * 0.22).normalized()\n        base = pc + side * off + fd * (0.09 * scale)\n        length = finger_len * scale * (1.0 if k == 1 else 0.88)\n        up = fdir.orthogonal().normalized()\n        side2 = fdir.cross(up).normalized()\n        up2 = side2.cross(fdir).normalized()\n        frot = Matrix((side2, fdir, up2)).transposed()\n        merge_bm(bm, ellipsoid_bm(base + fdir * (length * 0.42), (0.05*scale, length*0.58, 0.048*scale), rot=frot, u=20, v=14))\n    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))\n    return mesh_from_bm(name, bm, hand_mat, col)\n\ndef smoothstep(x):\n    x = max(0.0, min(1.0, x))\n    return x * x * (3.0 - 2.0 * x)\n\ndef lerp(a, b, t):\n    return a + (b - a) * t\n\n# -----------------------------------------------------------------------------\n# Left character\n# -----------------------------------------------------------------------------\nL_HC = (-0.90, 0.22, 2.85)\nL_YAW = math.radians(11)\n\nleft_ctrl = [\n    (-1.00, 0.88, -0.95, 0.30, 1.18, 0.95),\n    (-0.85, 1.10, -0.94, 0.31, 1.18, 0.95),\n    (-0.60, 1.48, -0.93, 0.30, 1.05, 0.84),\n    (-0.25, 1.98, -0.91, 0.28, 0.83, 0.67),\n    ( 0.10, 2.38, -0.89, 0.26, 0.74, 0.62),\n    ( 0.45, 2.80, -0.88, 0.23, 0.80, 0.68),\n    ( 0.62, 3.00, -0.88, 0.22, 0.845, 0.73),\n    ( 0.78, 3.20, -0.88, 0.22, 0.885, 0.79),\n    ( 0.92, 3.35, -0.88, 0.22, 0.915, 0.88),\n    ( 1.00, 3.53, -0.88, 0.22, 0.932, 0.94),\n]\nleft_body = make_profile_body('Left_Body', left_ctrl, yellow_mat, left_col)\nleft_belly = add_belly_patch('Left_Belly', left_body, -0.90, 1.63, 0.62, 0.58, belly_mat, left_col)\n\nl_parts_head = [\n    add_eye('Left_Eye_L', left_body, L_HC, L_YAW, -0.39, 0.16, (0.10, 0.07, 0.145), left_col, roll=-0.10),\n    add_eye('Left_Eye_R', left_body, L_HC, L_YAW, 0.12, 0.08, (0.085, 0.065, 0.122), left_col, roll=0.05),\n    add_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.12, -0.07, 0.10, 0.03, 0.015, left_col),\n]\n\nL_SO = Vector((-1.46, 0.26, 2.12))\nL_EO = Vector((-1.78, 0.02, 1.72))\nL_WO = Vector((-1.44, -0.58, 1.24))\nl_arm_out = make_tube('Left_Arm_Outer',\n                      [L_SO, (-1.78, 0.05, 1.78), L_EO, (-1.62, -0.32, 1.44), L_WO],\n                      [0.25, 0.22, 0.20, 0.18, 0.15], yellow_mat, left_col)\nl_hand_out = make_hand('Left_Hand_Outer', (-1.42, -0.60, 1.22), (-0.2, -0.85, -0.45), (0, -0.5, -1), left_col, scale=0.95, finger_len=0.14)\n\nl_arm_in = make_tube('Left_Arm_Inner',\n                     [(-0.38, 0.22, 2.08), (-0.32, -0.08, 1.70), (-0.30, -0.38, 1.42), (-0.28, -0.50, 1.30)],\n                     [0.28, 0.25, 0.20, 0.15], yellow_mat, left_col)\nl_hand_in = make_hand('Left_Hand_Inner', (-0.26, -0.54, 1.28), (-0.25, -0.96, -0.15), (0, 0.2, 1), left_col, scale=1.02, finger_len=0.17)\n\nl_pen = make_tube('Pen_Body', [(-1.64, -0.62, 1.68), (-1.44, -0.72, 1.32), (-1.26, -0.85, 1.00)], [0.032, 0.032, 0.028], pen_mat, left_col, ring_n=12, sub_steps=2, subdiv=1, round_caps=False)\nl_pen_tip = make_tube('Pen_Tip', [(-1.28, -0.84, 1.04), (-1.24, -0.87, 0.98)], [0.026, 0.006], metal_mat, left_col, ring_n=12, sub_steps=2, subdiv=1, round_caps=False)\n\n# -----------------------------------------------------------------------------\n# Right character\n# -----------------------------------------------------------------------------\nR_HC = (0.80, 0.34, 2.74)\nR_YAW = math.radians(-22)\n\nright_ctrl = [\n    (-1.00, 0.88, 0.94, 0.40, 1.30, 1.02),\n    (-0.85, 1.10, 0.93, 0.40, 1.30, 1.02),\n    (-0.60, 1.48, 0.91, 0.40, 1.14, 0.89),\n    (-0.25, 2.00, 0.87, 0.38, 0.91, 0.70),\n    ( 0.10, 2.40, 0.83, 0.36, 0.83, 0.67),\n    ( 0.45, 2.79, 0.80, 0.34, 0.87, 0.75),\n    ( 0.62, 3.00, 0.80, 0.34, 0.96, 0.84),\n    ( 0.78, 3.20, 0.80, 0.34, 1.02, 0.89),\n    ( 0.92, 3.25, 0.80, 0.34, 1.07, 0.92),\n    ( 1.00, 3.38, 0.80, 0.34, 1.09, 0.94),\n]\nright_body = make_profile_body('Right_Body', right_ctrl, yellow_mat, right_col)\nright_belly = add_belly_patch('Right_Belly', right_body, 1.23, 1.50, 0.39, 0.46, belly_mat, right_col)\n\nr_parts_head = [\n    add_eye('Right_Eye_L', right_body, R_HC, R_YAW, -0.27, 0.27, (0.09, 0.065, 0.12), right_col, roll=-0.06),\n    add_eye('Right_Eye_R', right_body, R_HC, R_YAW, 0.21, 0.25, (0.098, 0.065, 0.13), right_col, roll=0.07),\n    add_mouth('Right_Mouth', right_body, R_HC, R_YAW, -0.14, -0.10, 0.17, 0.065, 0.022, right_col),\n]\n\nR_SOV = Vector((0.42, 0.34, 2.44))\nR_EOV = Vector((0.05, 0.10, 2.38))\nR_WOV = Vector((-0.32, -0.28, 2.27))\nr_arm_over = make_tube('Right_Arm_Over',\n                       [R_SOV, (0.24, 0.22, 2.41), R_EOV, (-0.15, -0.10, 2.32), R_WOV],\n                       [0.28, 0.26, 0.23, 0.20, 0.15], yellow_mat, right_col)\nr_hand_over = make_hand('Right_Hand_Over', (-0.43, -0.32, 2.24), (-0.45, -0.25, -0.86), (0, -0.95, 0.3), right_col, scale=0.95, finger_len=0.14)\n\nR_SD = Vector((1.45, 0.35, 2.05))\nR_ED = Vector((1.72, -0.10, 1.62))\nR_WD = Vector((-0.36, -0.64, 1.60))\nr_arm_desk = make_tube('Right_Arm_Outer',\n                       [R_SD, (1.60, 0.15, 1.85), R_ED, (1.15, -0.42, 1.60), (0.60, -0.58, 1.60), (0.05, -0.62, 1.61), R_WD],\n                       [0.30, 0.28, 0.25, 0.22, 0.20, 0.17, 0.15], yellow_mat, right_col)\nr_hand_desk = make_hand('Right_Hand_Desk', (-0.55, -0.68, 1.63), (-0.80, -0.20, -0.35), (0, -0.95, 0.3), right_col, scale=1.18, finger_len=0.19)\n\n# -----------------------------------------------------------------------------\n# Environment\n# -----------------------------------------------------------------------------\nbox_obj('Desk_Top', (0.0, -0.55, 0.95), (8.5, 2.25, 0.10), desk_mat, env_col, bevel=0.015)\nbox_obj('Rear_Desk', (0.0, 2.25, 1.78), (9.0, 0.9, 0.10), desk_mat, env_col)\nbox_obj('Rear_Desk_Panel', (0.0, 1.84, 1.36), (9.0, 0.08, 0.82), frame_wood, env_col)\n\ndef make_open_book(name, center, width, depth, rot_z, scribbles=False):\n    cx, cy, cz = center\n    box_obj(name + '_Cover', (cx, cy, cz + 0.004), (width + 0.035, depth + 0.03, 0.012), cover_mat, env_col, rot_z=rot_z)\n    hw = width * 0.5\n    rz = Matrix.Rotation(rot_z, 3, 'Z')\n    for side in (-1, 1):\n        bm = bmesh.new()\n        bmesh.ops.create_cube(bm, size=1.0)\n        bmesh.ops.scale(bm, vec=(hw - 0.01, depth, 0.028), verts=bm.verts)\n        bmesh.ops.translate(bm, vec=(side * (hw * 0.5 + 0.004), 0, 0), verts=bm.verts)\n        bmesh.ops.rotate(bm, matrix=Matrix.Rotation(-side * 0.05, 3, 'Y'), verts=bm.verts)\n        bmesh.ops.rotate(bm, matrix=rz, verts=bm.verts)\n        bmesh.ops.translate(bm, vec=(cx, cy, cz + 0.024), verts=bm.verts)\n        mesh_from_bm(name + ('_PageL' if side < 0 else '_PageR'), bm, pages_mat, env_col)\n        if scribbles:\n            for row in range(5):\n                ly = -depth * 0.32 + row * (depth * 0.15)\n                pts = []\n                for s in range(7):\n                    lx = side * (0.09 + s * (hw - 0.17) / 6.0)\n                    yy = ly + 0.012 * math.sin(s * 2.3 + row * 1.7 + side)\n                    lx_abs = abs(lx)\n                    zloc = 0.039 - (lx_abs - 0.004) * math.sin(0.05) + 0.004\n                    wp = Vector((cx, cy, cz)) + rz @ Vector((lx, yy, zloc))\n                    pts.append(wp)\n                make_tube(name + '_Ink_%d_%d' % (side, row), pts, [0.0045]*7, ink_mat, env_col, ring_n=5, sub_steps=2, subdiv=0, round_caps=False)\n\nmake_open_book('Notebook_Left', (-1.38, -0.78, 1.0), 1.30, 0.95, math.radians(12), scribbles=True)\nmake_open_book('Notebook_Right', (1.48, -0.82, 1.0), 1.34, 0.96, math.radians(-16), scribbles=True)\nbox_obj('Loose_Sheet', (0.45, -1.12, 1.006), (1.10, 0.76, 0.008), paper_mat, env_col, rot_z=math.radians(-8))\nmake_tube('Pencil_Right', [(2.12, -1.15, 1.02), (2.52, -0.82, 1.02)], [0.018, 0.018], wood_dark, env_col, ring_n=8, sub_steps=1, subdiv=0, round_caps=False)\n\nbox_obj('Back_Wall', (0.0, 3.25, 3.2), (14.0, 0.15, 8.0), wall_mat, env_col)\nbox_obj('Chalkboard', (1.75, 3.12, 4.62), (6.4, 0.08, 2.44), board_mat, env_col)\nbox_obj('Board_Frame_Bottom', (1.75, 3.05, 3.40), (6.54, 0.12, 0.07), frame_wood, env_col, bevel=0.008)\nbox_obj('Board_Frame_Left', (-1.48, 3.05, 4.62), (0.08, 0.12, 2.5), frame_wood, env_col, bevel=0.008)\n\n# -----------------------------------------------------------------------------\n# Lighting and camera\n# -----------------------------------------------------------------------------\nworld = bpy.data.worlds.new('World')\nscene.world = world\nworld.use_nodes = True\nbg = world.node_tree.nodes.get('Background')\nbg.inputs['Color'].default_value = (0.72, 0.69, 0.63, 1)\nbg.inputs['Strength'].default_value = 0.45\n\ndef area_light(name, loc, energy, size, color, target):\n    ld = bpy.data.lights.new(name, 'AREA')\n    ld.energy = energy\n    ld.shape = 'DISK'\n    ld.size = size\n    ld.color = color\n    ob = bpy.data.objects.new(name, ld)\n    light_col.objects.link(ob)\n    ob.location = loc\n    ob.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()\n    return ob\n\narea_light('Key_Light', (-4.2, -4.5, 6.8), 540, 4.5, (1.0, 0.95, 0.86), (0, 0, 2))\narea_light('Fill_Light', (4.5, -3.5, 4.8), 260, 5.0, (0.95, 0.96, 1.0), (0, 0, 2))\narea_light('Top_Soft', (0.5, 1.0, 7.5), 200, 4.0, (1.0, 0.96, 0.9), (0, 0, 2))\n\ncam_data = bpy.data.cameras.new('Reference_Camera')\ncam_data.lens = 78\ncam_data.sensor_width = 36\ncam_data.sensor_fit = 'HORIZONTAL'\ncam = bpy.data.objects.new('Reference_Camera', cam_data)\nscene.collection.objects.link(cam)\ncam.location = (0.0, -8.2, 3.95)\ntarget = Vector((-0.04, 0.05, 2.15))\ncam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()\nscene.camera = cam\n\n# -----------------------------------------------------------------------------\n# Armature rigs and native animation baking\n# -----------------------------------------------------------------------------\ndef build_armature(name, col, bones_spec):\n    arm_data = bpy.data.armatures.new(name)\n    arm_ob = bpy.data.objects.new(name, arm_data)\n    col.objects.link(arm_ob)\n    bpy.ops.object.select_all(action='DESELECT')\n    arm_ob.select_set(True)\n    bpy.context.view_layer.objects.active = arm_ob\n    bpy.ops.object.mode_set(mode='EDIT')\n    for bname, h, t, parent in bones_spec:\n        eb = arm_data.edit_bones.new(bname)\n        eb.head = Vector(h)\n        eb.tail = Vector(t)\n        if parent is not None:\n            eb.parent = arm_data.edit_bones[parent]\n            eb.use_connect = False\n    bpy.ops.object.mode_set(mode='OBJECT')\n    bpy.context.view_layer.update()\n    return arm_ob\n\ndef add_arm_mod(ob, arm, weight_fn):\n    group_indices = {}\n    for v in ob.data.vertices:\n        for bname, w in weight_fn(v.co).items():\n            if w > 1e-4:\n                if bname not in group_indices:\n                    group_indices[bname] = ob.vertex_groups.new(name=bname)\n                group_indices[bname].add([v.index], w, 'REPLACE')\n    mod = ob.modifiers.new('Armature', 'ARMATURE')\n    mod.object = arm\n\ndef rigid_weights(bname):\n    return lambda co: {bname: 1.0}\n\ndef chain_weights(p0, p1, p2, torso_bone, upper_bone, fore_bone):\n    p0, p1, p2 = Vector(p0), Vector(p1), Vector(p2)\n    s1 = (p1 - p0).length\n    s2 = (p2 - p1).length\n    def wf(co):\n        # project point onto polyline p0->p1->p2 by arc length\n        best_s = 0.0\n        best_d = 1e9\n        for a, b, off, ln in ((p0, p1, 0.0, s1), (p1, p2, s1, s2)):\n            ab = b - a\n            t = max(0.0, min(1.0, (co - a).dot(ab) / (ab.length_squared)))\n            d = (co - (a + ab * t)).length\n            if d < best_d:\n                best_d = d\n                best_s = off + t * ln\n        w_fore = smoothstep((best_s - (s1 - 0.16)) / 0.32)\n        w_torso = 1.0 - smoothstep(best_s / 0.24)\n        return {torso_bone: w_torso, upper_bone: (1.0 - w_torso) * (1.0 - w_fore), fore_bone: (1.0 - w_torso) * w_fore}\n    return wf\n\nleft_bone_defs = {\n    'torso': (Vector((-0.90, 0.28, 1.05)), Vector((-0.89, 0.26, 2.20)), None),\n    'head': (Vector((-0.89, 0.26, 2.20)), Vector((-0.88, 0.24, 3.35)), 'torso'),\n    'upper_out': (L_SO, L_EO, 'torso'),\n    'fore_out': (L_EO, L_WO, 'upper_out'),\n}\nright_bone_defs = {\n    'torso': (Vector((0.90, 0.40, 1.05)), Vector((0.82, 0.36, 2.22)), None),\n    'head': (Vector((0.82, 0.36, 2.22)), Vector((0.80, 0.34, 3.32)), 'torso'),\n    'upper_over': (R_SOV, R_EOV, 'torso'),\n    'fore_over': (R_EOV, R_WOV, 'upper_over'),\n    'upper_desk': (R_SD, R_ED, 'torso'),\n    'fore_desk': (R_ED, R_WD, 'upper_desk'),\n}\n\narm_l = build_armature('Left_Rig', left_col, [(k, v[0], v[1], v[2]) for k, v in left_bone_defs.items()])\narm_r = build_armature('Right_Rig', right_col, [(k, v[0], v[1], v[2]) for k, v in right_bone_defs.items()])\n\ndef body_weights(co):\n    w = smoothstep((co.z - 1.90) / 0.75)\n    return {'head': w, 'torso': 1.0 - w}\n\nadd_arm_mod(left_body, arm_l, body_weights)\nadd_arm_mod(left_belly, arm_l, body_weights)\nfor ob in l_parts_head:\n    add_arm_mod(ob, arm_l, rigid_weights('head'))\nadd_arm_mod(l_arm_out, arm_l, chain_weights(L_SO, L_EO, L_WO, 'torso', 'upper_out', 'fore_out'))\nadd_arm_mod(l_arm_in, arm_l, rigid_weights('torso'))\nadd_arm_mod(l_hand_in, arm_l, rigid_weights('torso'))\nfor ob in (l_hand_out, l_pen, l_pen_tip):\n    add_arm_mod(ob, arm_l, rigid_weights('fore_out'))\n\nadd_arm_mod(right_body, arm_r, body_weights)\nadd_arm_mod(right_belly, arm_r, body_weights)\nfor ob in r_parts_head:\n    add_arm_mod(ob, arm_r, rigid_weights('head'))\nadd_arm_mod(r_arm_over, arm_r, chain_weights(R_SOV, R_EOV, R_WOV, 'torso', 'upper_over', 'fore_over'))\nadd_arm_mod(r_hand_over, arm_r, rigid_weights('fore_over'))\nadd_arm_mod(r_arm_desk, arm_r, chain_weights(R_SD, R_ED, R_WD, 'torso', 'upper_desk', 'fore_desk'))\nadd_arm_mod(r_hand_desk, arm_r, rigid_weights('fore_desk'))\n\ndef u_curve(t):\n    # engagement curve: 0 = bowed writing at notebook, 1 = upright gaze at right char\n    keys = [\n        (0, 0.0), (200, 0.10), (400, 0.34), (600, 0.68),\n        (800, 0.92), (1000, 1.0), (1200, 0.98), (1400, 0.96), (1500, 0.0)\n    ]\n    for i in range(len(keys) - 1):\n        t0, v0 = keys[i]\n        t1, v1 = keys[i + 1]\n        if t0 <= t <= t1:\n            s = (t - t0) / (t1 - t0) if t1 > t0 else 0.0\n            # smooth within segments except sharp wrap 1400->1500\n            if t0 >= 1400:\n                return lerp(v0, v1, s)\n            s = s * s * (3.0 - 2.0 * s)\n            return lerp(v0, v1, s)\n    return 0.0\n\ndef solve_ik(S, W, L1, L2, pole):\n    S = Vector(S)\n    W = Vector(W)\n    vec = W - S\n    d = vec.length\n    if d < 1e-5:\n        vec = Vector((0, 0, -1))\n        d = 1e-5\n    d_cl = max(abs(L1 - L2) + 1e-3, min(L1 + L2 - 1e-3, d))\n    dir_sw = vec.normalized()\n    W_eff = S + dir_sw * d_cl\n    cos_a = max(-1.0, min(1.0, (L1*L1 + d_cl*d_cl - L2*L2) / (2.0 * L1 * d_cl)))\n    sin_a = math.sqrt(max(0.0, 1.0 - cos_a*cos_a))\n    bend = Vector(pole) - dir_sw * Vector(pole).dot(dir_sw)\n    if bend.length < 1e-5:\n        bend = dir_sw.orthogonal()\n    bend.normalize()\n    E = S + dir_sw * (L1 * cos_a) + bend * (L1 * sin_a)\n    return E, W_eff\n\nclass RigBaker:\n    def __init__(self, arm_ob, defs):\n        self.arm = arm_ob\n        self.defs = defs\n        self.rest_mat = {k: arm_ob.data.bones[k].matrix_local.copy() for k in defs}\n        self.rest_rot = {k: m.to_3x3() for k, m in self.rest_mat.items()}\n        self.parent = {k: v[2] for k, v in defs.items()}\n        self.pb = {k: arm_ob.pose.bones[k] for k in defs}\n        for pb in self.pb.values():\n            pb.rotation_mode = 'QUATERNION'\n\n    def pose_chain(self, out, torso_mat, up_name, fore_name, S_new, E_new, W_new):\n        h0u = self.defs[up_name][0]\n        t0u = self.defs[up_name][1]\n        h0f, t0f = self.defs[fore_name][0], self.defs[fore_name][1]\n        # torso rest orientation delta for shoulder reference\n        d1_rest = (t0u - h0u).normalized()\n        d1 = (E_new - S_new).normalized()\n        q1 = d1_rest.rotation_difference(d1)\n        d2_rest = (t0f - h0f).normalized()\n        d2_pre = q1 @ d2_rest\n        d2 = (W_new - E_new).normalized()\n        q2 = d2_pre.rotation_difference(d2)\n        q2_total = q2 @ q1\n        out[up_name] = Matrix.Translation(S_new) @ (q1.to_matrix() @ self.rest_rot[up_name]).to_4x4()\n        out[fore_name] = Matrix.Translation(E_new) @ (q2_total.to_matrix() @ self.rest_rot[fore_name]).to_4x4()\n\nbaker_l = RigBaker(arm_l, left_bone_defs)\nbaker_r = RigBaker(arm_r, right_bone_defs)\n\nL_TORSO_PIV = Vector((-0.90, 0.28, 1.05))\nL_HEAD_REST = left_bone_defs['head'][0]\nR_TORSO_PIV = Vector((0.90, 0.40, 1.05))\nR_HEAD_REST = right_bone_defs['head'][0]\n\ndef rot_about(piv, r3):\n    return Matrix.Translation(piv) @ r3.to_4x4() @ Matrix.Translation(-piv)\n\ndef left_pose(t):\n    u = u_curve(t)\n    w1 = 2.0 * math.pi * t / 1500.0\n    out = {}\n    pitch_t = math.radians(lerp(2.0, -3.0, u)) + math.radians(1.0) * math.sin(2 * w1)\n    roll_t = math.radians(lerp(-2.0, 3.0, u)) + math.radians(1.0) * math.sin(2 * w1 + 0.5)\n    yaw_t = math.radians(lerp(2.0, 1.0, u))\n    R_torso = Euler((pitch_t, roll_t, yaw_t), 'XYZ').to_matrix()\n    T_torso = rot_about(L_TORSO_PIV, R_torso)\n    out['torso'] = T_torso @ baker_l.rest_mat['torso']\n\n    pitch_h = math.radians(lerp(17.0, 0.0, u)) + math.radians(1.6) * math.sin(3 * w1) * (0.3 + 0.7 * u)\n    roll_h = math.radians(lerp(-14.0, 5.0, u)) + math.radians(1.5) * math.sin(2 * w1 + 1.0)\n    yaw_h = math.radians(lerp(12.0, 1.0, u))\n    R_head_world = R_torso @ Euler((pitch_h, roll_h, yaw_h), 'XYZ').to_matrix()\n    H_head_pose = T_torso @ L_HEAD_REST\n    out['head'] = Matrix.Translation(H_head_pose) @ R_head_world.to_4x4() @ Matrix.Translation(-L_HEAD_REST) @ baker_l.rest_mat['head']\n\n    S_rest = L_SO\n    S = T_torso @ S_rest\n    w_write = 1.0 - smoothstep((u - 0.05) / 0.45)\n    jx = 0.045 * math.sin(5 * w1) * w_write\n    jz = 0.03 * math.sin(10 * w1) * w_write\n    jy = 0.02 * math.cos(5 * w1) * w_write\n    W_up = Vector((-2.10, -0.50, 1.56))\n    W_base = L_WO + Vector((jx, jy, jz))\n    W_target = Vector((lerp(W_base.x, W_up.x, u), lerp(W_base.y, W_up.y, u), lerp(W_base.z, W_up.z, u)))\n    L1 = (L_EO - L_SO).length\n    L2 = (L_WO - L_EO).length\n    E, W_eff = solve_ik(S, W_target, L1, L2, Vector((-1.0, -0.25, -0.15)))\n    baker_l.pose_chain(out, T_torso, 'upper_out', 'fore_out', S, E, W_eff)\n    return out\n\ndef right_pose(t):\n    w1 = 2.0 * math.pi * t / 1500.0\n    out = {}\n    pitch_t = math.radians(6.0 + 1.5 * math.sin(2 * w1 + 0.8))\n    roll_t = math.radians(-7.0 + 2.0 * math.sin(2 * w1))\n    yaw_t = math.radians(-6.0 + 2.0 * math.sin(2 * w1 + 0.4))\n    R_torso = Euler((pitch_t, roll_t, yaw_t), 'XYZ').to_matrix()\n    T_torso = rot_about(R_TORSO_PIV, R_torso)\n    out['torso'] = T_torso @ baker_r.rest_mat['torso']\n\n    pitch_h = math.radians(3.0 + 3.0 * math.sin(3 * w1 + 1.2))\n    roll_h = math.radians(-4.0 + 2.0 * math.sin(2 * w1 + 2.0))\n    yaw_h = math.radians(-10.0 + 3.0 * math.sin(2 * w1 + 0.6))\n    R_head_world = R_torso @ Euler((pitch_h, roll_h, yaw_h), 'XYZ').to_matrix()\n    H_head_pose = T_torso @ R_HEAD_REST\n    out['head'] = Matrix.Translation(H_head_pose) @ R_head_world.to_4x4() @ Matrix.Translation(-R_HEAD_REST) @ baker_r.rest_mat['head']\n\n    # over-shoulder patting hand\n    S_ov = T_torso @ R_SOV\n    dz_pat = 0.045 * math.sin(3 * w1) + 0.03 * math.sin(2 * w1 + 1.0)\n    dx_pat = 0.03 * math.sin(2 * w1 + 0.3)\n    W_ov_target = R_WOV + Vector((dx_pat, -0.02 * math.cos(3 * w1), dz_pat))\n    L1o = (R_EOV - R_SOV).length\n    L2o = (R_WOV - R_EOV).length\n    E_ov, W_ov = solve_ik(S_ov, W_ov_target, L1o, L2o, Vector((-0.2, 0.2, 1.0)))\n    baker_r.pose_chain(out, T_torso, 'upper_over', 'fore_over', S_ov, E_ov, W_ov)\n\n    # belly rubbing hand\n    S_d = T_torso @ R_SD\n    W_d_target = R_WD + Vector((0.055 * math.sin(2 * w1), 0.02 * math.cos(4 * w1), 0.045 * math.cos(2 * w1)))\n    L1d = (R_ED - R_SD).length\n    L2d = (R_WD - R_ED).length\n    E_d, W_d = solve_ik(S_d, W_d_target, L1d, L2d, Vector((0.6, -0.2, -0.5)))\n    baker_r.pose_chain(out, T_torso, 'upper_desk', 'fore_desk', S_d, E_d, W_d)\n    return out\n\nbpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'\nlast_q_l = {}\nlast_q_r = {}\n\ndef bake_step(t):\n    ml = left_pose(t)\n    mr = right_pose(t)\n    for baker, mats, lq in ((baker_l, ml, last_q_l), (baker_r, mr, last_q_r)):\n        for k in baker.defs:\n            pk = baker.parent[k]\n            M_pose = mats[k]\n            if pk is None:\n                basis = baker.rest_mat[k].inverted() @ M_pose\n            else:\n                rest_rel = baker.rest_mat[pk].inverted() @ baker.rest_mat[k]\n                basis = (mats[pk] @ rest_rel).inverted() @ M_pose\n            loc, q, _ = basis.decompose()\n            if k in lq and lq[k].dot(q) < 0:\n                q = -q\n            lq[k] = q.copy()\n            pb = baker.pb[k]\n            pb.location = loc\n            pb.rotation_quaternion = q\n            pb.keyframe_insert('location', frame=t)\n            pb.keyframe_insert('rotation_quaternion', frame=t)\n\nfor t in range(0, 1501, 10):\n    bake_step(t)\n\n# make interpolation linear and add cyclic F-curve modifiers\ndef iter_fcurves(id_block):\n    ad = id_block.animation_data\n    if not ad or not ad.action:\n        return\n    act = ad.action\n    if hasattr(act, 'fcurves'):\n        for fc in act.fcurves:\n            yield fc\n        return\n    for layer in act.layers:\n        for strip in layer.strips:\n            if hasattr(strip, 'channelbags'):\n                for cb in strip.channelbags:\n                    for fc in cb.fcurves:\n                        yield fc\n\nfor arm_ob in (arm_l, arm_r):\n    for fc in iter_fcurves(arm_ob):\n        for kp in fc.keyframe_points:\n            kp.interpolation = 'LINEAR'\n        has_cyc = any(m.type == 'CYCLES' for m in fc.modifiers)\n        if not has_cyc:\n            fc.modifiers.new('CYCLES')\n        fc.update()\n\nscene.frame_start = 0\nscene.frame_end = 1500\nscene.frame_set(0)\nbpy.context.view_layer.update()\n",
+  "script_sha256": "d20ce20a74fad2aa19b7f113071569642e475bc65a2259c7bc6a1051703bb3d9",
+  "static_gates": [],
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 655.4,
+    "tools_used": [
+      "Loading mcp__nwb_blender__read_scene, mcp__nwb_blender__write_scene, mcp__nwb_blender__edit_scene, mcp__nwb_blender__render_preview",
+      "nwb_blender.read_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.write_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.edit_scene",
+      "nwb_blender.render_preview"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__nwb_blender__read_scene, mcp__nwb_blender__write_scene, mcp__nwb_blender__edit_scene, mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__nwb_blender__read_scene\", \"mcp__nwb_blender__write_scene\", \"mcp__nwb_blender__edit_scene\", \"mcp__nwb_blender__render_preview\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__read_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__write_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"code\": \"import bpy\\nimport bmesh\\nimport math\\nfrom mathutils import Vector, Matrix, Euler\\n\\nscene = bpy.context.scene\\nbpy.ops.object.select_all(action='SELECT')\\nbpy.ops.object.delete(use_global=False)\\nfor block in list(bpy.data.collections):\\n    bpy.data.collections.remove(block)\\nfor block in list(bpy.data.meshes):\\n    bpy.data.meshes.remove(block)\\nfor block in list(bpy.data.materials):\\n    bpy.data.materials.remove(block)\\nfor block in list(bpy.data.armatures):\\n    bpy.data.armatures.remove(block)\\nfor block in list(bpy.data.actions):\\n    bpy.data.actions.remove(block)\\n\\nscene.render.fps = 1000\\nscene.render.fps_base = 1.0\\n\\ndef new_col(name, parent=None):\\n    c = bpy.data.collections.new(name)\\n    if parent is None:\\n        scene.collection.children.link(c)\\n    else:\\n        parent.children.link(c)\\n    return c\\n\\nchars_col = new_col('Characters')\\nleft_col = new_col('character-left', chars_col)\\nright_col = new_col('character-right', chars_col)\\nenv_col = new_c"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 200, 400, 600, 800, 1000, 1200, 1400], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"l_parts_head = [\\n    add_eye('Left_Eye_L', left_body, L_HC, L_YAW, -0.34, 0.12, (0.10, 0.07, 0.145), left_col, roll=-0.10),\\n    add_eye('Left_Eye_R', left_body, L_HC, L_YAW, 0.12, 0.04, (0.082, 0.065, 0.118), left_col, roll=0.05),\\n    add_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.08, -0.10, 0.09, 0.03, 0.014, left_col),\\n]\\n\\nL_SO = Vector((-1.46, 0.26, 2.12))\\nL_EO = Vector((-1.78, 0.02, 1.72))\\nL_WO = Vector((-1.44, -0.58, 1.24))\\nl_arm_out = make_tube('Left_Arm_Outer',\\n                      [L_SO, (-1.78, 0.05, 1.78), L_EO, (-1.62, -0.32, 1.44), L_WO],\\n                      [0.25, 0.22, 0.20, 0.18, 0.15], yellow_mat, left_col)\\nl_hand_out = make_hand('Left_Hand_Outer', (-1.42, -0.60, 1.22), (-0.2, -0.85, -0.45), (0, -0.5, -1), left_col, scale=0.95, finger_len=0.14)\\n\\nl_arm_in = make_tube('Left_Arm_Inner',\\n                     [(-0.38, 0.22, 2.08), (-0.34, -0.08, 1.72), (-0.39, -0.40, 1.42), (-0.44, -0.50, 1.34)],\\n                     [0.28, 0.25, 0.20, 0"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"r_parts_head = [\\n    add_eye('Right_Eye_L', right_body, R_HC, R_YAW, -0.27, 0.27, (0.09, 0.065, 0.12), right_col, roll=-0.06),\\n    add_eye('Right_Eye_R', right_body, R_HC, R_YAW, 0.21, 0.25, (0.098, 0.065, 0.13), right_col, roll=0.07),\\n    add_mouth('Right_Mouth', right_body, R_HC, R_YAW, -0.30, -0.08, 0.19, 0.07, 0.022, right_col),\\n]\\n\\nR_SOV = Vector((0.36, 0.32, 2.38))\\nR_EOV = Vector((0.05, 0.14, 2.25))\\nR_WOV = Vector((-0.20, -0.10, 2.16))\\nr_arm_over = make_tube('Right_Arm_Over',\\n                       [R_SOV, (0.20, 0.24, 2.31), R_EOV, (-0.11, 0.02, 2.20), R_WOV],\\n                       [0.28, 0.25, 0.22, 0.19, 0.15], yellow_mat, right_col)\\nr_hand_over = make_hand('Right_Hand_Over', (-0.22, -0.11, 2.15), (-0.35, -0.40, -0.85), (0, -0.5, 0.85), right_col, scale=0.95, finger_len=0.14)\\n\\nR_SD = Vector((1.48, 0.36, 2.30))\\nR_ED = Vector((1.74, 0.12, 1.86))\\nR_WD = Vector((0.05, -0.54, 1.36))\\nr_arm_desk = make_tube('Right_Arm_Outer',\\n                       ["
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"def left_pose(t):\\n    u = u_curve(t)\\n    w1 = 2.0 * math.pi * t / 1500.0\\n    out = {}\\n    pitch_t = math.radians(lerp(8.0, -3.0, u)) + math.radians(1.0) * math.sin(2 * w1)\\n    roll_t = math.radians(lerp(-4.0, 5.0, u)) + math.radians(1.2) * math.sin(2 * w1 + 0.5)\\n    yaw_t = math.radians(lerp(-4.0, 8.0, u))\\n    R_torso = Euler((pitch_t, roll_t, yaw_t), 'XYZ').to_matrix()\\n    T_torso = rot_about(L_TORSO_PIV, R_torso)\\n    out['torso'] = T_torso @ baker_l.rest_mat['torso']\\n\\n    pitch_h = math.radians(lerp(28.0, -6.0, u)) + math.radians(1.6) * math.sin(3 * w1) * (0.3 + 0.7 * u)\\n    roll_h = math.radians(lerp(-18.0, 8.0, u)) + math.radians(1.5) * math.sin(2 * w1 + 1.0)\\n    yaw_h = math.radians(lerp(-8.0, 30.0, u))\\n    R_head_world = R_torso @ Euler((pitch_h, roll_h, yaw_h), 'XYZ').to_matrix()\\n    H_head_pose = T_torso @ L_HEAD_REST\\n    out['head'] = Matrix.Translation(H_head_pose) @ R_head_world.to_4x4() @ Matrix.Translation(-L_HEAD_REST) @ baker_l.rest_mat['h"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    E_d, W_d = solve_ik(S_d, W_d_target, L1d, L2d, Vector((0.8, 0.1, -0.3)))\", \"new_string\": \"    E_d, W_d = solve_ik(S_d, W_d_target, L1d, L2d, Vector((0.8, 0.2, 0.35)))\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 200, 400, 600, 800, 1000, 1200, 1400], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"right_belly = add_belly_patch('Right_Belly', right_body, 1.10, 1.52, 0.52, 0.50, belly_mat, right_col)\\n\\nr_parts_head = [\\n    add_eye('Right_Eye_L', right_body, R_HC, R_YAW, -0.27, 0.27, (0.09, 0.065, 0.12), right_col, roll=-0.06),\\n    add_eye('Right_Eye_R', right_body, R_HC, R_YAW, 0.21, 0.25, (0.098, 0.065, 0.13), right_col, roll=0.07),\\n    add_mouth('Right_Mouth', right_body, R_HC, R_YAW, -0.14, -0.10, 0.17, 0.065, 0.022, right_col),\\n]\\n\\nR_SOV = Vector((0.36, 0.32, 2.38))\\nR_EOV = Vector((0.02, 0.14, 2.25))\\nR_WOV = Vector((-0.32, -0.12, 2.12))\\nr_arm_over = make_tube('Right_Arm_Over',\\n                       [R_SOV, (0.19, 0.24, 2.31), R_EOV, (-0.16, 0.02, 2.18), R_WOV],\\n                       [0.28, 0.26, 0.23, 0.20, 0.15], yellow_mat, right_col)\\nr_hand_over = make_hand('Right_Hand_Over', (-0.34, -0.14, 2.11), (-0.35, -0.35, -0.87), (0, -0.5, 0.85), right_col, scale=0.90, finger_len=0.13)\\n\\nR_SD = Vector((1.48, 0.36, 2.30))\\nR_ED = Vector((1.62, 0.08, 1.92"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"box_obj('Desk_Top', (0.0, -0.38, 0.95), (8.5, 2.05, 0.10), desk_mat, env_col, bevel=0.015)\", \"new_string\": \"box_obj('Desk_Top', (0.0, -0.55, 0.95), (8.5, 2.25, 0.10), desk_mat, env_col, bevel=0.015)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"make_open_book('Notebook_Left', (-1.38, -0.48, 1.0), 1.24, 0.88, math.radians(12), scribbles=True)\\nmake_open_book('Notebook_Right', (1.48, -0.54, 1.0), 1.28, 0.90, math.radians(-16), scribbles=True)\\nbox_obj('Loose_Sheet', (0.50, -0.92, 1.006), (1.05, 0.72, 0.008), paper_mat, env_col, rot_z=math.radians(-8))\", \"new_string\": \"make_open_book('Notebook_Left', (-1.38, -0.78, 1.0), 1.30, 0.95, math.radians(12), scribbles=True)\\nmake_open_book('Notebook_Right', (1.48, -0.82, 1.0), 1.34, 0.96, math.radians(-16), scribbles=True)\\nbox_obj('Loose_Sheet', (0.45, -1.12, 1.006), (1.10, 0.76, 0.008), paper_mat, env_col, rot_z=math.radians(-8))\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 400, 800, 1400, 1500, 2300, 2900], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"l_parts_head = [\\n    add_eye('Left_Eye_L', left_body, L_HC, L_YAW, -0.36, 0.12, (0.10, 0.07, 0.145), left_col, roll=-0.10),\\n    add_eye('Left_Eye_R', left_body, L_HC, L_YAW, 0.15, 0.04, (0.085, 0.065, 0.122), left_col, roll=0.05),\\n    add_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.09, -0.10, 0.10, 0.03, 0.015, left_col),\\n]\", \"new_string\": \"l_parts_head = [\\n    add_eye('Left_Eye_L', left_body, L_HC, L_YAW, -0.36, 0.16, (0.10, 0.07, 0.145), left_col, roll=-0.10),\\n    add_eye('Left_Eye_R', left_body, L_HC, L_YAW, 0.15, 0.08, (0.085, 0.065, 0.122), left_col, roll=0.05),\\n    add_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.09, -0.07, 0.10, 0.03, 0.015, left_col),\\n]\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"R_SOV = Vector((0.42, 0.34, 2.44))\\nR_EOV = Vector((0.08, 0.14, 2.34))\\nR_WOV = Vector((-0.34, -0.06, 2.24))\\nr_arm_over = make_tube('Right_Arm_Over',\\n                       [R_SOV, (0.25, 0.25, 2.39), R_EOV, (-0.14, 0.04, 2.29), R_WOV],\\n                       [0.28, 0.26, 0.23, 0.20, 0.15], yellow_mat, right_col)\\nr_hand_over = make_hand('Right_Hand_Over', (-0.37, -0.09, 2.22), (-0.35, -0.20, -0.91), (0, -0.6, 0.8), right_col, scale=0.90, finger_len=0.13)\\n\\nR_SD = Vector((1.48, 0.36, 2.30))\\nR_ED = Vector((1.62, 0.08, 1.94))\\nR_WD = Vector((-0.36, -0.64, 1.60))\\nr_arm_desk = make_tube('Right_Arm_Outer',\\n                       [R_SD, (1.64, 0.24, 2.13), R_ED, (1.18, -0.20, 1.82), (0.62, -0.44, 1.70), (0.08, -0.58, 1.63), R_WD],\\n                       [0.28, 0.26, 0.23, 0.20, 0.18, 0.16, 0.15], yellow_mat, right_col)\\nr_hand_desk = make_hand('Right_Hand_Desk', (-0.48, -0.70, 1.60), (-0.85, -0.45, -0.25), (0, -0.6, 0.8), right_col, scale=1.12, finger_len=0.18)\", \"new"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    pitch_t = math.radians(lerp(5.0, -2.0, u)) + math.radians(1.0) * math.sin(2 * w1)\\n    roll_t = math.radians(lerp(-2.0, 4.0, u)) + math.radians(1.0) * math.sin(2 * w1 + 0.5)\\n    yaw_t = math.radians(lerp(2.0, 4.0, u))\\n    R_torso = Euler((pitch_t, roll_t, yaw_t), 'XYZ').to_matrix()\\n    T_torso = rot_about(L_TORSO_PIV, R_torso)\\n    out['torso'] = T_torso @ baker_l.rest_mat['torso']\\n\\n    pitch_h = math.radians(lerp(23.0, -2.0, u)) + math.radians(1.6) * math.sin(3 * w1) * (0.3 + 0.7 * u)\\n    roll_h = math.radians(lerp(-11.0, 4.0, u)) + math.radians(1.5) * math.sin(2 * w1 + 1.0)\\n    yaw_h = math.radians(lerp(4.0, 13.0, u))\", \"new_string\": \"    pitch_t = math.radians(lerp(2.0, -3.0, u)) + math.radians(1.0) * math.sin(2 * w1)\\n    roll_t = math.radians(lerp(-2.0, 3.0, u)) + math.radians(1.0) * math.sin(2 * w1 + 0.5)\\n    yaw_t = math.radians(lerp(2.0, 2.0, u))\\n    R_torso = Euler((pitch_t, roll_t, yaw_t), 'XYZ').to_matrix()\\n    T_torso = rot_about(L_TORSO_PIV, R"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 200, 400, 600, 800, 1000, 1200, 1400], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"        out[up_name] = Matrix.Translation(S_new) @ (q1.to_matrix() @ self.rest_rot[up_name]).to_4x4()\\n        out[fore_name] = Matrix.Translation(E_new) @ (q2.to_matrix() @ self.rest_rot[fore_name]).to_4x4()\", \"new_string\": \"        q2_total = q2 @ q1\\n        out[up_name] = Matrix.Translation(S_new) @ (q1.to_matrix() @ self.rest_rot[up_name]).to_4x4()\\n        out[fore_name] = Matrix.Translation(E_new) @ (q2_total.to_matrix() @ self.rest_rot[fore_name]).to_4x4()\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 200, 400, 600, 800, 1000, 1200, 1400], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"l_parts_head = [\\n    add_eye('Left_Eye_L', left_body, L_HC, L_YAW, -0.36, 0.16, (0.10, 0.07, 0.145), left_col, roll=-0.10),\\n    add_eye('Left_Eye_R', left_body, L_HC, L_YAW, 0.15, 0.08, (0.085, 0.065, 0.122), left_col, roll=0.05),\\n    add_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.09, -0.07, 0.10, 0.03, 0.015, left_col),\\n]\", \"new_string\": \"l_parts_head = [\\n    add_eye('Left_Eye_L', left_body, L_HC, L_YAW, -0.39, 0.16, (0.10, 0.07, 0.145), left_col, roll=-0.10),\\n    add_eye('Left_Eye_R', left_body, L_HC, L_YAW, 0.12, 0.08, (0.085, 0.065, 0.122), left_col, roll=0.05),\\n    add_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.12, -0.03, 0.10, 0.03, 0.015, left_col),\\n]\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"right_belly = add_belly_patch('Right_Belly', right_body, 1.16, 1.50, 0.44, 0.47, belly_mat, right_col)\", \"new_string\": \"right_belly = add_belly_patch('Right_Belly', right_body, 1.23, 1.50, 0.39, 0.46, belly_mat, right_col)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"R_SD = Vector((1.48, 0.36, 2.30))\\nR_ED = Vector((1.62, 0.08, 1.94))\\nR_WD = Vector((-0.38, -0.66, 1.64))\\nr_arm_desk = make_tube('Right_Arm_Outer',\\n                       [R_SD, (1.64, 0.24, 2.13), R_ED, (1.18, -0.20, 1.84), (0.62, -0.44, 1.73), (0.08, -0.60, 1.67), R_WD],\\n                       [0.28, 0.26, 0.23, 0.20, 0.18, 0.16, 0.15], yellow_mat, right_col)\", \"new_string\": \"R_SD = Vector((1.45, 0.35, 2.05))\\nR_ED = Vector((1.72, -0.10, 1.62))\\nR_WD = Vector((-0.36, -0.64, 1.60))\\nr_arm_desk = make_tube('Right_Arm_Outer',\\n                       [R_SD, (1.60, 0.15, 1.85), R_ED, (1.15, -0.42, 1.60), (0.60, -0.58, 1.60), (0.05, -0.62, 1.61), R_WD],\\n                       [0.30, 0.28, 0.25, 0.22, 0.20, 0.17, 0.15], yellow_mat, right_col)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    pitch_t = math.radians(lerp(2.0, -3.0, u)) + math.radians(1.0) * math.sin(2 * w1)\\n    roll_t = math.radians(lerp(-2.0, 3.0, u)) + math.radians(1.0) * math.sin(2 * w1 + 0.5)\\n    yaw_t = math.radians(lerp(2.0, 2.0, u))\\n    R_torso = Euler((pitch_t, roll_t, yaw_t), 'XYZ').to_matrix()\\n    T_torso = rot_about(L_TORSO_PIV, R_torso)\\n    out['torso'] = T_torso @ baker_l.rest_mat['torso']\\n\\n    pitch_h = math.radians(lerp(17.0, -5.0, u)) + math.radians(1.6) * math.sin(3 * w1) * (0.3 + 0.7 * u)\\n    roll_h = math.radians(lerp(-13.0, 4.0, u)) + math.radians(1.5) * math.sin(2 * w1 + 1.0)\\n    yaw_h = math.radians(lerp(6.0, 7.0, u))\", \"new_string\": \"    pitch_t = math.radians(lerp(2.0, -3.0, u)) + math.radians(1.0) * math.sin(2 * w1)\\n    roll_t = math.radians(lerp(-2.0, 3.0, u)) + math.radians(1.0) * math.sin(2 * w1 + 0.5)\\n    yaw_t = math.radians(lerp(2.0, 1.0, u))\\n    R_torso = Euler((pitch_t, roll_t, yaw_t), 'XYZ').to_matrix()\\n    T_torso = rot_about(L_TORSO_PIV, R_"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    E_d, W_d = solve_ik(S_d, W_d_target, L1d, L2d, Vector((0.8, 0.2, 0.35)))\", \"new_string\": \"    E_d, W_d = solve_ik(S_d, W_d_target, L1d, L2d, Vector((0.6, -0.2, -0.5)))\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 200, 400, 600, 800, 1000, 1200, 1400], \"views\": []}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    add_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.12, -0.03, 0.10, 0.03, 0.015, left_col),\", \"new_string\": \"    add_mouth('Left_Mouth', left_body, L_HC, L_YAW, -0.12, -0.07, 0.10, 0.03, 0.015, left_col),\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    pitch_h = math.radians(lerp(17.0, -5.0, u)) + math.radians(1.6) * math.sin(3 * w1) * (0.3 + 0.7 * u)\", \"new_string\": \"    pitch_h = math.radians(lerp(17.0, 0.0, u)) + math.radians(1.6) * math.sin(3 * w1) * (0.3 + 0.7 * u)\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"def arm_pose_mats(bones, S, E, W, q_extra=None):\\n    # returns dict of pose matrices in armature space for a 2-bone chain\\n    h0u, t0u = bones['upper'][0], bones['upper'][1]\\n    h0f, t0f = bones['fore'][0], bones['fore'][1]\\n    d1_rest = (t0u - h0u).normalized()\\n    d1 = (E - S).normalized()\\n    q1 = d1_rest.rotation_difference(d1)\\n    d2_rest = (t0f - h0f).normalized()\\n    d2_pre = q1 @ d2_rest\\n    d2 = (W - E).normalized()\\n    q2 = d2_pre.rotation_difference(d2)\\n    if q_extra is not None:\\n        q2 = q_extra @ q2\\n    Ru = M_rest[bones_key_upper]['rot'] if False else None\\n    return q1, q2\\n\\nclass RigBaker:\", \"new_string\": \"class RigBaker:\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"    def apply_and_bake(self, pose_mats, frame):\\n        order = list(self.defs.keys())\\n        for k in order:\\n            pk = self.parent[k]\\n            M_pose = pose_mats[k]\\n            if pk is None:\\n                basis = self.rest_mat[k].inverted() @ M_pose\\n            else:\\n                P_pose = pose_mats[pk]\\n                P_rest = self.rest_mat[pk]\\n                rest_rel = P_rest.inverted() @ self.rest_mat[k]\\n                basis = (P_pose @ rest_rel).inverted() @ M_pose\\n            loc, q, _ = basis.decompose()\\n            pb = self.pb[k]\\n            prev_q = getattr(pb, '_last_q', None)\\n            if prev_q is not None and prev_q.dot(q) < 0:\\n                q = -q\\n            pb._last_q = q.copy() if hasattr(pb, '_last_q') else None\\n            pb.location = loc\\n            pb.rotation_quaternion = q\\n            pb.keyframe_insert('location', frame=frame)\\n            pb.keyframe_insert('rotation_quaternion', frame=frame)\\n\\nbaker"
+      },
+      {
+        "title": "mcp__nwb_blender__edit_scene",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"old_string\": \"bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'\\n# clear custom last_q on pose bones if any (store quaternion sign continuity in python dicts instead)\\nlast_q_l = {}\", \"new_string\": \"bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'\\nlast_q_l = {}\"}"
+      },
+      {
+        "title": "mcp__nwb_blender__render_preview",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0, 200, 600, 1000, 1400, 1500, 1600, 3100], \"views\": [\"side\", \"back\", \"three_quarter\", \"top\"]}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "nwb_blender.read_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.write_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.edit_scene",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "nwb_blender.render_preview",
+        "decision": "allow_once"
+      }
+    ],
+    "usage": null,
+    "tokens": {
+      "input": 1673031,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 70862,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3.2-flash",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3.2-flash",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 111555 / 1048576 tokens (11%)\nSession total: 1673031 input, 70862 output",
+      "usage": {
+        "inputTokens": 1673031,
+        "outputTokens": 70862
+      }
+    },
+    "tokens_source": "usage-command",
+    "blender_agent": {
+      "tool_calls": 31,
+      "previews": 8,
+      "blender_seconds": 39.36,
+      "budget_exhausted": false,
+      "tools": {
+        "read_scene": 1,
+        "render_preview": 8,
+        "write_scene": 1,
+        "edit_scene": 21
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-27T05:48:02Z",
+    "finished_at": "2026-12-27T05:58:57Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

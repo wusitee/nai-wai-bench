@@ -1,0 +1,79 @@
+{
+  "settings_id": "fba0fc925f58e554",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "vendor": "deepseek",
+  "item": "recognize_official",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/nailong_official.png"
+  ],
+  "answer": "这只黄色、圆头、大眼睛、绿眼睛、粉舌头、举起双手的小恐龙状生物，是独立的 AI 生成/3D 渲染风格表情包角色，并不是某部知名动漫、游戏或影视作品里的官方角色。它属于网络上流行的“举爪卖萌 / 举手小恐龙”类表情包素材。\n\n具体来说：\n\n- **形象**：黄色皮肤、圆润无角的小恐龙/小怪兽宝宝造型，绿色大眼睛，浅黄色肚皮，双手举起、露出粉色舌头，双脚有棕色小爪子，白色背景带灰色阴影。\n- **梗/来源**：这类表情包通常被网友称为**“小黄恐龙”**、**“举爪小恐龙”**或**“卖萌黄色小怪兽”**，常用作表达“举手报名”“无辜卖萌”“求抱抱”“呀/噢”之类的情绪回应。它大多来自 AI 绘图生成的可爱卡通表情包资源，在微信、QQ、小红书等平台上流传，并没有一个严格意义上像“奶龙”“蜜雪冰城雪王”那样有固定官方 IP 名称的单一网络梗，更多是作为通用的可爱风表情包素材存在。\n\n需要说明的是，我无法确定它是否对应某个特定的小众 AI 表情包系列或某位创作者的固定设定——这属于我的知识盲区。就目前信息来看，它最准确的描述就是：**一个网络流传的 AI/3D 风格黄色小恐龙卖萌表情包角色，常用于“举手”“卖萌”类情绪表达，并无对应的知名动漫/游戏作品或公认的固定命名梗。**",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 3.9,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "off"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 922,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "off",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "off"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:32:28Z",
+    "finished_at": "2026-12-14T13:32:32Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

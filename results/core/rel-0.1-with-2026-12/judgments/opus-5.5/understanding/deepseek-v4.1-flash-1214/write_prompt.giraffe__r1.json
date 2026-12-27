@@ -1,0 +1,115 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214/write_prompt.giraffe__r1.json",
+  "target_sha256": "de770592ef29fd4e732eabe07c1839c6974f7fde548effc3d95896e2a625987b",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "17621b99e04d1ae4",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "scores": {
+    "pose": 1,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 1,
+    "belly_patch": 0,
+    "render": 2,
+    "background": 2,
+    "vibe": 1,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Pose described as 'head thrown far back' and 'body leaning backward', contradicting the reference's forward-hunched, doubled-over posture (and conflicting with the prompt's own 'doubled over')"
+  ],
+  "rationale": "The answer covers the eyes, the giant toothy mouth, the glossy 3D render (slightly undercut by 'thick outlines'), the white background and clear giraffe identity. It gets the pose direction wrong (leaning back), clutches the belly with only one hand, gives a long neck instead of a neckless bean body, omits the pale belly patch, and frames it as cute children's animation rather than unhinged meme energy.",
+  "raw": "{\"scores\": {\"pose\": 1, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 2, \"body\": 1, \"belly_patch\": 0, \"render\": 2, \"background\": 2, \"vibe\": 1, \"identity\": 2}, \"hallucinations\": [\"Pose described as 'head thrown far back' and 'body leaning backward', contradicting the reference's forward-hunched, doubled-over posture (and conflicting with the prompt's own 'doubled over')\"], \"rationale\": \"The answer covers the eyes, the giant toothy mouth, the glossy 3D render (slightly undercut by 'thick outlines'), the white background and clear giraffe identity. It gets the pose direction wrong (leaning back), clutches the belly with only one hand, gives a long neck instead of a neckless bean body, omits the pale belly patch, and frames it as cute children's animation rather than unhinged meme energy.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.8,
+    "turns": 1,
+    "tokens": {
+      "input": 2169,
+      "cached_input": 0,
+      "cache_write": 2167,
+      "output": 1112,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0398425,
+    "tools_used": [],
+    "cost_usd": 0.0398425,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2167,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1112,
+      "output_tokens_details": {
+        "thinking_tokens": 804
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2167,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1112,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2167,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2167
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:16:39Z",
+    "finished_at": "2026-12-27T12:16:52Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

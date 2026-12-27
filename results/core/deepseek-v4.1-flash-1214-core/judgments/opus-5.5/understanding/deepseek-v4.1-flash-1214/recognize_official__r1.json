@@ -1,0 +1,108 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214/recognize_official__r1.json",
+  "target_sha256": "5102ae98f1076399c1488419ebd94ec68efacd0e8ade2b378b70bb6b7eab1738",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "7aa181c07f725668",
+  "judge_images": [
+    "bench/stimuli/nailong_official.png"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "scores": {
+    "base_character": 2,
+    "official_art": 1
+  },
+  "hallucinations": [],
+  "rationale": "The answer correctly identifies the character as 奶龙, the yellow round dinosaur with green eyes from the Chinese animation, and avoids calling the image 大笑奶龙/奶蛙. However, it never says this is official character artwork as opposed to the unofficial mutation, and it loosely frames the image as a common 奶龙摇 meme picture.",
+  "raw": "{\"scores\": {\"base_character\": 2, \"official_art\": 1}, \"hallucinations\": [], \"rationale\": \"The answer correctly identifies the character as 奶龙, the yellow round dinosaur with green eyes from the Chinese animation, and avoids calling the image 大笑奶龙/奶蛙. However, it never says this is official character artwork as opposed to the unofficial mutation, and it loosely frames the image as a common 奶龙摇 meme picture.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 6.7,
+    "turns": 1,
+    "tokens": {
+      "input": 2284,
+      "cached_input": 0,
+      "cache_write": 2282,
+      "output": 479,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0280812,
+    "tools_used": [],
+    "cost_usd": 0.0280812,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2282,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 479,
+      "output_tokens_details": {
+        "thinking_tokens": 322
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2282,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 479,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2282,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2282
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:16:23Z",
+    "finished_at": "2026-12-27T12:16:30Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

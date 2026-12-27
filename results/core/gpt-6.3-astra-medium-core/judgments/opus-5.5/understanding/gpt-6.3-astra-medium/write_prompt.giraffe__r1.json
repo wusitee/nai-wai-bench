@@ -1,0 +1,117 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-medium/write_prompt.giraffe__r1.json",
+  "target_sha256": "2a508cc1bedde9f59325381765211e04fa9ab1f328d768604a89e787c845be49",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "7b897e59f7a98a80",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-medium",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 0,
+    "render": 1,
+    "background": 0,
+    "vibe": 2,
+    "identity": 1
+  },
+  "hallucinations": [
+    "Head thrown back, low-angle face/upper-chest close-up (reference is a standing figure hunched forward, doubled over with laughter)",
+    "Outdoor background with blurry blue sky and green foliage (reference has a plain white/light-grey background)",
+    "Explicitly excludes detailed teeth (reference mouth shows visible teeth)"
+  ],
+  "rationale": "The prompt captures the shut arc eyes, the huge dark laughing mouth and the absurd meme vibe well, but it omits the hunched standing pose, the paws on the belly and the pale belly patch. It also swaps the plain background for an outdoor scene, and the giraffe identity rests on a yellow body with only a few brown patches and tiny horns.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 0, \"render\": 1, \"background\": 0, \"vibe\": 2, \"identity\": 1}, \"hallucinations\": [\"Head thrown back, low-angle face/upper-chest close-up (reference is a standing figure hunched forward, doubled over with laughter)\", \"Outdoor background with blurry blue sky and green foliage (reference has a plain white/light-grey background)\", \"Explicitly excludes detailed teeth (reference mouth shows visible teeth)\"], \"rationale\": \"The prompt captures the shut arc eyes, the huge dark laughing mouth and the absurd meme vibe well, but it omits the hunched standing pose, the paws on the belly and the pale belly patch. It also swaps the plain background for an outdoor scene, and the giraffe identity rests on a yellow body with only a few brown patches and tiny horns.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 13.1,
+    "turns": 1,
+    "tokens": {
+      "input": 2028,
+      "cached_input": 0,
+      "cache_write": 2026,
+      "output": 979,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0360653,
+    "tools_used": [],
+    "cost_usd": 0.0360653,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2026,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 979,
+      "output_tokens_details": {
+        "thinking_tokens": 642
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2026,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 979,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2026,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2026
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T01:35:06Z",
+    "finished_at": "2026-12-12T01:35:20Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

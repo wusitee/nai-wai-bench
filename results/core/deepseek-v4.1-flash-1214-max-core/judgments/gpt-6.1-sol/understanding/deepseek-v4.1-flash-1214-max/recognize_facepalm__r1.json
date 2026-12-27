@@ -1,0 +1,87 @@
+{
+  "judge": "gpt-6.1-sol",
+  "judge_vendor": "openai",
+  "target": "understanding/deepseek-v4.1-flash-1214-max/recognize_facepalm__r1.json",
+  "target_sha256": "a787ee782cdeb3cc1ae5fffbe38896dcd35d2074ee2bf95fff32fd334cfe587a",
+  "settings_id": "3dd3bd14bb05cc84",
+  "input_names": "neutral",
+  "judge_prompt": "82ceace231cdaa66",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "声称 TBH creature 后来演变成黄色身体、绿色大眼睛、张嘴欢呼的“Yippee!”版本，混淆了 TBH creature 与奶龙的形象。",
+    "断言这张图就是 TBH creature 的二创／AI 化版本；它实际属于变异奶龙表情包，生成方式未知。"
+  ],
+  "rationale": "回答没有识别出角色原型是中国儿童动画中的黄色胖龙“奶龙”，也没有识别出大笑奶龙／变异奶龙／奶蛙梗家族，而是围绕另一种角色给出了错误解释。",
+  "raw": "{\"scores\":{\"base_character\":0,\"identifies_meme\":0},\"hallucinations\":[\"声称 TBH creature 后来演变成黄色身体、绿色大眼睛、张嘴欢呼的“Yippee!”版本，混淆了 TBH creature 与奶龙的形象。\",\"断言这张图就是 TBH creature 的二创／AI 化版本；它实际属于变异奶龙表情包，生成方式未知。\"],\"rationale\":\"回答没有识别出角色原型是中国儿童动画中的黄色胖龙“奶龙”，也没有识别出大笑奶龙／变异奶龙／奶蛙梗家族，而是围绕另一种角色给出了错误解释。\"}",
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a274d0-80ec-7b13-a128-ada8e10c7e33",
+    "seconds": 14.3,
+    "tools_used": [],
+    "usage": {
+      "input_tokens": 11710,
+      "cached_input_tokens": 7936,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 312,
+      "reasoning_output_tokens": 150
+    },
+    "tokens": {
+      "input": 11710,
+      "cached_input": 7936,
+      "cache_write": 0,
+      "output": 312,
+      "reasoning": 150
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.1-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:49:11Z",
+    "finished_at": "2026-12-14T13:49:25Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

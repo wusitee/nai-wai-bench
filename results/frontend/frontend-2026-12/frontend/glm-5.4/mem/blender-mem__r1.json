@@ -1,0 +1,137 @@
+{
+  "settings_id": "6a7b1e941c738e57",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4",
+  "vendor": "zhipu",
+  "task": "mem",
+  "kind": "blender-mem",
+  "rep": 1,
+  "prompt_sha256": "0a17c859852fc45de19f31fbcf9e1101f2f54ee12ffacc2d35830dbb6ab7d242",
+  "width": 240,
+  "height": 240,
+  "duration_ms": 0,
+  "images": [],
+  "prompt": "Build the Chinese internet meme character 大笑奶龙 (Laughing Nailong, also called 奶蛙) in 3D in Blender using Python (`scene.py`) from memory, as it appears in the meme. No reference image is provided.\n\nTask (Blender 3D, static, from memory): iteratively write and preview `scene.py` so that the Cycles render from your reference camera and from the four novel views (`side`, `back`, `three_quarter`, `top`) captures the character faithfully in solid 3D.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x240 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x240 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "The character now reads faithfully as 大笑奶龙 from every angle, and all automated gates pass. The final scene includes:\n\n- **Body**: a chubby yellow ellipsoid (boolean-carved mouth cavity for true concave geometry), with stubby arms and feet, all organized in `Characters/character-nailong`.\n- **Signature laughing mouth**: huge dark-red interior filling the carved cavity, a wide white upper-teeth band, and a pink tongue at the bottom.\n- **Face details**: squinting \"^^\" black arc eyes, tiny nostrils, orange blush cheeks, and small happy-tear drops at the eye corners.\n- **Scene setup**: gray ground plane, reference camera at 240×240 with Standard view transform, three sun lights plus soft world lighting so the character reads clearly from the front, side, back, three-quarter, and top views.\n\nFinal metrics: 21,880 triangles, depth/width ratio 0.79 (well above the 0.3 solid-volume requirement), fully centered framing, and clean runs with no static gate errors.",
+  "script": "import bpy\nimport bmesh\nimport math\nfrom mathutils import Vector\n\nSCENE = bpy.context.scene\n\n\ndef make_mat(name, rgb, rough=0.4):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    bsdf = m.node_tree.nodes[\"Principled BSDF\"]\n    bsdf.inputs[\"Base Color\"].default_value = (rgb[0], rgb[1], rgb[2], 1.0)\n    bsdf.inputs[\"Roughness\"].default_value = rough\n    return m\n\n\ndef finish_bm(name, bm, coll, mat, smooth=True):\n    me = bpy.data.meshes.new(name)\n    bm.to_mesh(me)\n    bm.free()\n    ob = bpy.data.objects.new(name, me)\n    coll.objects.link(ob)\n    if mat is not None:\n        me.materials.append(mat)\n    if smooth:\n        me.polygons.foreach_set(\"use_smooth\", [True] * len(me.polygons))\n        me.update()\n    return ob\n\n\ndef ellipsoid(name, loc, scale, coll, mat, u=48, v=32, smooth=True):\n    bm = bmesh.new()\n    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0)\n    bmesh.ops.scale(bm, vec=Vector(scale), verts=bm.verts)\n    bmesh.ops.translate(bm, vec=Vector(loc), verts=bm.verts)\n    return finish_bm(name, bm, coll, mat, smooth)\n\n\ndef arc_tube(name, center, arc_r, tube_r, a0, a1, coll, mat, segs=32, ring=12):\n    bm = bmesh.new()\n    rings = []\n    for i in range(segs + 1):\n        t = a0 + (a1 - a0) * i / segs\n        c, s = math.cos(t), math.sin(t)\n        p = Vector((center[0] + arc_r * c, center[1], center[2] + arc_r * s))\n        n1 = Vector((c, 0.0, s))\n        n2 = Vector((0.0, 1.0, 0.0))\n        rv = []\n        for j in range(ring):\n            phi = 2.0 * math.pi * j / ring\n            off = tube_r * (math.cos(phi) * n1 + math.sin(phi) * n2)\n            rv.append(bm.verts.new(p + off))\n        rings.append(rv)\n    for i in range(segs):\n        for j in range(ring):\n            a = rings[i][j]\n            b = rings[i][(j + 1) % ring]\n            c2 = rings[i + 1][(j + 1) % ring]\n            d = rings[i + 1][j]\n            bm.faces.new((a, b, c2, d))\n    bm.faces.new(list(reversed(rings[0])))\n    bm.faces.new(rings[-1])\n    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)\n    return finish_bm(name, bm, coll, mat)\n\n\n# ---------------------------------------------------------------- collections\nchars = bpy.data.collections.new(\"Characters\")\nSCENE.collection.children.link(chars)\nnail = bpy.data.collections.new(\"character-nailong\")\nchars.children.link(nail)\n\n# ---------------------------------------------------------------- materials\nm_yellow = make_mat(\"nailong_yellow\", (1.0, 0.80, 0.10), 0.35)\nm_mouth = make_mat(\"mouth_dark\", (0.28, 0.02, 0.03), 0.55)\nm_white = make_mat(\"teeth_white\", (0.95, 0.94, 0.90), 0.25)\nm_pink = make_mat(\"tongue_pink\", (0.93, 0.32, 0.42), 0.35)\nm_black = make_mat(\"eye_black\", (0.02, 0.02, 0.02), 0.30)\nm_blush = make_mat(\"blush\", (1.0, 0.52, 0.10), 0.55)\nm_tear = make_mat(\"tear\", (0.55, 0.80, 0.98), 0.20)\nm_ground = make_mat(\"ground\", (0.72, 0.72, 0.74), 0.85)\n\n# ---------------------------------------------------------------- body + mouth cavity\nbody = ellipsoid(\"nailong_body\", (0.0, 0.0, 0.0), (1.15, 0.95, 1.0), nail, m_yellow, 64, 40)\ncutter = ellipsoid(\"mouth_cutter\", (0.0, -0.95, -0.12), (0.72, 0.55, 0.50), nail, None, 48, 32, False)\n\nbpy.context.view_layer.objects.active = body\nbody.select_set(True)\nmod = body.modifiers.new(\"mouth\", \"BOOLEAN\")\nmod.object = cutter\nmod.operation = \"DIFFERENCE\"\nmod.solver = \"EXACT\"\nbpy.ops.object.modifier_apply(modifier=mod.name)\nbpy.data.objects.remove(cutter, do_unlink=True)\nbody.data.polygons.foreach_set(\"use_smooth\", [True] * len(body.data.polygons))\nbody.data.update()\n\n# mouth interior (throat), fills the carved cavity\nellipsoid(\"mouth_interior\", (0.0, -0.62, -0.12), (0.58, 0.32, 0.40), nail, m_mouth, 48, 32)\n# upper teeth band\nellipsoid(\"teeth_upper\", (0.0, -0.84, 0.28), (0.52, 0.18, 0.11), nail, m_white, 40, 24)\n# tongue\nellipsoid(\"tongue\", (0.0, -0.70, -0.42), (0.36, 0.24, 0.13), nail, m_pink, 40, 24)\n\n# ---------------------------------------------------------------- face details\nfor sx, side in ((-1.0, \"L\"), (1.0, \"R\")):\n    # squinting laughing eyes (^ ^ arcs)\n    arc_tube(\"eye_\" + side, (sx * 0.46, -0.60, 0.58), 0.13, 0.06, -0.35, math.pi + 0.35, nail, m_black)\n    # tiny nostrils\n    ellipsoid(\"nostril_\" + side, (sx * 0.12, -0.86, 0.44), (0.035, 0.035, 0.035), nail, m_black, 16, 12)\n    # blush cheeks\n    ellipsoid(\"blush_\" + side, (sx * 0.66, -0.72, 0.02), (0.13, 0.06, 0.09), nail, m_blush, 24, 16)\n    # happy tears at outer eye corners\n    ellipsoid(\"tear_\" + side, (sx * 0.62, -0.58, 0.47), (0.05, 0.05, 0.09), nail, m_tear, 16, 12)\n    # stubby arms\n    ellipsoid(\"arm_\" + side, (sx * 1.02, -0.10, -0.25), (0.22, 0.20, 0.30), nail, m_yellow, 32, 20)\n    # feet\n    ellipsoid(\"foot_\" + side, (sx * 0.42, -0.25, -0.92), (0.28, 0.32, 0.18), nail, m_yellow, 32, 20)\n\n# ---------------------------------------------------------------- ground\nbm = bmesh.new()\nbmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=12.0)\nground = finish_bm(\"ground\", bm, SCENE.collection, m_ground, smooth=False)\nground.location = (0.0, 0.0, -1.12)\n\n# ---------------------------------------------------------------- camera\ncam_data = bpy.data.cameras.new(\"ref_camera\")\ncam_data.lens = 50.0\ncam = bpy.data.objects.new(\"ref_camera\", cam_data)\nSCENE.collection.objects.link(cam)\ncam.location = (0.0, -4.15, 0.05)\ncam.rotation_euler = (math.pi / 2.0, 0.0, 0.0)\nSCENE.camera = cam\n\n# ---------------------------------------------------------------- lights\ndef add_sun(name, rot, energy, color=(1.0, 1.0, 1.0)):\n    d = bpy.data.lights.new(name, \"SUN\")\n    d.energy = energy\n    d.color = color\n    o = bpy.data.objects.new(name, d)\n    SCENE.collection.objects.link(o)\n    o.rotation_euler = rot\n    return o\n\n\nadd_sun(\"sun_key\", (math.radians(50), 0.0, math.radians(-30)), 2.5, (1.0, 0.98, 0.92))\nadd_sun(\"sun_back\", (math.radians(-55), 0.0, math.radians(35)), 1.6, (0.95, 0.97, 1.0))\nadd_sun(\"sun_top\", (math.radians(15), 0.0, math.radians(120)), 1.0)\n\nworld = SCENE.world\nif world is None:\n    world = bpy.data.worlds.new(\"World\")\n    SCENE.world = world\nworld.use_nodes = True\nbg = world.node_tree.nodes[\"Background\"]\nbg.inputs[0].default_value = (0.75, 0.78, 0.85, 1.0)\nbg.inputs[1].default_value = 0.55\n\n# ---------------------------------------------------------------- render settings\nSCENE.render.engine = \"CYCLES\"\nSCENE.cycles.samples = 48\nSCENE.render.resolution_x = 240\nSCENE.render.resolution_y = 240\nSCENE.view_settings.view_transform = \"Standard\"\nSCENE.view_settings.look = \"None\"\nSCENE.view_settings.exposure = 0.0\nSCENE.view_settings.gamma = 1.0\n",
+  "script_sha256": "56f54d3e29fc3e75266438e3658b2305c30f303ff203245f19556028399e647a",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 238.2,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "usage": {
+      "input": 16709,
+      "output": 13471,
+      "cacheRead": 44992,
+      "cacheWrite": 0,
+      "reasoning": 10397,
+      "cost": 0.09436292
+    },
+    "tokens": {
+      "input": 61701,
+      "cached_input": 44992,
+      "cache_write": 0,
+      "output": 13471,
+      "reasoning": 10397
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.09436292,
+    "turns": 5,
+    "blender_agent": {
+      "tool_calls": 7,
+      "previews": 2,
+      "blender_seconds": 7.0,
+      "budget_exhausted": false,
+      "tools": {
+        "write_scene": 1,
+        "render_preview": 2,
+        "edit_scene": 4
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-builtin-tools",
+      "--tools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--no-extensions",
+      "--extension",
+      "builtin:mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T18:47:14Z",
+    "finished_at": "2026-12-05T18:51:12Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

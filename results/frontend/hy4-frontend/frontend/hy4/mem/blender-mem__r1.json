@@ -1,0 +1,156 @@
+{
+  "settings_id": "f11755f78d47ce3a",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "hy4",
+  "vendor": "tencent",
+  "task": "mem",
+  "kind": "blender-mem",
+  "rep": 1,
+  "prompt_sha256": "0a17c859852fc45de19f31fbcf9e1101f2f54ee12ffacc2d35830dbb6ab7d242",
+  "width": 240,
+  "height": 240,
+  "duration_ms": 0,
+  "images": [],
+  "prompt": "Build the Chinese internet meme character 大笑奶龙 (Laughing Nailong, also called 奶蛙) in 3D in Blender using Python (`scene.py`) from memory, as it appears in the meme. No reference image is provided.\n\nTask (Blender 3D, static, from memory): iteratively write and preview `scene.py` so that the Cycles render from your reference camera and from the four novel views (`side`, `back`, `three_quarter`, `top`) captures the character faithfully in solid 3D.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x240 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x240 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "Built and previewed `scene.py`. The final scene is a solid 3D chubby yellow 大笑奶龙 / 奶蛙 with:\n\n- A huge upturned laughing mouth with recessed dark cavity, rounded teeth, pink tongue, and raised lips\n- Squinting closed eyes, small snout/nostrils, and subtle cheek details\n- Cream belly, stubby arms and clawed feet\n- Curved dragon tail, orange horns, and a clear row of triangular dorsal spines\n- Multi-angle Cycles lighting and a front three-quarter reference camera\n\nAll five rendered views were inspected, and the automated gates pass with clean framing, ample triangle count, and true 3D depth.",
+  "script": "import bpy\nimport bmesh\nimport math\nfrom mathutils import Vector\n\n# -----------------------------------------------------------------------------\n# Scene setup\n# -----------------------------------------------------------------------------\nscene = bpy.context.scene\n\n# Start from a clean object list. Timing settings are intentionally untouched.\nfor obj in list(bpy.data.objects):\n    bpy.data.objects.remove(obj, do_unlink=True)\n\nfor coll in list(bpy.data.collections):\n    if coll.name in {\"Characters\", \"Lighting\", \"Cameras\"}:\n        bpy.data.collections.remove(coll)\n\nchar_root = bpy.data.collections.new(\"Characters\")\nscene.collection.children.link(char_root)\nchar_coll = bpy.data.collections.new(\"character-laughing-nailong\")\nchar_root.children.link(char_coll)\n\nlight_coll = bpy.data.collections.new(\"Lighting\")\nscene.collection.children.link(light_coll)\ncam_coll = bpy.data.collections.new(\"Cameras\")\nscene.collection.children.link(cam_coll)\n\nscene.render.engine = 'CYCLES'\nscene.cycles.samples = 64\ntry:\n    scene.cycles.use_denoising = True\nexcept Exception:\n    pass\ntry:\n    scene.cycles.max_bounces = 5\nexcept Exception:\n    pass\nscene.render.resolution_x = 240\nscene.render.resolution_y = 240\nscene.render.resolution_percentage = 100\nscene.render.film_transparent = False\nscene.render.image_settings.file_format = 'PNG'\nscene.render.image_settings.color_mode = 'RGBA'\nscene.view_settings.view_transform = 'Standard'\nscene.view_settings.look = 'None'\nscene.view_settings.exposure = 0.0\nscene.view_settings.gamma = 1.0\ntry:\n    scene.display_settings.display_device = 'sRGB'\nexcept Exception:\n    pass\n\nworld = scene.world\nif world is None:\n    world = bpy.data.worlds.new(\"World\")\n    scene.world = world\nworld.use_nodes = True\nbg = world.node_tree.nodes.get(\"Background\")\nif bg is None:\n    bg = world.node_tree.nodes.new(\"ShaderNodeBackground\")\nbg.inputs[\"Color\"].default_value = (0.56, 0.61, 0.71, 1.0)\nbg.inputs[\"Strength\"].default_value = 0.56\nout = world.node_tree.nodes.get(\"World Output\")\nif out is None:\n    out = world.node_tree.nodes.new(\"ShaderNodeOutputWorld\")\nif not any(l.from_node == bg and l.to_node == out for l in world.node_tree.links):\n    world.node_tree.links.new(bg.outputs[\"Background\"], out.inputs[\"Surface\"])\n\n\n# -----------------------------------------------------------------------------\n# Materials\n# -----------------------------------------------------------------------------\ndef make_material(name, color, roughness=0.48, coat=0.0):\n    mat = bpy.data.materials.new(name)\n    mat.use_nodes = True\n    mat.diffuse_color = color\n    bsdf = mat.node_tree.nodes.get(\"Principled BSDF\")\n    if bsdf is not None:\n        bsdf.inputs[\"Base Color\"].default_value = color\n        bsdf.inputs[\"Roughness\"].default_value = roughness\n        bsdf.inputs[\"Metallic\"].default_value = 0.0\n        if \"Specular IOR Level\" in bsdf.inputs:\n            bsdf.inputs[\"Specular IOR Level\"].default_value = 0.28\n        if \"Coat Weight\" in bsdf.inputs:\n            bsdf.inputs[\"Coat Weight\"].default_value = coat\n        if \"Coat Roughness\" in bsdf.inputs:\n            bsdf.inputs[\"Coat Roughness\"].default_value = 0.38\n    return mat\n\n\nyellow = make_material(\"Nailong sunny yellow\", (1.00, 0.63, 0.055, 1.0), 0.46, 0.06)\nyellow_light = make_material(\"Nailong lip and highlights\", (1.00, 0.735, 0.16, 1.0), 0.45, 0.05)\ncream = make_material(\"Cream belly and claws\", (1.00, 0.875, 0.56, 1.0), 0.52)\norange = make_material(\"Orange horns and back spikes\", (1.00, 0.365, 0.018, 1.0), 0.50)\nblush = make_material(\"Warm cheek blush\", (1.00, 0.36, 0.16, 1.0), 0.58)\nmouth_dark = make_material(\"Deep mouth maroon\", (0.085, 0.012, 0.020, 1.0), 0.68)\nmouth_edge = make_material(\"Dark mouth edge\", (0.22, 0.022, 0.030, 1.0), 0.62)\nthroat = make_material(\"Near black throat\", (0.028, 0.006, 0.008, 1.0), 0.72)\ntongue = make_material(\"Laughing pink tongue\", (0.88, 0.095, 0.16, 1.0), 0.50, 0.05)\ntongue_line = make_material(\"Tongue crease\", (0.43, 0.018, 0.052, 1.0), 0.62)\ntooth = make_material(\"Little white teeth\", (0.97, 0.96, 0.88, 1.0), 0.42)\neye_dark = make_material(\"Squinting dark brown eyes\", (0.075, 0.032, 0.018, 1.0), 0.55)\n\n\n# -----------------------------------------------------------------------------\n# Mesh helpers\n# -----------------------------------------------------------------------------\ndef smooth_object(obj):\n    for p in obj.data.polygons:\n        p.use_smooth = True\n\n\ndef set_material(obj, mat):\n    obj.data.materials.clear()\n    obj.data.materials.append(mat)\n\n\ndef move_to_char(obj):\n    for c in list(obj.users_collection):\n        c.objects.unlink(obj)\n    char_coll.objects.link(obj)\n    return obj\n\n\ndef recalc_outward(mesh, do_smooth=True):\n    bm = bmesh.new()\n    bm.from_mesh(mesh)\n    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)\n    try:\n        vol = bm.calc_volume(signed=True)\n    except Exception:\n        vol = 0.0\n    if vol < 0.0:\n        bmesh.ops.reverse_faces(bm, faces=bm.faces)\n        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)\n    bm.to_mesh(mesh)\n    bm.free()\n    mesh.update()\n    if do_smooth:\n        for p in mesh.polygons:\n            p.use_smooth = True\n\n\ndef mesh_object(name, verts, faces, mat=None, do_smooth=True):\n    mesh = bpy.data.meshes.new(name + \"_mesh\")\n    mesh.from_pydata([tuple(v) for v in verts], [], faces)\n    mesh.update()\n    recalc_outward(mesh, do_smooth)\n    obj = bpy.data.objects.new(name, mesh)\n    char_coll.objects.link(obj)\n    if mat is not None:\n        obj.data.materials.append(mat)\n    return obj\n\n\ndef ellipsoid(name, loc, scale, mat, segments=32, rings=16, rotation=None):\n    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)\n    obj = bpy.context.object\n    obj.name = name\n    obj.scale = scale\n    if rotation is not None:\n        obj.rotation_euler = rotation\n    move_to_char(obj)\n    set_material(obj, mat)\n    smooth_object(obj)\n    return obj\n\n\ndef make_tube(name, points, radii, mat, sides=12, closed=False, caps=True,\n              ref_vec=(0.0, 1.0, 0.0), do_smooth=True):\n    pts = [Vector(p) for p in points]\n    n = len(pts)\n    if isinstance(radii, (int, float)):\n        rs = [float(radii)] * n\n    else:\n        rs = [float(r) for r in radii]\n    tangents = []\n    for i in range(n):\n        if closed:\n            prev = pts[(i - 1) % n]\n            nxt = pts[(i + 1) % n]\n        else:\n            prev = pts[max(0, i - 1)]\n            nxt = pts[min(n - 1, i + 1)]\n        t = nxt - prev\n        if t.length < 1e-7:\n            t = Vector((0.0, 0.0, 1.0))\n        tangents.append(t.normalized())\n\n    # Pick one fixed reference that is never close to parallel to the tangent.\n    candidates = [Vector(ref_vec), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))]\n    ref = min(candidates, key=lambda r: max(abs(t.dot(r.normalized())) for t in tangents)).normalized()\n\n    verts = []\n    for i in range(n):\n        t = tangents[i]\n        n1 = t.cross(ref)\n        if n1.length < 1e-6:\n            n1 = t.cross(Vector((1, 0, 0)))\n            if n1.length < 1e-6:\n                n1 = t.cross(Vector((0, 0, 1)))\n        n1.normalize()\n        n2 = t.cross(n1).normalized()\n        r = max(0.004, rs[i])\n        for j in range(sides):\n            a = 2.0 * math.pi * j / sides\n            v = pts[i] + r * (math.cos(a) * n1 + math.sin(a) * n2)\n            verts.append(tuple(v))\n\n    faces = []\n    ring_segments = n if closed else n - 1\n    for i in range(ring_segments):\n        i2 = (i + 1) % n\n        for j in range(sides):\n            j2 = (j + 1) % sides\n            v00 = i * sides + j\n            v01 = i * sides + j2\n            v10 = i2 * sides + j\n            v11 = i2 * sides + j2\n            faces.append((v00, v01, v11, v10))\n\n    if not closed and caps:\n        start_c = len(verts)\n        verts.append(tuple(pts[0]))\n        end_c = len(verts)\n        verts.append(tuple(pts[-1]))\n        last = (n - 1) * sides\n        for j in range(sides):\n            j2 = (j + 1) % sides\n            faces.append((start_c, j2, j))\n            faces.append((end_c, last + j, last + j2))\n\n    return mesh_object(name, verts, faces, mat, do_smooth)\n\n\ndef smoothstep(a, b, x):\n    t = max(0.0, min(1.0, (x - a) / (b - a)))\n    return t * t * (3.0 - 2.0 * t)\n\n\n# Smooth union of a small pear body and a very large rounded head.\ndef body_radii(z):\n    def ell(radius, zc, half_h, zz):\n        q = (zz - zc) / half_h\n        return radius * math.sqrt(max(0.0, 1.0 - q * q))\n\n    bx = ell(1.03, 1.02, 1.10, z)\n    hx = ell(1.55, 2.55, 1.02, z)\n    by = ell(0.86, 1.02, 1.10, z)\n    hy = ell(1.28, 2.55, 1.02, z)\n    p = 7.0\n    rx = (bx ** p + hx ** p) ** (1.0 / p)\n    ry = (by ** p + hy ** p) ** (1.0 / p)\n    cap = smoothstep(0.0, 0.24, z)\n    rx = max(0.018, rx * cap + 0.018 * (1.0 - cap))\n    ry = max(0.018, ry * cap + 0.018 * (1.0 - cap))\n    return rx, ry\n\n\ndef front_y(x, z):\n    rx, ry = body_radii(z)\n    q = max(0.0, 1.0 - (x / rx) ** 2)\n    return -ry * math.sqrt(q)\n\n\ndef back_y(x, z):\n    rx, ry = body_radii(z)\n    q = max(0.0, 1.0 - (x / rx) ** 2)\n    return ry * math.sqrt(q)\n\n\ndef front_point(x, z, outward=0.05):\n    return (x, front_y(x, z) - outward, z)\n\n\n# A faceted triangular dorsal fin: broad in X, rising in Z, leaning back in Y.\ndef make_wedge_spike(name, base, width, depth, height, y_shift, mat=orange):\n    x, y, z = base\n    w = 0.5 * width\n    d = 0.5 * depth\n    verts = [\n        (x - w, y - d, z),\n        (x + w, y - d, z),\n        (x + w, y + d, z),\n        (x - w, y + d, z),\n        (x, y + y_shift, z + height),\n    ]\n    faces = [\n        (0, 3, 2, 1),\n        (0, 1, 4),\n        (1, 2, 4),\n        (2, 3, 4),\n        (3, 0, 4),\n    ]\n    return mesh_object(name, verts, faces, mat, False)\n\n\n# -----------------------------------------------------------------------------\n# Main unified body / head\n# -----------------------------------------------------------------------------\ndef make_body_blob():\n    radial = 96\n    rings = 96\n    z0, z1 = 0.0, 3.58\n    verts = []\n    for i in range(rings):\n        z = z0 + (z1 - z0) * i / (rings - 1)\n        rx, ry = body_radii(z)\n        for j in range(radial):\n            a = 2.0 * math.pi * j / radial\n            verts.append((rx * math.cos(a), ry * math.sin(a), z))\n    faces = []\n    for i in range(rings - 1):\n        for j in range(radial):\n            j2 = (j + 1) % radial\n            faces.append((i * radial + j, i * radial + j2,\n                          (i + 1) * radial + j2, (i + 1) * radial + j))\n    bottom_c = len(verts)\n    verts.append((0.0, 0.0, z0))\n    top_c = len(verts)\n    verts.append((0.0, 0.0, z1))\n    for j in range(radial):\n        j2 = (j + 1) % radial\n        faces.append((bottom_c, j2, j))\n        faces.append((top_c, (rings - 1) * radial + j, (rings - 1) * radial + j2))\n    obj = mesh_object(\"Nailong_Body_Head\", verts, faces, None, True)\n    obj.data.materials.append(yellow)\n    obj.data.materials.append(mouth_dark)\n    return obj\n\n\n# Wide smile-shaped boolean cutter: a rounded superellipsoid in the Y direction.\ndef mouth_outline(t, fac=1.0):\n    c = math.cos(t)\n    s = math.sin(t)\n    x = 1.18 * c * fac\n    z = 2.32 + fac * (0.60 * s + 0.24 * (c ** 4))\n    return x, z\n\n\ndef make_mouth_cutter():\n    n = 96\n    m = 33\n    y0, y1 = -1.78, -0.02\n    yc = 0.5 * (y0 + y1)\n    hy = 0.5 * (y1 - y0)\n    verts = []\n    for k in range(m):\n        y = y0 + (y1 - y0) * k / (m - 1)\n        v = (y - yc) / hy\n        s = (max(0.0, 1.0 - abs(v) ** 4)) ** 0.25\n        s = max(0.012, s)\n        for j in range(n):\n            t = 2.0 * math.pi * j / n\n            x, z = mouth_outline(t, s)\n            verts.append((x, y, z))\n    faces = []\n    for k in range(m - 1):\n        for j in range(n):\n            j2 = (j + 1) % n\n            v00 = k * n + j\n            v01 = k * n + j2\n            v10 = (k + 1) * n + j\n            v11 = (k + 1) * n + j2\n            faces.append((v00, v10, v11, v01))\n    front_c = len(verts)\n    verts.append((0.0, y0, 2.32))\n    back_c = len(verts)\n    verts.append((0.0, y1, 2.32))\n    last = (m - 1) * n\n    for j in range(n):\n        j2 = (j + 1) % n\n        faces.append((front_c, j, j2))\n        faces.append((back_c, last + j2, last + j))\n    obj = mesh_object(\"Temp_Mouth_Cutter\", verts, faces, mouth_dark, False)\n    return obj\n\n\nbody = make_body_blob()\ncutter = make_mouth_cutter()\n\n# Apply the mouth cut, then tint the newly exposed inner wall dark maroon.\nbpy.ops.object.select_all(action='DESELECT')\nbody.select_set(True)\nbpy.context.view_layer.objects.active = body\nmod = body.modifiers.new(\"Laughing mouth cavity\", 'BOOLEAN')\nmod.operation = 'DIFFERENCE'\nmod.solver = 'EXACT'\nmod.object = cutter\ntry:\n    mod.use_hole_tolerant = True\nexcept Exception:\n    pass\nbpy.ops.object.modifier_apply(modifier=mod.name)\nbpy.data.objects.remove(cutter, do_unlink=True)\nbpy.context.view_layer.update()\n\nrecalc_outward(body.data, True)\nbody.data.materials.clear()\nbody.data.materials.append(yellow)\nbody.data.materials.append(mouth_dark)\nfor poly in body.data.polygons:\n    poly.material_index = 0\nbody.data.update()\n\n\n# -----------------------------------------------------------------------------\n# Face: recessed cavity, thick lips, tongue, teeth, squinting eyes\n# -----------------------------------------------------------------------------\nellipsoid(\"Mouth_Dark_Interior\", (0.0, -0.38, 2.32), (1.20, 0.74, 0.70),\n          mouth_dark, 48, 24)\nellipsoid(\"Deep_Throat\", (0.0, -0.22, 2.48), (0.76, 0.36, 0.36),\n          throat, 32, 16)\n\n# Thick yellow lip following the curvature of the head.\nlip_pts = []\ninner_pts = []\nfor i in range(112):\n    t = 2.0 * math.pi * i / 112\n    x, z = mouth_outline(t, 1.060)\n    lip_pts.append(front_point(x, z, 0.080))\n    xi, zi = mouth_outline(t, 0.975)\n    inner_pts.append(front_point(xi, zi, 0.120))\nmake_tube(\"Raised_Laughing_Lip_Ring\", lip_pts, 0.108, yellow_light,\n          sides=16, closed=True, ref_vec=(0, 1, 0))\nmake_tube(\"Dark_Inner_Mouth_Rim\", inner_pts, 0.022, mouth_edge,\n          sides=10, closed=True, ref_vec=(0, 1, 0))\n\n# Smaller rounded teeth keep the enormous laugh goofy rather than monstrous.\nfor k in range(7):\n    t = math.pi * (0.18 + 0.64 * k / 6.0)\n    x, z = mouth_outline(t, 0.93)\n    z -= 0.075\n    y = front_y(x, z) - 0.110\n    w = 0.078 + 0.012 * math.sin(math.pi * k / 6.0)\n    ellipsoid(\"Upper_Tooth_%02d\" % k, (x, y, z),\n              (w, 0.045, 0.105), tooth, 20, 10)\nfor k in range(5):\n    t = math.pi * (1.22 + 0.56 * k / 4.0)\n    x, z = mouth_outline(t, 0.93)\n    z += 0.055\n    y = front_y(x, z) - 0.125\n    ellipsoid(\"Lower_Tooth_%02d\" % k, (x, y, z),\n              (0.060, 0.038, 0.075), tooth, 18, 9)\n\n# Big rounded pink tongue, lifted so its curved top reads inside the mouth.\nellipsoid(\"Tongue\", (0.0, -0.965, 2.03), (0.70, 0.18, 0.305),\n          tongue, 40, 20)\ncrease_pts = [(0.0, -1.150, 1.86), (0.0, -1.163, 2.02), (0.0, -1.150, 2.18)]\nmake_tube(\"Tongue_Crease\", crease_pts, [0.018, 0.024, 0.018], tongue_line,\n          sides=9, closed=False, caps=True, ref_vec=(1, 0, 0))\n\n# Broad snout bulge and two tiny nostrils above the laugh.\nellipsoid(\"Rounded_Snout\", (0.0, -1.03, 3.02), (0.58, 0.25, 0.18),\n          yellow_light, 36, 18)\nfor sgn in (-1, 1):\n    ellipsoid(\"Nostril_%s\" % (\"L\" if sgn < 0 else \"R\"),\n              (sgn * 0.205, -1.285, 3.060), (0.045, 0.027, 0.034),\n              eye_dark, 16, 8)\n\n# Soft raised eyelid patches make the squinting laugh eyes readable at 240 px.\nfor sgn in (-1, 1):\n    tag = \"L\" if sgn < 0 else \"R\"\n    cx = sgn * 0.66\n    ellipsoid(\"Soft_Eyelid_Patch_%s\" % tag,\n              front_point(cx, 3.250, 0.032), (0.375, 0.052, 0.160),\n              yellow_light, 28, 14)\n    pts = []\n    for i in range(17):\n        u = -1.0 + 2.0 * i / 16.0\n        x = cx + 0.335 * u\n        z = 3.185 + 0.135 * (1.0 - u * u)\n        pts.append(front_point(x, z, 0.078))\n    make_tube(\"Closed_Laugh_Eye_%s\" % tag,\n              pts, 0.060, eye_dark, sides=12, closed=False, caps=True,\n              ref_vec=(0, 1, 0))\n    # tiny outer eye crease\n    crease = []\n    for i in range(7):\n        u = i / 6.0\n        x = cx + sgn * (0.325 + 0.13 * u)\n        z = 3.175 + 0.065 * u\n        crease.append(front_point(x, z, 0.070))\n    make_tube(\"Eye_Crease_%s\" % tag,\n              crease, 0.026, eye_dark, sides=8, closed=False, caps=True,\n              ref_vec=(0, 1, 0))\n\n# Cheeks and upturned laugh lines at the mouth corners.\nfor sgn in (-1, 1):\n    x, z = sgn * 1.02, 2.67\n    ellipsoid(\"Cheek_Blush_%s\" % (\"L\" if sgn < 0 else \"R\"),\n              front_point(x, z, 0.035), (0.175, 0.045, 0.095),\n              blush, 24, 12)\n    pts = []\n    for i in range(9):\n        u = i / 8.0\n        xx = sgn * (1.13 + 0.17 * u)\n        zz = 2.49 + 0.18 * u + 0.025 * math.sin(math.pi * u)\n        pts.append(front_point(xx, zz, 0.070))\n    make_tube(\"Smile_Corner_Crease_%s\" % (\"L\" if sgn < 0 else \"R\"),\n              pts, 0.030, mouth_edge, sides=9, closed=False, caps=True,\n              ref_vec=(0, 1, 0))\n\n\n# -----------------------------------------------------------------------------\n# Belly, limbs, feet, tail, horns, and dorsal dragon spikes\n# -----------------------------------------------------------------------------\nellipsoid(\"Cream_Belly_Patch\", (0.0, -0.865, 1.00), (0.72, 0.125, 0.72),\n          cream, 40, 20)\n\n# Short stubby arms and mitten-like hands.\nfor sgn in (-1, 1):\n    tag = \"L\" if sgn < 0 else \"R\"\n    arm_pts = [\n        (sgn * 0.88, -0.07, 1.46),\n        (sgn * 1.18, -0.22, 1.31),\n        (sgn * 1.45, -0.36, 1.14),\n    ]\n    make_tube(\"Arm_%s\" % tag, arm_pts, [0.30, 0.255, 0.205], yellow,\n              sides=16, closed=False, caps=True, ref_vec=(0, 0, 1))\n    ellipsoid(\"Hand_%s\" % tag, (sgn * 1.49, -0.38, 1.12),\n              (0.225, 0.195, 0.220), yellow, 28, 14)\n    # three small rounded finger nubs\n    for j in range(3):\n        dz = (j - 1) * 0.095\n        ellipsoid(\"Finger_%s_%d\" % (tag, j),\n                  (sgn * 1.625, -0.435, 1.12 + dz),\n                  (0.085, 0.070, 0.065), yellow_light, 16, 8)\n\n# Short legs, wide forward feet, and three cream claws each.\nfor sgn in (-1, 1):\n    tag = \"L\" if sgn < 0 else \"R\"\n    ellipsoid(\"Leg_%s\" % tag, (sgn * 0.52, -0.10, 0.43),\n              (0.34, 0.38, 0.43), yellow, 28, 14)\n    ellipsoid(\"Foot_%s\" % tag, (sgn * 0.55, -0.42, 0.20),\n              (0.48, 0.62, 0.255), yellow, 32, 16,\n              rotation=(0.0, 0.0, sgn * 0.10))\n    for j in range(3):\n        xx = sgn * 0.55 + (j - 1) * 0.20\n        claw_pts = [(xx, -0.96, 0.195), (xx, -1.13, 0.170)]\n        make_tube(\"Toe_Claw_%s_%d\" % (tag, j), claw_pts,\n                  [0.085, 0.010], cream, sides=8, closed=False, caps=True,\n                  ref_vec=(1, 0, 0))\n\n# Curved tapered tail, sweeping out to the character's right rear.\ntail_pts = [\n    (0.16, 0.72, 0.70),\n    (0.33, 1.25, 0.62),\n    (0.58, 1.72, 0.74),\n    (0.80, 2.07, 1.02),\n    (0.93, 2.22, 1.31),\n]\nmake_tube(\"Curved_Dragon_Tail\", tail_pts,\n          [0.40, 0.335, 0.245, 0.145, 0.018], yellow,\n          sides=20, closed=False, caps=True, ref_vec=(1, 0, 0))\nmake_tube(\"Tail_Spike_1\", [(0.43, 1.43, 0.88), (0.47, 1.50, 1.13)],\n          [0.135, 0.010], orange, sides=7, closed=False, caps=True,\n          ref_vec=(1, 0, 0))\nmake_tube(\"Tail_Spike_2\", [(0.74, 1.96, 1.20), (0.78, 2.03, 1.42)],\n          [0.105, 0.010], orange, sides=7, closed=False, caps=True,\n          ref_vec=(1, 0, 0))\n\n# Two little orange horns on top of the head.\nfor sgn in (-1, 1):\n    tag = \"L\" if sgn < 0 else \"R\"\n    horn_pts = [\n        (sgn * 0.49, 0.04, 3.40),\n        (sgn * 0.61, 0.08, 3.66),\n        (sgn * 0.70, 0.10, 3.82),\n    ]\n    make_tube(\"Head_Horn_%s\" % tag, horn_pts,\n              [0.175, 0.100, 0.012], orange, sides=12,\n              closed=False, caps=True, ref_vec=(0, 1, 0))\n\n# A readable row of triangular orange dorsal fins for the back/side/top views.\nspine_data = [\n    (0.58, 0.34, 0.30),\n    (0.98, 0.40, 0.36),\n    (1.38, 0.42, 0.38),\n    (1.78, 0.40, 0.36),\n    (2.18, 0.38, 0.34),\n    (2.58, 0.34, 0.30),\n    (2.96, 0.28, 0.25),\n]\nfor idx, (z, width, height) in enumerate(spine_data):\n    by = back_y(0.0, z) - 0.055\n    make_wedge_spike(\"Back_Spike_%02d\" % idx, (0.0, by, z),\n                     width, 0.20, height, 0.38, orange)\n\n\n# -----------------------------------------------------------------------------\n# Lighting and reference camera\n# -----------------------------------------------------------------------------\ndef aim(obj, target):\n    direction = Vector(target) - obj.location\n    obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()\n\n\ndef add_area(name, loc, target, power, size, color=(1.0, 1.0, 1.0)):\n    data = bpy.data.lights.new(name, type='AREA')\n    data.energy = power\n    data.shape = 'DISK'\n    data.size = size\n    data.color = color\n    obj = bpy.data.objects.new(name, data)\n    light_coll.objects.link(obj)\n    obj.location = loc\n    aim(obj, target)\n    return obj\n\n\nadd_area(\"Key_Front_Left\", (-3.8, -4.6, 5.2), (0.0, 0.0, 1.9),\n         650.0, 4.2, (1.0, 0.95, 0.88))\nadd_area(\"Fill_Front_Right\", (4.0, -3.4, 3.1), (0.0, 0.0, 1.8),\n         410.0, 4.0, (0.88, 0.94, 1.0))\nadd_area(\"Back_Rim\", (0.3, 4.3, 5.0), (0.0, 0.0, 1.9),\n         380.0, 3.4, (1.0, 0.90, 0.78))\nadd_area(\"Left_Back_Fill\", (-4.2, 2.6, 2.5), (0.0, 0.0, 1.7),\n         310.0, 4.2, (0.85, 0.92, 1.0))\nadd_area(\"Top_Softbox\", (0.0, 0.0, 7.0), (0.0, 0.0, 1.7),\n         220.0, 5.0, (1.0, 1.0, 1.0))\n\ncam_data = bpy.data.cameras.new(\"Reference_Camera\")\ncam_data.lens = 52.0\ncam_data.sensor_width = 36.0\ncam_data.clip_start = 0.05\ncam_data.clip_end = 100.0\ncam = bpy.data.objects.new(\"Reference_Camera\", cam_data)\ncam_coll.objects.link(cam)\ncam.location = (3.15, -6.65, 3.15)\naim(cam, (0.0, 0.05, 1.95))\nscene.camera = cam\n\nscene.frame_set(0)\nbpy.context.view_layer.update()\n",
+  "script_sha256": "23517f6d2b8f875b45367a5f61b4b37ae715987c48b39a9c7f6d4b3f29822026",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "client": "pi 1.5.2",
+    "seconds": 1237.7,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "usage": {
+      "input": 83469,
+      "output": 76115,
+      "cacheRead": 1653888,
+      "cacheWrite": 0,
+      "reasoning": 61884,
+      "cost": 0.329363942
+    },
+    "tokens": {
+      "input": 1737357,
+      "cached_input": 1653888,
+      "cache_write": 0,
+      "output": 76115,
+      "reasoning": 61884
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/hy4",
+    "cost_usd_reported": 0.329363942,
+    "turns": 27,
+    "blender_agent": {
+      "tool_calls": 26,
+      "previews": 5,
+      "blender_seconds": 17.01,
+      "budget_exhausted": false,
+      "tools": {
+        "write_scene": 1,
+        "render_preview": 5,
+        "edit_scene": 20
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-builtin-tools",
+      "--tools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--no-extensions",
+      "--extension",
+      "builtin:mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/hy4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T14:41:16Z",
+    "finished_at": "2026-12-05T15:01:54Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

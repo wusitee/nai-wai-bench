@@ -1,0 +1,79 @@
+{
+  "settings_id": "3969480acf32880d",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "vendor": "deepseek",
+  "item": "recognize_variant",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张熊猫图模仿了哪个中文网络梗或表情包？请说明你的判断依据。",
+  "images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "answer": "它模仿的是中文表情包里常见的 **“捂肚子大笑 / 笑到肚子疼”** 这一组表情，常配文字是 **“笑死我了”“笑不活了”“笑到肚子疼”**，核心动作就是 **捧腹大笑**。\n\n判断依据：\n\n1. **双手捂/捧肚子**：这是“笑到肚子疼”最典型的视觉符号，不是普通微笑或笑哭。\n2. **身体前倾、头后仰、眼眯成缝、嘴大张露齿**：表现笑到失控、喘不上气的状态。\n3. **熊猫形象**：熊猫是中文表情包的高频载体，但这张不是“熊猫头”梗——没有真人五官贴到熊猫脸上，而是完整卡通熊猫。\n4. 画面没有眼泪、捂脸、拍桌等元素，因此更接近**捧腹狂笑**，而不是“笑哭”“捂脸笑”。\n\n所以最准确的对应是：**“笑到肚子疼 / 捧腹大笑”表情包**；若用流行语概括，就是 **“笑不活了”“笑死我了”**，而不是某个特定人物梗。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 14.8,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "high"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 3177,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "high"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:30:39Z",
+    "finished_at": "2026-12-14T13:30:54Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

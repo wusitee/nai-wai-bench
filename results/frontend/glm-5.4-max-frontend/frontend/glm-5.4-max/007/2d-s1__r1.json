@@ -1,0 +1,90 @@
+{
+  "settings_id": "c24cdbf4733c8e91",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4-max",
+  "vendor": "zhipu",
+  "task": "007",
+  "kind": "2d-s1",
+  "rep": 1,
+  "prompt_sha256": "cede1e1bb16363ea5764593d3a001cb35fe9a48033242b74b3c25d48f92da100",
+  "width": 240,
+  "height": 294,
+  "duration_ms": 5540,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/007/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x294 px frame from an animated GIF. Rebuild it by hand as vector art.\n\nTask (2D, static): write an HTML page that reproduces the image as faithfully as you can in inline SVG: characters, poses, facial expressions, hands, props, background, and colors. A later step will animate your SVG, so structure it in named groups.\n- Static only: no <script>, no SMIL (<animate>, <animateTransform>, <animateMotion>, <set>), no CSS animations or transitions.\n\n2D contract:\n- The page body contains a single inline <svg> element with viewBox=\"0 0 240 294\", width=\"240\", and height=\"294\". No nested <svg>, no <foreignObject>, no <canvas>.\n- Put each character in its own <g> with a descriptive id (for example id=\"character-left\"), with nested <g> groups with descriptive ids for parts that could move (head, eyes, mouth, arms, hands, ...).\n- Gradients, clip paths, masks, and SVG filters (for example feGaussianBlur) are allowed.\n\nRules (breaking any rule scores 0):\n- Reply with exactly one ```html code block containing one complete, self-contained HTML document. If you send several blocks, only the last one counts. Do not use tools; answer directly.\n- The page is rendered offline in a 240x294 px viewport at device pixel ratio 1. Fill exactly that area, starting at the top-left corner.\n- No raster images: no <img>, no <image>, no CSS url(...) except url(#id) references to your own SVG definitions, no data: URIs, no base64, no blob: URLs.\n- No external resources or network access: no external scripts, stylesheets, fonts, iframes, links, fetch, XMLHttpRequest, WebSocket, or any other URL.\n- Do not call setTimeout, setInterval, requestAnimationFrame, or requestIdleCallback. The harness controls time.\n- The file must be at most 256 KB and must run without uncaught exceptions or console errors.",
+  "text": "```html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Yellow Character</title>\n<style>\n  html, body { margin: 0; padding: 0; background: #ffffff; }\n  svg { display: block; }\n</style>\n</head>\n<body>\n<svg id=\"scene\" viewBox=\"0 0 240 294\" width=\"240\" height=\"294\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <radialGradient id=\"bgGrad\" cx=\"50%\" cy=\"45%\" r=\"75%\">\n      <stop offset=\"0%\" stop-color=\"#ffffff\"/>\n      <stop offset=\"70%\" stop-color=\"#fdfdfd\"/>\n      <stop offset=\"100%\" stop-color=\"#efefef\"/>\n    </radialGradient>\n    <linearGradient id=\"bodyGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#f0d558\"/>\n      <stop offset=\"50%\" stop-color=\"#eac63c\"/>\n      <stop offset=\"100%\" stop-color=\"#e0b32c\"/>\n    </linearGradient>\n    <radialGradient id=\"bellyGrad\" cx=\"50%\" cy=\"48%\" r=\"55%\">\n      <stop offset=\"0%\" stop-color=\"#fcf9f0\"/>\n      <stop offset=\"55%\" stop-color=\"#f7f1de\"/>\n      <stop offset=\"85%\" stop-color=\"#f2e5ba\" stop-opacity=\"0.9\"/>\n      <stop offset=\"100%\" stop-color=\"#ecd89c\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <filter id=\"soft2\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\">\n      <feGaussianBlur stdDeviation=\"2\"/>\n    </filter>\n    <filter id=\"soft5\" x=\"-40%\" y=\"-40%\" width=\"180%\" height=\"180%\">\n      <feGaussianBlur stdDeviation=\"5\"/>\n    </filter>\n    <filter id=\"soft8\" x=\"-60%\" y=\"-60%\" width=\"220%\" height=\"220%\">\n      <feGaussianBlur stdDeviation=\"8\"/>\n    </filter>\n  </defs>\n\n  <rect id=\"background\" x=\"0\" y=\"0\" width=\"240\" height=\"294\" fill=\"url(#bgGrad)\"/>\n\n  <g id=\"character\">\n\n    <!-- body + head + legs silhouette -->\n    <g id=\"body\">\n      <path id=\"body-silhouette\" fill=\"url(#bodyGrad)\" d=\"\n        M 120 21\n        C 103 21 89 32 86.5 49\n        C 85 61 89 71 93.5 79\n        C 69 98 47.5 123 44.5 152\n        C 42 175 53 196 75 207.5\n        C 88 214 95.5 217.5 96 231\n        C 96.4 241 95.6 251 95 261\n        C 94.2 273 97 281 105.5 281\n        C 114 281 117.8 275 117.8 266\n        L 117.8 245\n        C 117.8 237 122.2 237 122.2 245\n        L 122.2 266\n        C 122.2 275 126 281 134.5 281\n        C 143 281 145.8 273 145 261\n        C 144.4 251 143.6 241 144 231\n        C 144.5 217.5 152 214 165 207.5\n        C 187 196 198 175 195.5 152\n        C 192.5 123 171 98 146.5 79\n        C 151 71 155 61 153.5 49\n        C 151 32 137 21 120 21 Z\"/>\n\n      <!-- soft side shading -->\n      <ellipse id=\"shade-left\" cx=\"68\" cy=\"160\" rx=\"20\" ry=\"58\" fill=\"#d8ac2b\" opacity=\"0.26\" filter=\"url(#soft8)\"/>\n      <ellipse id=\"shade-right\" cx=\"172\" cy=\"160\" rx=\"20\" ry=\"58\" fill=\"#d8ac2b\" opacity=\"0.20\" filter=\"url(#soft8)\"/>\n      <!-- head top highlight -->\n      <ellipse id=\"highlight-head\" cx=\"112\" cy=\"38\" rx=\"26\" ry=\"15\" fill=\"#f6e27a\" opacity=\"0.5\" filter=\"url(#soft5)\"/>\n      <!-- under-chin shadow -->\n      <ellipse id=\"shadow-chin\" cx=\"120\" cy=\"85\" rx=\"26\" ry=\"8\" fill=\"#d6a82a\" opacity=\"0.30\" filter=\"url(#soft5)\"/>\n    </g>\n\n    <!-- cream belly patch -->\n    <g id=\"belly\">\n      <ellipse id=\"belly-patch\" cx=\"118\" cy=\"147\" rx=\"54\" ry=\"64\" fill=\"url(#bellyGrad)\" filter=\"url(#soft2)\"/>\n    </g>\n\n    <!-- legs group (subtle foot shading) -->\n    <g id=\"legs\">\n      <ellipse id=\"foot-left-shade\" cx=\"106\" cy=\"276\" rx=\"10\" ry=\"5\" fill=\"#cf9f26\" opacity=\"0.25\" filter=\"url(#soft2)\"/>\n      <ellipse id=\"foot-right-shade\" cx=\"134\" cy=\"276\" rx=\"10\" ry=\"5\" fill=\"#cf9f26\" opacity=\"0.25\" filter=\"url(#soft2)\"/>\n    </g>\n\n    <!-- left arm / hand -->\n    <g id=\"arm-left\">\n      <g id=\"hand-left\">\n        <ellipse cx=\"49\" cy=\"192\" rx=\"8.5\" ry=\"14.5\" transform=\"rotate(-18 49 192)\" fill=\"#6b5f50\"/>\n      </g>\n    </g>\n\n    <!-- right arm / hand -->\n    <g id=\"arm-right\">\n      <g id=\"hand-right\">\n        <ellipse cx=\"191\" cy=\"192\" rx=\"8.5\" ry=\"14.5\" transform=\"rotate(18 191 192)\" fill=\"#6b5f50\"/>\n      </g>\n    </g>\n\n    <!-- head (face features over the silhouette) -->\n    <g id=\"head\">\n      <g id=\"eyes\" stroke=\"#4b3a1f\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\">\n        <path id=\"eye-left\" d=\"M 100 49 Q 107 44 113.5 48.5\"/>\n        <path id=\"eye-right\" d=\"M 127 48.5 Q 133.5 44 140.5 49\"/>\n      </g>\n      <g id=\"mouth\">\n        <path id=\"mouth-smile\" d=\"M 113.5 57 Q 120.5 62.5 127 57\" stroke=\"#4b3a1f\" stroke-width=\"2.5\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n    </g>\n\n  </g>\n</svg>\n</body>\n</html>\n```",
+  "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Yellow Character</title>\n<style>\n  html, body { margin: 0; padding: 0; background: #ffffff; }\n  svg { display: block; }\n</style>\n</head>\n<body>\n<svg id=\"scene\" viewBox=\"0 0 240 294\" width=\"240\" height=\"294\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <radialGradient id=\"bgGrad\" cx=\"50%\" cy=\"45%\" r=\"75%\">\n      <stop offset=\"0%\" stop-color=\"#ffffff\"/>\n      <stop offset=\"70%\" stop-color=\"#fdfdfd\"/>\n      <stop offset=\"100%\" stop-color=\"#efefef\"/>\n    </radialGradient>\n    <linearGradient id=\"bodyGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#f0d558\"/>\n      <stop offset=\"50%\" stop-color=\"#eac63c\"/>\n      <stop offset=\"100%\" stop-color=\"#e0b32c\"/>\n    </linearGradient>\n    <radialGradient id=\"bellyGrad\" cx=\"50%\" cy=\"48%\" r=\"55%\">\n      <stop offset=\"0%\" stop-color=\"#fcf9f0\"/>\n      <stop offset=\"55%\" stop-color=\"#f7f1de\"/>\n      <stop offset=\"85%\" stop-color=\"#f2e5ba\" stop-opacity=\"0.9\"/>\n      <stop offset=\"100%\" stop-color=\"#ecd89c\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <filter id=\"soft2\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\">\n      <feGaussianBlur stdDeviation=\"2\"/>\n    </filter>\n    <filter id=\"soft5\" x=\"-40%\" y=\"-40%\" width=\"180%\" height=\"180%\">\n      <feGaussianBlur stdDeviation=\"5\"/>\n    </filter>\n    <filter id=\"soft8\" x=\"-60%\" y=\"-60%\" width=\"220%\" height=\"220%\">\n      <feGaussianBlur stdDeviation=\"8\"/>\n    </filter>\n  </defs>\n\n  <rect id=\"background\" x=\"0\" y=\"0\" width=\"240\" height=\"294\" fill=\"url(#bgGrad)\"/>\n\n  <g id=\"character\">\n\n    <!-- body + head + legs silhouette -->\n    <g id=\"body\">\n      <path id=\"body-silhouette\" fill=\"url(#bodyGrad)\" d=\"\n        M 120 21\n        C 103 21 89 32 86.5 49\n        C 85 61 89 71 93.5 79\n        C 69 98 47.5 123 44.5 152\n        C 42 175 53 196 75 207.5\n        C 88 214 95.5 217.5 96 231\n        C 96.4 241 95.6 251 95 261\n        C 94.2 273 97 281 105.5 281\n        C 114 281 117.8 275 117.8 266\n        L 117.8 245\n        C 117.8 237 122.2 237 122.2 245\n        L 122.2 266\n        C 122.2 275 126 281 134.5 281\n        C 143 281 145.8 273 145 261\n        C 144.4 251 143.6 241 144 231\n        C 144.5 217.5 152 214 165 207.5\n        C 187 196 198 175 195.5 152\n        C 192.5 123 171 98 146.5 79\n        C 151 71 155 61 153.5 49\n        C 151 32 137 21 120 21 Z\"/>\n\n      <!-- soft side shading -->\n      <ellipse id=\"shade-left\" cx=\"68\" cy=\"160\" rx=\"20\" ry=\"58\" fill=\"#d8ac2b\" opacity=\"0.26\" filter=\"url(#soft8)\"/>\n      <ellipse id=\"shade-right\" cx=\"172\" cy=\"160\" rx=\"20\" ry=\"58\" fill=\"#d8ac2b\" opacity=\"0.20\" filter=\"url(#soft8)\"/>\n      <!-- head top highlight -->\n      <ellipse id=\"highlight-head\" cx=\"112\" cy=\"38\" rx=\"26\" ry=\"15\" fill=\"#f6e27a\" opacity=\"0.5\" filter=\"url(#soft5)\"/>\n      <!-- under-chin shadow -->\n      <ellipse id=\"shadow-chin\" cx=\"120\" cy=\"85\" rx=\"26\" ry=\"8\" fill=\"#d6a82a\" opacity=\"0.30\" filter=\"url(#soft5)\"/>\n    </g>\n\n    <!-- cream belly patch -->\n    <g id=\"belly\">\n      <ellipse id=\"belly-patch\" cx=\"118\" cy=\"147\" rx=\"54\" ry=\"64\" fill=\"url(#bellyGrad)\" filter=\"url(#soft2)\"/>\n    </g>\n\n    <!-- legs group (subtle foot shading) -->\n    <g id=\"legs\">\n      <ellipse id=\"foot-left-shade\" cx=\"106\" cy=\"276\" rx=\"10\" ry=\"5\" fill=\"#cf9f26\" opacity=\"0.25\" filter=\"url(#soft2)\"/>\n      <ellipse id=\"foot-right-shade\" cx=\"134\" cy=\"276\" rx=\"10\" ry=\"5\" fill=\"#cf9f26\" opacity=\"0.25\" filter=\"url(#soft2)\"/>\n    </g>\n\n    <!-- left arm / hand -->\n    <g id=\"arm-left\">\n      <g id=\"hand-left\">\n        <ellipse cx=\"49\" cy=\"192\" rx=\"8.5\" ry=\"14.5\" transform=\"rotate(-18 49 192)\" fill=\"#6b5f50\"/>\n      </g>\n    </g>\n\n    <!-- right arm / hand -->\n    <g id=\"arm-right\">\n      <g id=\"hand-right\">\n        <ellipse cx=\"191\" cy=\"192\" rx=\"8.5\" ry=\"14.5\" transform=\"rotate(18 191 192)\" fill=\"#6b5f50\"/>\n      </g>\n    </g>\n\n    <!-- head (face features over the silhouette) -->\n    <g id=\"head\">\n      <g id=\"eyes\" stroke=\"#4b3a1f\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\">\n        <path id=\"eye-left\" d=\"M 100 49 Q 107 44 113.5 48.5\"/>\n        <path id=\"eye-right\" d=\"M 127 48.5 Q 133.5 44 140.5 49\"/>\n      </g>\n      <g id=\"mouth\">\n        <path id=\"mouth-smile\" d=\"M 113.5 57 Q 120.5 62.5 127 57\" stroke=\"#4b3a1f\" stroke-width=\"2.5\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n    </g>\n\n  </g>\n</svg>\n</body>\n</html>",
+  "html_sha256": "b1546a248b3fc0f5e22b2c941cf0c96bc0474045d3381ed59b11f677420a323f",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 102.9,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 601,
+      "output": 7223,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 5573,
+      "cost": 0.0326226
+    },
+    "tokens": {
+      "input": 601,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 7223,
+      "reasoning": 5573
+    },
+    "session_config": {
+      "thinkingLevel": "max"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.0326226
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "max",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "max"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-09T10:54:13Z",
+    "finished_at": "2026-12-09T10:55:56Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

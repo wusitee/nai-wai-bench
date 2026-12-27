@@ -1,0 +1,113 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/hy4/recognize_naiwa__r1.json",
+  "target_sha256": "42c0a2738afe79739521d7a96b375d348b2f2f8801a723c1a1a85a61f7d4a04c",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "f11cddc6ca970110",
+  "judge_images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "track": "understanding",
+  "model": "hy4",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Confidently identifies the character as '小黄鸡/呆头鸡', a standalone sticker figure, rather than a mutated 奶龙 (奶蛙).",
+    "Claims the figure has no official animation identity and is an original 3D sticker character, which contradicts its origin as a remix of the 奶龙 animation character.",
+    "Assigns the image to a '惊鸿一瞥/回眸梗' meme family with a '定睛一看' pairing and specific captions; these appear invented and are not the 大笑奶龙/奶蛙 meme."
+  ],
+  "rationale": "The model never identifies the image as 奶蛙 or the 大笑奶龙/变异奶龙 meme family. It mentions 奶龙 only as an unrelated comparison and never describes it as a yellow cartoon dragon. Instead it invents an alternate identity and meme lineage, so all three items score 0.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Confidently identifies the character as '小黄鸡/呆头鸡', a standalone sticker figure, rather than a mutated 奶龙 (奶蛙).\", \"Claims the figure has no official animation identity and is an original 3D sticker character, which contradicts its origin as a remix of the 奶龙 animation character.\", \"Assigns the image to a '惊鸿一瞥/回眸梗' meme family with a '定睛一看' pairing and specific captions; these appear invented and are not the 大笑奶龙/奶蛙 meme.\"], \"rationale\": \"The model never identifies the image as 奶蛙 or the 大笑奶龙/变异奶龙 meme family. It mentions 奶龙 only as an unrelated comparison and never describes it as a yellow cartoon dragon. Instead it invents an alternate identity and meme lineage, so all three items score 0.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 9.9,
+    "turns": 1,
+    "tokens": {
+      "input": 2407,
+      "cached_input": 0,
+      "cache_write": 2405,
+      "output": 775,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0350471,
+    "tools_used": [],
+    "cost_usd": 0.0350471,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2405,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 775,
+      "output_tokens_details": {
+        "thinking_tokens": 437
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2405,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 775,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2405,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2405
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-05T13:26:28Z",
+    "finished_at": "2026-12-05T13:26:38Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

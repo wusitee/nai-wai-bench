@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-neon/write_prompt.giraffe__r1.json",
+  "target_sha256": "7c97128e7a541e2b230b6b8a16514093aef98dca51b7ddc35ce2fb75f883ac7b",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "2e6b4f276b939fb6",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gemini-4-neon",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 2,
+    "render": 1,
+    "background": 2,
+    "vibe": 1,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Character leans back with head tilted back instead of hunching forward, contradicting the doubled-over pose",
+    "One arm extended forward in a pointing gesture toward the viewer, which contradicts both hands clutching the belly"
+  ],
+  "rationale": "The eyes, pale belly, white background and giraffe identity (yellow body with brown spots, ossicones, mane, hooves) are well covered. However, the pose is wrong (leaning back and pointing rather than doubled over with both hands on the belly), the mouth lacks teeth and a dark interior, the neck is distinct, the render is matte rather than glossy, and the overall tone leans cute rather than unhinged.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 2, \"render\": 1, \"background\": 2, \"vibe\": 1, \"identity\": 2}, \"hallucinations\": [\"Character leans back with head tilted back instead of hunching forward, contradicting the doubled-over pose\", \"One arm extended forward in a pointing gesture toward the viewer, which contradicts both hands clutching the belly\"], \"rationale\": \"The eyes, pale belly, white background and giraffe identity (yellow body with brown spots, ossicones, mane, hooves) are well covered. However, the pose is wrong (leaning back and pointing rather than doubled over with both hands on the belly), the mouth lacks teeth and a dark interior, the neck is distinct, the render is matte rather than glossy, and the overall tone leans cute rather than unhinged.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 10.7,
+    "turns": 1,
+    "tokens": {
+      "input": 2332,
+      "cached_input": 0,
+      "cache_write": 2330,
+      "output": 794,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0349724,
+    "tools_used": [],
+    "cost_usd": 0.0349724,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2330,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 794,
+      "output_tokens_details": {
+        "thinking_tokens": 483
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2330,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 794,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2330,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2330
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-24T21:48:11Z",
+    "finished_at": "2026-11-24T21:48:22Z",
+    "revision": "19eb7e00+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

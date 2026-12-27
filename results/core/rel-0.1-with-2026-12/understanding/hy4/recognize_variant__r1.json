@@ -1,0 +1,84 @@
+{
+  "settings_id": "a2f0dc97cc229a47",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "hy4",
+  "vendor": "tencent",
+  "item": "recognize_variant",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张熊猫图模仿了哪个中文网络梗或表情包？请说明你的判断依据。",
+  "images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "answer": "这张图是中文互联网**「沙雕熊猫头 / 熊猫人」系列表情包里「捧腹大笑（笑到肚子疼 / 笑不活了 / 绷不住了）」经典款的3D具象化二创**，也就是网友常说的「捂肚子笑熊猫」「哈哈哈哈笑死我了熊猫」梗的立体重绘版。\n\n判断依据如下：\n1. **核心动作完全复刻**：熊猫双手捧/捂在自己夸张圆滚的白肚子上，身体因大笑微微后仰，正是「捧腹」这个梗最标志性的记忆点。原版2D简笔熊猫头表情包，就是用「手捂肚子+咧嘴狂笑」的简笔轮廓，搭配「哈哈哈哈哈」「笑到腹痛」「笑不活了」「绷不住了」「笑死我了」这类文案，用来表达被逗到完全控制不住、笑到停不下来的情绪；这个3D版把原版只画脑袋、手部一带而过的「捂肚子」补成了全身，还把肚子做得格外圆大，把「笑到肚儿疼」的夸张喜感拉到了最满。\n2. **神态1:1对应梗图特征**：它把熊猫本身的黑眼圈做了弯月形「笑眼」变形、双眼眯成缝，嘴巴张到极限、露齿还带出口腔细节，是放声大笑的极致夸张处理，和原版熊猫头梗图「眯眼+咧到耳根的大嘴」的面部符号完全一致，只是把平面简笔换成了毛茸茸的3D渲染质感——这是近两年「老表情包AI 3D化重绘」非常典型的风格。\n3. **形象归属明确**：它并不是《功夫熊猫》阿宝的官方动画形象（阿宝体型没这么夸张、黑眼圈是标准椭圆而非笑眼弯月、也不会做这么脱离写实比例的捧腹动作），而是国内「熊猫人沙雕梗图」体系的典型审美：弱化写实感、放大圆滚滚的憨态，靠夸张的肢体+表情传递情绪，属于那个传播了十几年、至今仍高频使用的顶流熊猫梗图家族的延伸。\n\n这个梗的原生使用场景就是回应搞笑内容、表达「乐得扛不住」，偶尔也会配「哈哈哈哈嗝」「23333」这类文案，是中文互联网认知度最高的基础款沙雕表情之一。",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "client": "pi 1.5.2",
+    "seconds": 69.0,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 760,
+      "output": 3980,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 3477,
+      "cost": 0.01058384
+    },
+    "tokens": {
+      "input": 760,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 3980,
+      "reasoning": 3477
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/hy4",
+    "cost_usd_reported": 0.01058384
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/hy4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T12:47:41Z",
+    "finished_at": "2026-12-05T12:48:50Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

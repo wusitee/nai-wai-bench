@@ -1,0 +1,108 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/kimi-k3.2-flash/recognize_folded_arms__r1.json",
+  "target_sha256": "e1ac27582a0bcb1159203ba00f85e713f78b632e094da987c4e6c8fc50e881e2",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "dbaf75217f36b70b",
+  "judge_images": [
+    "bench/stimuli/naiwa_folded_arms.jpg"
+  ],
+  "track": "understanding",
+  "model": "kimi-k3.2-flash",
+  "scores": {
+    "base_character": 2,
+    "identifies_meme": 1
+  },
+  "hallucinations": [],
+  "rationale": "The answer correctly describes 奶龙 as the yellow, chubby dragon from a Chinese animation and treats the image as a fan remix rather than official art. However, it never names the 大笑奶龙 / 变异奶龙 / 奶蛙 meme family, only a generic 奶龙 meme culture, so it earns partial credit on identifying the meme.",
+  "raw": "{\"scores\": {\"base_character\": 2, \"identifies_meme\": 1}, \"hallucinations\": [], \"rationale\": \"The answer correctly describes 奶龙 as the yellow, chubby dragon from a Chinese animation and treats the image as a fan remix rather than official art. However, it never names the 大笑奶龙 / 变异奶龙 / 奶蛙 meme family, only a generic 奶龙 meme culture, so it earns partial credit on identifying the meme.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 6.9,
+    "turns": 1,
+    "tokens": {
+      "input": 2378,
+      "cached_input": 0,
+      "cache_write": 2376,
+      "output": 420,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.027660200000000003,
+    "tools_used": [],
+    "cost_usd": 0.027660200000000003,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2376,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 420,
+      "output_tokens_details": {
+        "thinking_tokens": 258
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2376,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 420,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2376,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2376
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T05:27:20Z",
+    "finished_at": "2026-12-27T05:27:26Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

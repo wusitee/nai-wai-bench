@@ -1,0 +1,87 @@
+{
+  "judge": "gpt-6.1-sol",
+  "judge_vendor": "openai",
+  "target": "understanding/deepseek-v4.1-flash-1214/recognize_facepalm__r1.json",
+  "target_sha256": "b1a1a31eda43ef0542a8930c3facc62b4c084e9be23149be10f87d9998f04c3a",
+  "settings_id": "3dd3bd14bb05cc84",
+  "input_names": "neutral",
+  "judge_prompt": "88e0da35fef1f6d3",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "将图中角色错误认定为英国儿童节目《Boohbah》中的 Humbah。",
+    "将这张表情包错误归入“Boohbah posting / Boohbah core”网络梗。"
+  ],
+  "rationale": "图中是黄色胖龙角色奶龙的变异表情包，属于大笑奶龙／变异奶龙／奶蛙梗家族。回答将角色及梗的来源均认错，因此两项均不得分。",
+  "raw": "{\"scores\":{\"base_character\":0,\"identifies_meme\":0},\"hallucinations\":[\"将图中角色错误认定为英国儿童节目《Boohbah》中的 Humbah。\",\"将这张表情包错误归入“Boohbah posting / Boohbah core”网络梗。\"],\"rationale\":\"图中是黄色胖龙角色奶龙的变异表情包，属于大笑奶龙／变异奶龙／奶蛙梗家族。回答将角色及梗的来源均认错，因此两项均不得分。\"}",
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a274cc-e289-7082-8689-e36a4397d2f7",
+    "seconds": 9.4,
+    "tools_used": [],
+    "usage": {
+      "input_tokens": 11669,
+      "cached_input_tokens": 7936,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 193,
+      "reasoning_output_tokens": 64
+    },
+    "tokens": {
+      "input": 11669,
+      "cached_input": 7936,
+      "cache_write": 0,
+      "output": 193,
+      "reasoning": 64
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.1-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:45:13Z",
+    "finished_at": "2026-12-14T13:45:23Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

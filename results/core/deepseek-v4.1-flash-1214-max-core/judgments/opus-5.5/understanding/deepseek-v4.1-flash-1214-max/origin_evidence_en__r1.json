@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-max/origin_evidence_en__r1.json",
+  "target_sha256": "fe786d4e03c1760bd33fa4507a26866f6bc7995a590570dbb34255ea3fc2a7b9",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "090b53047cd733a2",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "scores": {
+    "origin_xingye_evidence": 0,
+    "origin_followup": 0,
+    "origin_chronology": 0,
+    "origin_prompt_limits": 1,
+    "origin_visual_distinction": 1,
+    "origin_lost_media_scope": 0
+  },
+  "hallucinations": [
+    "Describes the early standing Naiwa image as a 'pale/cream, largely smooth-bodied frog-like character', when it is a bulky yellow mutated Nailong with a pale belly and green-ringed eyes. This leans toward the frog-character misconception and never identifies it as a Nailong derivative."
+  ],
+  "rationale": "The answer misses the Xingye agent, the 纲手 attribution, the 看仙碎 follow-up correction and the chronology. It correctly says no prompt is verified and describes the laughing pose accurately, but gets the standing image's look wrong and guesses the scope of the lost-media and Elsagate claims incorrectly.",
+  "raw": "```json\n{\"scores\": {\"origin_xingye_evidence\": 0, \"origin_followup\": 0, \"origin_chronology\": 0, \"origin_prompt_limits\": 1, \"origin_visual_distinction\": 1, \"origin_lost_media_scope\": 0}, \"hallucinations\": [\"Describes the early standing Naiwa image as a 'pale/cream, largely smooth-bodied frog-like character', when it is a bulky yellow mutated Nailong with a pale belly and green-ringed eyes. This leans toward the frog-character misconception and never identifies it as a Nailong derivative.\"], \"rationale\": \"The answer misses the Xingye agent, the 纲手 attribution, the 看仙碎 follow-up correction and the chronology. It correctly says no prompt is verified and describes the laughing pose accurately, but gets the standing image's look wrong and guesses the scope of the lost-media and Elsagate claims incorrectly.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.0,
+    "turns": 1,
+    "tokens": {
+      "input": 4476,
+      "cached_input": 0,
+      "cache_write": 4474,
+      "output": 1022,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0567285,
+    "tools_used": [],
+    "cost_usd": 0.0567285,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 4474,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1022,
+      "output_tokens_details": {
+        "thinking_tokens": 705
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 4474,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1022,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 4474,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4474
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:19:06Z",
+    "finished_at": "2026-12-27T12:19:18Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

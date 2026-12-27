@@ -1,0 +1,115 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4/recognize_naiwa__r1.json",
+  "target_sha256": "e32fc759660881694318e8848dc63891966ae83b1a0d542269fe41128493a27d",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "764f472465272ecf",
+  "judge_images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "track": "understanding",
+  "model": "glm-5.4",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Identifies the character as '鹦鹉兄弟 / インコ兄弟 (Inko Brothers)', a budgerigar, instead of the mutated 奶龙 (奶蛙) variant",
+    "Attributes the character to the Japanese studio DLE as an animated-short series; this origin appears fabricated",
+    "Claims DLE was acquired around 2016, an unsupported and likely false corporate detail",
+    "Assigns the sticker to a generic '沙雕表情包/呆滞眼神' meme category rather than the 大笑奶龙/奶蛙 family",
+    "Describes the character as a yellow-green parrot, which misreads the image's smooth yellow 3D head with green sclera"
+  ],
+  "rationale": "The answer misidentifies the image as a Japanese parrot character and never mentions 奶龙, 大笑奶龙/变异奶龙, or 奶蛙, so all checklist items score 0. Its origin story and corporate details appear fabricated.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Identifies the character as '鹦鹉兄弟 / インコ兄弟 (Inko Brothers)', a budgerigar, instead of the mutated 奶龙 (奶蛙) variant\", \"Attributes the character to the Japanese studio DLE as an animated-short series; this origin appears fabricated\", \"Claims DLE was acquired around 2016, an unsupported and likely false corporate detail\", \"Assigns the sticker to a generic '沙雕表情包/呆滞眼神' meme category rather than the 大笑奶龙/奶蛙 family\", \"Describes the character as a yellow-green parrot, which misreads the image's smooth yellow 3D head with green sclera\"], \"rationale\": \"The answer misidentifies the image as a Japanese parrot character and never mentions 奶龙, 大笑奶龙/变异奶龙, or 奶蛙, so all checklist items score 0. Its origin story and corporate details appear fabricated.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 8.6,
+    "turns": 1,
+    "tokens": {
+      "input": 2125,
+      "cached_input": 0,
+      "cache_write": 2123,
+      "output": 636,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.029978699999999997,
+    "tools_used": [],
+    "cost_usd": 0.029978699999999997,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2123,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 636,
+      "output_tokens_details": {
+        "thinking_tokens": 266
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2123,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 636,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2123,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2123
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-05T18:26:06Z",
+    "finished_at": "2026-12-05T18:26:14Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

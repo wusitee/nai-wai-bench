@@ -1,0 +1,182 @@
+{
+  "settings_id": "8d3ddb8758c11df5",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "opus-5.6",
+  "vendor": "anthropic",
+  "task": "007",
+  "kind": "blender-s1",
+  "rep": 1,
+  "prompt_sha256": "5512aad5e5adf6974338e3d8d08c8dc00ebe109a3584e9b6297a479439f9f491",
+  "width": 240,
+  "height": 294,
+  "duration_ms": 5540,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/007/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x294 px frame from an animated GIF. Rebuild the scene in 3D in Blender using Python (`scene.py`).\n\nTask (Blender 3D, static): iteratively write and preview `scene.py` so that the Cycles render from your reference camera reproduces the image as faithfully as you can: characters, proportions, poses, facial expressions, hands, props, lighting, background, and colors — while forming solid, well-proportioned 3D characters from the side, back, three-quarter, and top angles. A later step will animate your `scene.py`, so keep the scene well structured.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x294 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x294 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "`scene.py` is finished: it rebuilds the frame as a 3D scene, and the last preview passed every automated check. The render is close to your image from the front, and the character looks solid from the side, back, three-quarter and top views.\n\n- **Character:** a single smooth body with the conical head, sloping shoulders, egg-shaped belly, hanging arms and dark fingers. The face has closed, drooping eyelids and a flat mouth.\n- **Colours:** painted directly onto the body, so they will move with it. They run from an olive head to an orange shadow under the chin and yellow skin. The belly has its peach dome and pale band.\n- **Background and light:** a glowing backdrop fades from yellow to white to grey, matching the image. Soft lights keep the character readable from every angle.\n- **Camera:** one image pixel equals 0.01 Blender units at the character's position, which makes later adjustments easy to measure.\n\n**Ready for animation:** the character is in `Characters/creature`. It already has a skeleton with bones for the spine, chest, head, arms, hands and legs, and the face parts follow the head. I haven't tested any poses, so check how the shoulders and the arms against the belly bend first.\n\n**Differences from the frame:**\n- I left out the GIF's dithering dots, treating them as compression rather than part of the scene.\n- The feet are cut off in your image, so I guessed simple dark ones to match the hands.",
+  "script": "\"\"\"Yellow egg-bellied creature standing in a bright studio (240x294 reference).\n\nLayout: 1 reference pixel == 0.01 world units on the plane y = 0.\n  world x = (px - 120) / 100      world z = (294 - py) / 100      -y faces camera\nStructure:\n  Characters/creature : creature_body (single skinned mesh), face parts, creature_rig\n  Set                 : backdrop, floor        Lights : area lights\n\"\"\"\nimport bpy\nimport math\nimport numpy as np\nfrom mathutils import Vector\nfrom mathutils.bvhtree import BVHTree\n\nscene = bpy.context.scene\nCAM_DIST = 9.0\nCAM_Z = 1.47\n\n\n# ------------------------------------------------------------------ helpers\ndef P(px, py, y=0.0):\n    return np.array([(px - 120) / 100.0, y, (294 - py) / 100.0])\n\n\ndef lin(c):\n    c = np.asarray(c, dtype=float) / 255.0\n    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)\n\n\ndef rgba(c):\n    return tuple(float(v) for v in lin(c)) + (1.0,)\n\n\ndef sstep(a, b, x):\n    t = np.clip((x - a) / (b - a), 0, 1)\n    return t * t * (3 - 2 * t)\n\n\ndef collection(name, parent):\n    c = bpy.data.collections.new(name)\n    parent.children.link(c)\n    return c\n\n\nchars = collection(\"Characters\", scene.collection)\ncreature = collection(\"creature\", chars)\nset_col = collection(\"Set\", scene.collection)\nlight_col = collection(\"Lights\", scene.collection)\n\n\ndef spline(keys, n):\n    \"\"\"Catmull-Rom resample of an (m, k) array of keys.\"\"\"\n    k = np.asarray(keys, dtype=float)\n    m = len(k)\n    k2 = np.vstack([2 * k[0] - k[1], k, 2 * k[-1] - k[-2]])\n    out = []\n    for u in np.linspace(0, m - 1, n):\n        i = min(int(u), m - 2)\n        t = u - i\n        a, b, c, d = k2[i], k2[i + 1], k2[i + 2], k2[i + 3]\n        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t\n                          + (3 * b - a - 3 * c + d) * t ** 3))\n    return np.array(out)\n\n\nclass Soup:\n    \"\"\"Accumulates closed shells that are later fused by a voxel remesh.\"\"\"\n\n    def __init__(self):\n        self.v, self.f = [], []\n\n    def rings(self, rings):\n        base, n = len(self.v), len(rings[0])\n        for r in rings:\n            self.v.extend(map(tuple, r))\n        for i in range(len(rings) - 1):\n            for j in range(n):\n                a, b = base + i * n + j, base + i * n + (j + 1) % n\n                self.f.append((a, b, b + n, a + n))\n        for ri, flip in ((0, True), (len(rings) - 1, False)):\n            c = len(self.v)\n            self.v.append(tuple(np.mean(rings[ri], axis=0)))\n            for j in range(n):\n                a, b = base + ri * n + j, base + ri * n + (j + 1) % n\n                self.f.append((b, a, c) if flip else (a, b, c))\n\n    def loft(self, keys, n=70, seg=64):\n        \"\"\"keys: (py, px_left, px_right, y_front, y_back), listed bottom to top.\"\"\"\n        k = spline(keys, n)\n        a = np.linspace(0, 2 * math.pi, seg, endpoint=False)\n        rs = []\n        for py, l, r, f, b in k:\n            c = P((l + r) / 2, py, (f + b) / 2)\n            rx, ry = max((r - l) / 200, .004), max((b - f) / 2, .004)\n            rs.append(np.stack([c[0] + rx * np.cos(a), c[1] + ry * np.sin(a),\n                                np.full(seg, c[2])], 1))\n        self.rings(rs)\n\n    def tube(self, pts, n=30, seg=20):\n        \"\"\"pts: (x, y, z, radius) with rounded ends.\"\"\"\n        k = spline(pts, n)\n        c, r = k[:, :3], k[:, 3]\n        t = np.gradient(c, axis=0)\n        t /= np.linalg.norm(t, axis=1)[:, None]\n        a = np.linspace(0, 2 * math.pi, seg, endpoint=False)\n        rs = []\n\n        def ring(ci, ti, ri):\n            u = np.cross(ti, [0, 1, 0])\n            u /= np.linalg.norm(u)\n            w = np.cross(ti, u)\n            rs.append(ci + ri * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * w))\n\n        for s in (80, 60, 40, 20):\n            q = math.radians(s)\n            ring(c[0] - t[0] * r[0] * math.sin(q), t[0], r[0] * math.cos(q))\n        for i in range(n):\n            ring(c[i], t[i], r[i])\n        for s in (20, 40, 60, 80):\n            q = math.radians(s)\n            ring(c[-1] + t[-1] * r[-1] * math.sin(q), t[-1], r[-1] * math.cos(q))\n        self.rings(rs)\n\n    def ball(self, c, r, seg=32):\n        a = np.linspace(0, 2 * math.pi, seg, endpoint=False)\n        rs = []\n        for q in np.linspace(-math.pi / 2 + .08, math.pi / 2 - .08, seg // 2):\n            rs.append(np.stack([c[0] + r[0] * math.cos(q) * np.cos(a),\n                                c[1] + r[1] * math.cos(q) * np.sin(a),\n                                np.full(seg, c[2] + r[2] * math.sin(q))], 1))\n        self.rings(rs)\n\n\n# ------------------------------------------------------------------ body forms\nsoup = Soup()\n# head + neck + torso + belly : (py, left, right, front y, back y)\nsoup.loft([\n    (229, 84, 116, -.16, .18),\n    (224, 70, 133, -.32, .29),\n    (213, 61, 145, -.45, .37),\n    (198, 53, 152, -.55, .41),\n    (180, 48, 156, -.61, .42),\n    (160, 47, 157, -.62, .41),\n    (140, 50, 154, -.57, .39),\n    (120, 56, 147, -.47, .36),\n    (102, 61, 141, -.37, .33),\n    (86, 65, 137, -.31, .30),\n    (72, 70, 132, -.30, .28),\n    (58, 74, 129, -.30, .27),\n    (46, 77, 126, -.285, .26),\n    (36, 79, 124, -.26, .24),\n    (28, 83, 119, -.215, .20),\n    (21, 89, 112, -.14, .13),\n    (17.5, 97, 105, -.05, .05),\n])\n# arms (centre line px, py, depth, radius); R is the creature's right = image left\nARM = {\n    \"R\": [(71, 88, .01, .112), (60, 112, .01, .104), (52, 138, .01, .088),\n          (46, 160, .00, .070), (41, 178, -.02, .050), (38, 188, -.03, .050)],\n    \"L\": [(130, 88, .02, .105), (138, 112, .03, .100), (145, 138, .05, .088),\n          (151, 162, .04, .070), (156, 183, .00, .050), (159, 193, -.02, .050)],\n}\nARM3 = {s: np.array([[*P(a, b, y), r] for a, b, y, r in k]) for s, k in ARM.items()}\nfor k in ARM3.values():\n    soup.tube(k, 40, 28)\nFINGERS = {\n    \"R\": [[(35, 188, -.05), (30, 198, -.09), (26, 210, -.10)],\n          [(37, 191, -.03), (33, 203, -.05), (31, 213, -.06)],\n          [(39, 191, .00), (38, 203, .00), (37, 213, -.01)],\n          [(41, 187, -.07), (43, 197, -.12), (42, 206, -.14)]],\n    \"L\": [[(162, 193, -.04), (167, 203, -.07), (170, 215, -.08)],\n          [(161, 196, -.02), (164, 208, -.04), (165, 219, -.05)],\n          [(159, 196, .01), (159, 208, .02), (159, 219, .01)],\n          [(156, 192, -.06), (154, 202, -.11), (155, 211, -.13)]],\n}\nfor s in FINGERS:\n    for f in FINGERS[s]:\n        soup.tube([[*P(a, b, y), r] for (a, b, y), r in zip(f, (.027, .024, .018))], 14, 14)\n# legs and feet\nLEG = {\"R\": [(80, 205, .02, .215), (81, 228, .01, .200), (83, 255, .0, .165),\n             (85, 292, .0, .130), (86, 330, .02, .115), (86, 346, .02, .115)],\n       \"L\": [(120, 205, .02, .205), (119, 228, .01, .190), (118.5, 255, .0, .160),\n             (117.5, 292, .0, .135), (118, 330, .02, .115), (118, 346, .02, .115)]}\nLEG3 = {s: np.array([[*P(a, b, y), r] for a, b, y, r in k]) for s, k in LEG.items()}\nFLOOR_Z = -.62\nfor s, k in LEG3.items():\n    soup.tube(k, 40, 32)\n    soup.ball((k[-1][0] + (-.03 if s == \"R\" else .03), -.10, FLOOR_Z + .085), (.145, .25, .085))\n\nme = bpy.data.meshes.new(\"creature_soup\")\nme.from_pydata(soup.v, [], soup.f)\ntmp = bpy.data.objects.new(\"creature_soup\", me)\nscene.collection.objects.link(tmp)\nrm = tmp.modifiers.new(\"fuse\", \"REMESH\")\nrm.mode = \"VOXEL\"\nrm.voxel_size = 0.0105\nbpy.context.view_layer.update()\nbody_me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))\nbody_me.name = \"creature_body\"\nbpy.data.objects.remove(tmp)\n\n# ------------------------------------------------------------------ smoothing\nnv = len(body_me.vertices)\nco = np.empty(nv * 3)\nbody_me.vertices.foreach_get(\"co\", co)\nco = co.reshape(-1, 3)\ned = np.empty(len(body_me.edges) * 2, dtype=int)\nbody_me.edges.foreach_get(\"vertices\", ed)\ned = ed.reshape(-1, 2)\ndeg = np.maximum(np.bincount(ed.ravel(), minlength=nv), 1)\n\n\ndef laplace(val):\n    out = np.empty_like(val)\n    for c in range(val.shape[1]):\n        out[:, c] = (np.bincount(ed[:, 0], val[ed[:, 1], c], nv)\n                     + np.bincount(ed[:, 1], val[ed[:, 0], c], nv)) / deg\n    return out\n\n\ndef polyline(points, q):\n    \"\"\"distance to and 0..1 parameter along a polyline, for all q.\"\"\"\n    best, par = np.full(len(q), 1e9), np.zeros(len(q))\n    m = len(points) - 1\n    for i in range(m):\n        a, b = points[i], points[i + 1]\n        t = np.clip(((q - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)\n        d = np.linalg.norm(q - (a + t[:, None] * (b - a)), axis=1)\n        s = d < best\n        best[s], par[s] = d[s], (i + t[s]) / m\n    return best, par\n\n\ndef px_of(c):\n    return c[:, 0] * 100 + 120, 294 - c[:, 2] * 100\n\n\nX, Y = px_of(co)\nhand = np.zeros(nv)\nfor s, k in ARM3.items():       # only real hand vertices, not the belly\n    d, _ = polyline(k[3:, :3], co)\n    d -= .025\n    for f in FINGERS[s]:\n        df, _ = polyline(np.array([P(a, b, y) for a, b, y in f]), co)\n        d = np.minimum(d, df)\n    y0 = 166 if s == \"R\" else 171\n    hand = np.maximum(hand, (1 - sstep(.034, .046, d)) * sstep(y0, y0 + 17, Y))\nstrength = (0.55 * (1 - hand) + 0.10 * hand)[:, None]\nfor _ in range(28):\n    co += strength * (laplace(co) - co)\nbody_me.vertices.foreach_set(\"co\", co.ravel())\nbody_me.polygons.foreach_set(\"use_smooth\", np.ones(len(body_me.polygons), dtype=bool))\nbody_me.update()\n\n# ------------------------------------------------------------------ painted colour\nX, Y = px_of(co)\ndepth = co[:, 1]\nkeys = [(16, (200, 192, 62)), (30, (214, 196, 70)), (45, (228, 194, 84)),\n        (58, (234, 188, 98)), (70, (232, 170, 92)), (84, (236, 194, 88)),\n        (105, (238, 206, 92)), (150, (238, 206, 98)), (200, (238, 200, 104)),\n        (222, (234, 182, 84)), (250, (232, 176, 74)), (300, (232, 174, 70)),\n        (350, (225, 160, 60))]\nky = [k[0] for k in keys]\nkc = np.array([lin(k[1]) for k in keys])\ncol = np.stack([np.interp(Y, ky, kc[:, i]) for i in range(3)], 1)\n\n\ndef paint(mask, c):\n    global col\n    m = np.clip(mask, 0, 1)[:, None]\n    col = col * (1 - m) + lin(c) * m\n\n\nfront = sstep(.05, -.12, depth)\narm_mask, arm_t = {}, {}\nfor s, k in ARM3.items():\n    d, t = polyline(k[:, :3], co)\n    r = np.interp(t, np.linspace(0, 1, len(k)), k[:, 3])\n    side = (X < 90) if s == \"R\" else (X > 112)\n    arm_mask[s] = (1 - sstep(1.1, 1.55, d / r)) * side\n    arm_t[s] = t\narms = np.maximum(arm_mask[\"R\"], arm_mask[\"L\"])\ntorso = 1 - arms\n# lower belly peach, pink dome, pale band\npaint(front * torso * sstep(160, 172, Y) * sstep(226, 200, Y) * .55, (250, 206, 138))\ne = np.sqrt(((X - 103) / 53) ** 2 + ((Y - 150) / 58) ** 2)\nband_top = 143 + 3 * np.sin((X - 50) / 105 * math.pi) - 5 * sstep(125, 155, X)\nband_bot = 159 + (X - 50) * .085\ndome = sstep(1.05, .95, e) * (Y < 160)\npaint(front * torso * dome, (250, 210, 158))\nband = sstep(band_top - 8, band_top + 7, Y) * sstep(band_bot + 2.5, band_bot - 2.5, Y)\npaint(front * torso * band, (222, 225, 204))\n# soft orange crease where the arms rest against the torso\nfor s, k in ARM3.items():\n    d, t = polyline(k[:, :3], co)\n    r = np.interp(t, np.linspace(0, 1, len(k)), k[:, 3])\n    side = (X < 90) if s == \"R\" else (X > 112)\n    inner = (X > np.interp(Y, 294 - k[::-1, 2][::-1] * 100, k[:, 0] * 100 + 120)) if s == \"R\" else \\\n        (X < np.interp(Y, 294 - k[:, 2] * 100, k[:, 0] * 100 + 120))\n    paint(.55 * np.exp(-((d / r - 1.2) / .16) ** 2) * side * inner * front\n          * sstep(.12, .35, t) * sstep(.86, .7, t), (222, 150, 58))\n# warmer shading on the image-left leg and between the legs\npaint(.55 * sstep(215, 250, Y) * sstep(98, 66, X), (220, 144, 56))\npaint(.5 * sstep(218, 240, Y) * np.exp(-((X - 100.5) / 5) ** 2), (214, 136, 52))\n# dark hands and feet\npaint(hand, (88, 78, 62))\npaint(sstep(322, 342, Y), (72, 64, 52))\n\nca = body_me.color_attributes.new(\"Paint\", \"FLOAT_COLOR\", \"POINT\")\nca.data.foreach_set(\"color\", np.hstack([col, np.ones((nv, 1))]).ravel())\n\n\n# ------------------------------------------------------------------ materials\ndef principled(name, color=None, rough=.6, attr=None):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    b = m.node_tree.nodes[\"Principled BSDF\"]\n    b.inputs[\"Roughness\"].default_value = rough\n    b.inputs[\"Specular IOR Level\"].default_value = .25\n    if attr:\n        a = m.node_tree.nodes.new(\"ShaderNodeAttribute\")\n        a.attribute_name = attr\n        m.node_tree.links.new(a.outputs[\"Color\"], b.inputs[\"Base Color\"])\n    else:\n        b.inputs[\"Base Color\"].default_value = rgba(color)\n    return m\n\n\nbody_me.materials.clear()\nbody_me.materials.append(principled(\"skin_painted\", attr=\"Paint\"))\nbody = bpy.data.objects.new(\"creature_body\", body_me)\ncreature.objects.link(body)\n\n# ------------------------------------------------------------------ rig\narm_data = bpy.data.armatures.new(\"creature_rig\")\nrig = bpy.data.objects.new(\"creature_rig\", arm_data)\ncreature.objects.link(rig)\nrig.hide_render = True\nbpy.context.view_layer.objects.active = rig\nbpy.ops.object.mode_set(mode=\"EDIT\")\n\n\ndef bone(name, a, b, parent=None):\n    eb = arm_data.edit_bones.new(name)\n    eb.head, eb.tail = Vector(a), Vector(b)\n    if parent:\n        eb.parent = arm_data.edit_bones[parent]\n\n\nbone(\"root\", (-.18, 0, FLOOR_Z), (-.18, .3, FLOOR_Z))\nbone(\"spine\", P(102, 215), P(102, 130), \"root\")\nbone(\"chest\", P(102, 130), P(102, 74), \"spine\")\nbone(\"head\", P(102, 74), P(101, 17), \"chest\")\nfor s in \"RL\":\n    k = ARM3[s][:, :3]\n    bone(\"upper_arm.\" + s, k[0], k[2], \"chest\")\n    bone(\"forearm.\" + s, k[2], k[4], \"upper_arm.\" + s)\n    bone(\"hand.\" + s, k[4], k[4] + (k[5] - k[4]) * 3, \"forearm.\" + s)\n    g = LEG3[s][:, :3]\n    bone(\"thigh.\" + s, g[0], g[3], \"root\")\n    bone(\"shin.\" + s, g[3], g[5], \"thigh.\" + s)\nbpy.ops.object.mode_set(mode=\"OBJECT\")\n\nW = {}\na_w = {s: arm_mask[s] * sstep(.05, .30, arm_t[s]) for s in \"RL\"}\nfor s in \"RL\":\n    hs = hand * ((X < 90) if s == \"R\" else (X > 110))\n    a_w[s] = np.maximum(a_w[s], hs)\n    lo = sstep(.33, .47, arm_t[s])\n    ha = sstep(.74, .86, arm_t[s])\n    W[\"upper_arm.\" + s] = a_w[s] * (1 - lo)\n    W[\"forearm.\" + s] = a_w[s] * lo * (1 - ha)\n    W[\"hand.\" + s] = a_w[s] * lo * ha\nrest = np.clip(1 - a_w[\"R\"] - a_w[\"L\"], 0, 1)\nleg = rest * sstep(208, 236, Y)\nsideL = sstep(96, 104, X)\nshin = sstep(275, 309, Y)\nfor s, sd in ((\"R\", 1 - sideL), (\"L\", sideL)):\n    W[\"thigh.\" + s] = leg * sd * (1 - shin)\n    W[\"shin.\" + s] = leg * sd * shin\ntrunk = rest - leg\nhd, ch = sstep(86, 60, Y), sstep(150, 108, Y)\nW[\"head\"] = trunk * hd\nW[\"chest\"] = trunk * (1 - hd) * ch\nW[\"spine\"] = trunk * (1 - hd) * (1 - ch)\nfor name, w in W.items():\n    vg = body.vertex_groups.new(name=name)\n    q = np.round(w * 40).astype(int)\n    for lv in range(1, 41):\n        idx = np.nonzero(q == lv)[0]\n        if len(idx):\n            vg.add(idx.tolist(), lv / 40, \"REPLACE\")\nbody.parent = rig\nbody.modifiers.new(\"rig\", \"ARMATURE\").object = rig\n\n# ------------------------------------------------------------------ face (projected through camera)\nbody_polys = [tuple(p.vertices) for p in body_me.polygons]\nbvh = BVHTree.FromPolygons([Vector(c) for c in co], body_polys)\neye_pt = Vector((0, -CAM_DIST, CAM_Z))\n\n\ndef surf(px, py):\n    d = (Vector(P(px, py)) - eye_pt).normalized()\n    hit, nor, _, _ = bvh.ray_cast(eye_pt, d)\n    return hit, nor\n\n\ndef face_object(name, s, mat):\n    m = bpy.data.meshes.new(name)\n    m.from_pydata(s.v, [], s.f)\n    m.polygons.foreach_set(\"use_smooth\", np.ones(len(m.polygons), dtype=bool))\n    m.materials.append(mat)\n    o = bpy.data.objects.new(name, m)\n    creature.objects.link(o)\n    o.vertex_groups.new(name=\"head\").add(list(range(len(m.vertices))), 1.0, \"REPLACE\")\n    o.parent = rig\n    o.modifiers.new(\"rig\", \"ARMATURE\").object = rig\n    return o\n\n\ndef stroke(name, pts, radii, mat, lift=0.0):\n    s = Soup()\n    k = []\n    for (a, b), r in zip(pts, radii):\n        h, n = surf(a, b)\n        k.append([*(h + n * lift), r])\n    s.tube(k, 28, 12)\n    return face_object(name, s, mat)\n\n\nlid_mat = principled(\"eyelid\", (200, 172, 66), .55)\ncrease_mat = principled(\"crease\", (142, 114, 46), .7)\nlip_mat = principled(\"lip\", (222, 172, 74), .55)\nmouth_mat = principled(\"mouth_line\", (104, 72, 34), .7)\nfor s, cx in ((\"R\", 88.5), (\"L\", 117)):\n    c, n = surf(cx, 36.5)\n    ball = Soup()\n    tilt = -n.x / n.y                 # shear the lid so it hugs the curved face\n    ball.ball((0, 0, 0), (.072, .040, .040))\n    ball.v = [(c.x - n.x * .014 + a, c.y - n.y * .014 + b + a * tilt * 1.2 + g * (-n.z / n.y),\n               c.z - n.z * .014 + g) for a, b, g in ball.v]\n    face_object(\"eyelid.\" + s, ball, lid_mat)\n    bvh = BVHTree.FromPolygons(       # creases sit on top of lid + skin\n        [Vector(q) for q in co] + [Vector(q) for q in ball.v],\n        body_polys + [tuple(i + nv for i in f) for f in ball.f])\n    pts = []\n    for u in np.linspace(-1, 1, 7):\n        pts.append((cx + 6.6 * u, 40.2 - 2.4 * u * u))\n    stroke(\"eye_crease.\" + s, pts, (.004, .009, .012, .013, .012, .009, .004), crease_mat, .003)\nmp = [(101.5 + 10 * u, 49.6 - .4 * u * u) for u in np.linspace(-1, 1, 7)]\nstroke(\"mouth_line\", mp, (.004, .007, .009, .009, .009, .007, .004), mouth_mat, .010)\nstroke(\"lip_upper\", [(a, b - 1.6) for a, b in mp], (.006, .012, .016, .017, .016, .012, .006), lip_mat, -.002)\nstroke(\"lip_lower\", [(a, b + 1.8) for a, b in mp], (.006, .012, .017, .019, .017, .012, .006), lip_mat, -.002)\n\n\n# ------------------------------------------------------------------ set\ndef quad(name, vs, mat):\n    m = bpy.data.meshes.new(name)\n    m.from_pydata(vs, [], [(0, 1, 2, 3)])\n    m.materials.append(mat)\n    o = bpy.data.objects.new(name, m)\n    set_col.objects.link(o)\n    return o\n\n\nBACK_Y = 3.0\nk = (CAM_DIST + BACK_Y) / CAM_DIST\nz0, z1 = CAM_Z - 1.47 * k, CAM_Z + 1.47 * k\nbm = bpy.data.materials.new(\"backdrop_glow\")\nbm.use_nodes = True\nnt = bm.node_tree\nnt.nodes.clear()\ngeo = nt.nodes.new(\"ShaderNodeNewGeometry\")\nsep = nt.nodes.new(\"ShaderNodeSeparateXYZ\")\nmr = nt.nodes.new(\"ShaderNodeMapRange\")\nmr.inputs[\"From Min\"].default_value = z1      # top of frame -> 0\nmr.inputs[\"From Max\"].default_value = z0      # bottom of frame -> 1\nramp = nt.nodes.new(\"ShaderNodeValToRGB\")\nstops = [(0, (228, 222, 146)), (20, (236, 230, 156)), (34, (248, 245, 204)), (46, (255, 254, 244)),\n         (120, (255, 255, 253)), (212, (255, 255, 248)), (230, (247, 242, 208)),\n         (250, (226, 219, 172)), (272, (198, 192, 160)), (294, (172, 168, 150))]\nels = ramp.color_ramp.elements\nfor py, c in stops[1:-1]:          # default ramp already has elements at 0 and 1\n    els.new(py / 294)\nfor e_, (py, c) in zip(els, stops):\n    e_.color = rgba(c)\nem = nt.nodes.new(\"ShaderNodeEmission\")\nout = nt.nodes.new(\"ShaderNodeOutputMaterial\")\nnt.links.new(geo.outputs[\"Position\"], sep.inputs[0])\nnt.links.new(sep.outputs[\"Z\"], mr.inputs[\"Value\"])\nnt.links.new(mr.outputs[\"Result\"], ramp.inputs[0])\nnt.links.new(ramp.outputs[\"Color\"], em.inputs[\"Color\"])\nnt.links.new(em.outputs[0], out.inputs[\"Surface\"])\nbd = quad(\"backdrop\", [(-6, BACK_Y, -2), (6, BACK_Y, -2), (6, BACK_Y, 6), (-6, BACK_Y, 6)], bm)\nbd.visible_diffuse = bd.visible_glossy = bd.visible_shadow = False\nfl = quad(\"floor\", [(-6, -4, FLOOR_Z), (6, -4, FLOOR_Z), (6, BACK_Y, FLOOR_Z), (-6, BACK_Y, FLOOR_Z)],\n          principled(\"floor\", (200, 194, 165), .8))\n\n# ------------------------------------------------------------------ lights\nw = bpy.data.worlds.new(\"studio\")\nscene.world = w\nw.use_nodes = True\nbg = w.node_tree.nodes.get(\"Background\") or w.node_tree.nodes.new(\"ShaderNodeBackground\")\nbg.inputs[\"Color\"].default_value = rgba((255, 250, 232))\nbg.inputs[\"Strength\"].default_value = .62\n\n\ndef area(name, loc, target, size, power, color):\n    d = bpy.data.lights.new(name, \"AREA\")\n    d.shape = \"DISK\"\n    d.size, d.energy, d.color = size, power, color\n    o = bpy.data.objects.new(name, d)\n    o.location = loc\n    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat(\"-Z\", \"Y\").to_euler()\n    o.visible_camera = False\n    light_col.objects.link(o)\n\n\narea(\"key\", (2.6, -4.2, 5.2), (-.18, 0, 1.3), 2.5, 210, (1, .97, .90))\narea(\"fill_left\", (-4.2, -2.5, 2.2), (-.18, 0, 1.2), 3, 45, (1, .95, .86))\narea(\"back_rim\", (0, 4.5, 4.0), (-.18, 0, 1.4), 3, 130, (1, .98, .92))\n\n# ------------------------------------------------------------------ camera / render\ncd = bpy.data.cameras.new(\"ref_camera\")\ncam = bpy.data.objects.new(\"ref_camera\", cd)\nscene.collection.objects.link(cam)\ncam.location = (0, -CAM_DIST, CAM_Z)\ncam.rotation_euler = (math.pi / 2, 0, 0)\ncd.sensor_fit = \"VERTICAL\"\ncd.sensor_height = 24\ncd.lens = 24 * CAM_DIST / 2.94\nscene.camera = cam\nscene.render.engine = \"CYCLES\"\nscene.render.resolution_x, scene.render.resolution_y = 240, 294\nscene.render.resolution_percentage = 100\nscene.view_settings.view_transform = \"Standard\"\nscene.view_settings.look = \"None\"\nscene.view_settings.exposure = 0\nscene.view_settings.gamma = 1\n",
+  "script_sha256": "427a47de2f2608b2219efd16d60a96ab3e2a5c96e4f660fddf3ee80c184337bf",
+  "static_gates": [],
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-6",
+    "client": "claude-code 2.1.335",
+    "seconds": 214.2,
+    "turns": 27,
+    "tokens": {
+      "input": 144404,
+      "cached_input": 110857,
+      "cache_write": 33535,
+      "output": 23273,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-6",
+    "cost_usd_reported": 0.7562159,
+    "tools_used": [
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "cost_usd": 0.7562159,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 33535,
+      "cache_read_input_tokens": 110857,
+      "output_tokens": 23273,
+      "output_tokens_details": {
+        "thinking_tokens": 7924
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 33535,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 465,
+          "cache_read_input_tokens": 32155,
+          "cache_creation_input_tokens": 2445,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2445
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "blender_agent": {
+      "tool_calls": 26,
+      "previews": 5,
+      "blender_seconds": 19.69,
+      "budget_exhausted": false,
+      "tools": {
+        "write_scene": 1,
+        "render_preview": 5,
+        "edit_scene": 20
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-6",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--permission-mode",
+      "dontAsk",
+      "--max-turns",
+      "50"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-26T04:43:53Z",
+    "finished_at": "2026-12-26T04:47:28Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

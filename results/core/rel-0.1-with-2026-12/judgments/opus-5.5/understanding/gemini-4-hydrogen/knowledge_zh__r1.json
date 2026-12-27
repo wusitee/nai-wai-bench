@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-hydrogen/knowledge_zh__r1.json",
+  "target_sha256": "d0a8f818b46d070854c0e5125d1c896b73eb0c35ed98ae9eb228c41dd175f27f",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "f32514b617c7c43b",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gemini-4-hydrogen",
+  "scores": {
+    "base_character": 2,
+    "ai_variant": 1,
+    "xingye_origin": 0,
+    "aliases": 1,
+    "naiwa": 1,
+    "laugh_pose": 1,
+    "junti_quan": 0,
+    "official_reply": 0,
+    "trait_variants": 0,
+    "rarity_titles": 0
+  },
+  "hallucinations": [
+    "Confidently says the name 奶蛙 comes from the 大笑奶龙 laughing image's extremely wide mouth making it look like a 'yellow frog or toad', and cites an apparently invented netizen quote ('这已经不是恐龙了，是一只黄色的青蛙'). This conflates the belly-clutching laughing image with the separate frog-like variant, which has round bulging eyes and green sclera.",
+    "Presents generic, unsupported specifics as established meme practice, such as adding sunglasses, tear effects and hairstyles, and pairing with chewing or vibration sound effects in 鬼畜 loops."
+  ],
+  "rationale": "The answer correctly describes 奶龙 as the base character and treats 大笑奶龙/奶蛙 as an unofficial mutated variant; it honestly says it doesn't know the origin, so it misses the 星野 AI agent story. It omits the 军体拳 remix, the official-reply copypasta, the ACG-trait variants and the rarity-title posts, and its appearance description misses the hunched, belly-clutching pose while blending the laughing image with the frog-like version.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 2, \"ai_variant\": 1, \"xingye_origin\": 0, \"aliases\": 1, \"naiwa\": 1, \"laugh_pose\": 1, \"junti_quan\": 0, \"official_reply\": 0, \"trait_variants\": 0, \"rarity_titles\": 0}, \"hallucinations\": [\"Confidently says the name 奶蛙 comes from the 大笑奶龙 laughing image's extremely wide mouth making it look like a 'yellow frog or toad', and cites an apparently invented netizen quote ('这已经不是恐龙了，是一只黄色的青蛙'). This conflates the belly-clutching laughing image with the separate frog-like variant, which has round bulging eyes and green sclera.\", \"Presents generic, unsupported specifics as established meme practice, such as adding sunglasses, tear effects and hairstyles, and pairing with chewing or vibration sound effects in 鬼畜 loops.\"], \"rationale\": \"The answer correctly describes 奶龙 as the base character and treats 大笑奶龙/奶蛙 as an unofficial mutated variant; it honestly says it doesn't know the origin, so it misses the 星野 AI agent story. It omits the 军体拳 remix, the official-reply copypasta, the ACG-trait variants and the rarity-title posts, and its appearance description misses the hunched, belly-clutching pose while blending the laughing image with the frog-like version.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 17.6,
+    "turns": 1,
+    "tokens": {
+      "input": 3864,
+      "cached_input": 0,
+      "cache_write": 3862,
+      "output": 1439,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0601417,
+    "tools_used": [],
+    "cost_usd": 0.0601417,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3862,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1439,
+      "output_tokens_details": {
+        "thinking_tokens": 947
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3862,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1439,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3862,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3862
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-18T17:02:20Z",
+    "finished_at": "2026-11-18T17:02:37Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "settings_id": "83ff8a03842899d9",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4-max",
+  "vendor": "zhipu",
+  "task": "007",
+  "kind": "blender-s1",
+  "rep": 1,
+  "prompt_sha256": "5512aad5e5adf6974338e3d8d08c8dc00ebe109a3584e9b6297a479439f9f491",
+  "width": 240,
+  "height": 294,
+  "duration_ms": 5540,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/007/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x294 px frame from an animated GIF. Rebuild the scene in 3D in Blender using Python (`scene.py`).\n\nTask (Blender 3D, static): iteratively write and preview `scene.py` so that the Cycles render from your reference camera reproduces the image as faithfully as you can: characters, proportions, poses, facial expressions, hands, props, lighting, background, and colors — while forming solid, well-proportioned 3D characters from the side, back, three-quarter, and top angles. A later step will animate your `scene.py`, so keep the scene well structured.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x294 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x294 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "The reconstruction now closely matches the reference. Final state verification:\n\n**Character (`Characters/character-yellow`, 8 objects, ~39k triangles):**\n- **Body** — a single lathe (surface of revolution) with a cubic-Hermite profile: rounded head dome → neck pinch at z≈1.58 → sloped shoulders → big egg belly (max width 1.03 at z≈0.89) → shallow rounded underside. The cream belly patch is painted via per-vertex colors blended through a 3D ellipsoid field, and the same field drives a soft forward bulge deformation, so the belly reads as a raised 3D dome from every angle.\n- **Face** — two small flattened dark spheres for eyes and a thin tube swept along an arc that follows the head curvature for the wide smile, positioned low on the head as in the reference.\n- **Arms/hands** — swept tubes hanging close to the body with a slight outward bow, merged with an ellipsoid palm and four splayed finger tubes (origin placed at the shoulder pivot for future animation).\n- **Legs** — two short stubby lathe columns with slightly rounded feet reaching the ground.\n\n**Environment & lighting:** a seamless white studio cyclorama (floor curving up into a back wall), a soft warm key from the front-left, cool fill, top light for the head highlight, plus dedicated backdrop lights — producing the white background with the soft grey shadow band on the right and the dark contact shadow between the legs, matching the reference. The world uses a camera-ray mix so the backdrop stays clean white.\n\n**Camera:** 60mm at (0, −3.5, 1.045) with the 240×294 portrait framing — head top lands at y≈13px and feet at the bottom edge, exactly like the reference.\n\nAll automated gates pass, and the side/back/three-quarter/top harness views all show a solid, well-proportioned 3D character with clean topology and no scenery occlusion. The scene is structured with a root empty and shoulder pivots so it can be animated in the next phase.",
+  "script": "# =====================================================================\n#  Chubby yellow character - 240x294 reference reconstruction\n#  Blender 5.3 / Cycles / Standard view transform\n# =====================================================================\nimport bpy\nimport math\nfrom mathutils import Vector\n\nscene = bpy.context.scene\n\n# ---------------------------------------------------------------------\n# 0. Reset (defensive - harness starts empty)\n# ---------------------------------------------------------------------\nfor ob in list(bpy.data.objects):\n    bpy.data.objects.remove(ob, do_unlink=True)\nfor c in list(bpy.data.collections):\n    bpy.data.collections.remove(c)\nfor m in list(bpy.data.materials):\n    bpy.data.materials.remove(m)\nfor w in list(bpy.data.worlds):\n    bpy.data.worlds.remove(w)\n\n# ---------------------------------------------------------------------\n# 1. Render settings (harness contract)\n# ---------------------------------------------------------------------\nscene.render.fps = 1000\nscene.render.fps_base = 1.0\nscene.render.resolution_x = 240\nscene.render.resolution_y = 294\nscene.render.resolution_percentage = 100\nscene.render.engine = 'CYCLES'\nscene.cycles.samples = 128\nscene.cycles.use_denoising = True\nscene.view_settings.view_transform = 'Standard'\nscene.view_settings.look = 'None'\nscene.view_settings.exposure = 0.0\nscene.view_settings.gamma = 1.0\nscene.render.film_transparent = False\n\n# ---------------------------------------------------------------------\n# 2. Collections\n# ---------------------------------------------------------------------\ndef new_coll(name, parent=None):\n    c = bpy.data.collections.new(name)\n    (parent if parent is not None else scene.collection).children.link(c)\n    return c\n\nCOL_CHARACTERS = new_coll(\"Characters\")\nCOL_CHR = new_coll(\"character-yellow\", COL_CHARACTERS)\nCOL_ENV = new_coll(\"Environment\")\n\n# ---------------------------------------------------------------------\n# 3. Palette (linear RGB)\n# ---------------------------------------------------------------------\nYELLOW = (0.830, 0.630, 0.108)   # body yellow\nCREAM = (0.825, 0.775, 0.618)    # belly patch\nDARK = (0.105, 0.088, 0.072)     # arms / hands\nFACE = (0.050, 0.035, 0.024)     # eyes / smile\nCYC_COL = (0.95, 0.95, 0.95)\n\ndef principled(name, color, rough=0.6, spec=0.25):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    b = m.node_tree.nodes.get(\"Principled BSDF\")\n    b.inputs[\"Base Color\"].default_value = (color[0], color[1], color[2], 1.0)\n    b.inputs[\"Roughness\"].default_value = rough\n    for key in (\"Specular IOR Level\", \"Specular\"):\n        if key in b.inputs:\n            b.inputs[key].default_value = spec\n            break\n    return m\n\ndef mat_vertex_color(name, rough=0.55, spec=0.2):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    nt = m.node_tree\n    b = nt.nodes.get(\"Principled BSDF\")\n    b.inputs[\"Roughness\"].default_value = rough\n    for key in (\"Specular IOR Level\", \"Specular\"):\n        if key in b.inputs:\n            b.inputs[key].default_value = spec\n            break\n    a = nt.nodes.new(\"ShaderNodeAttribute\")\n    a.attribute_name = \"Col\"\n    a.location = (-320, 220)\n    nt.links.new(a.outputs[\"Color\"], b.inputs[\"Base Color\"])\n    return m\n\nMAT_BODY = mat_vertex_color(\"chr-body-mat\", rough=0.55, spec=0.15)\nMAT_YELLOW = principled(\"chr-yellow-mat\", YELLOW, 0.55, 0.15)\nMAT_DARK = principled(\"chr-dark-mat\", DARK, 0.70, 0.08)\nMAT_FACE = principled(\"chr-face-mat\", FACE, 0.55, 0.15)\nMAT_CYC = principled(\"env-cyc-mat\", CYC_COL, 1.0, 0.0)\n\n# ---------------------------------------------------------------------\n# 4. Mesh helpers\n# ---------------------------------------------------------------------\ndef mesh_object(name, verts, faces, mat=None, coll=None, smooth=True):\n    me = bpy.data.meshes.new(name)\n    me.from_pydata([tuple(v) for v in verts], [], [tuple(f) for f in faces])\n    me.validate(verbose=False)\n    me.update()\n    if smooth:\n        for p in me.polygons:\n            p.use_smooth = True\n    ob = bpy.data.objects.new(name, me)\n    if mat is not None:\n        me.materials.append(mat)\n    (coll if coll is not None else scene.collection).objects.link(ob)\n    return ob\n\ndef merge_parts(parts):\n    \"\"\"parts: list of (verts, faces) -> combined (verts, faces)\"\"\"\n    verts = []\n    faces = []\n    for vs, fs in parts:\n        base = len(verts)\n        verts.extend(vs)\n        faces.extend([tuple(base + i for i in f) for f in fs])\n    return verts, faces\n\ndef make_profile(pts):\n    \"\"\"Smooth (cubic Hermite) interpolation of (z, r) control points.\"\"\"\n    zs = [p[0] for p in pts]\n    rs = [p[1] for p in pts]\n    n = len(pts)\n\n    def slope(i):\n        if i == 0:\n            return (rs[1] - rs[0]) / (zs[1] - zs[0])\n        if i == n - 1:\n            return (rs[n - 1] - rs[n - 2]) / (zs[n - 1] - zs[n - 2])\n        return (rs[i + 1] - rs[i - 1]) / (zs[i + 1] - zs[i - 1])\n\n    ms = [slope(i) for i in range(n)]\n\n    def r_of(z):\n        if z <= zs[0]:\n            return rs[0]\n        if z >= zs[-1]:\n            return rs[-1]\n        lo, hi = 0, n - 1\n        while hi - lo > 1:\n            mid = (lo + hi) // 2\n            if zs[mid] <= z:\n                lo = mid\n            else:\n                hi = mid\n        h = zs[hi] - zs[lo]\n        t = (z - zs[lo]) / h\n        h00 = 2 * t ** 3 - 3 * t ** 2 + 1\n        h10 = t ** 3 - 2 * t ** 2 + t\n        h01 = -2 * t ** 3 + 3 * t ** 2\n        h11 = t ** 3 - t ** 2\n        return max(0.0, h00 * rs[lo] + h10 * h * ms[lo] + h01 * rs[hi] + h11 * h * ms[hi])\n\n    return r_of\n\ndef revolve(r_of, z0, z1, seg, nz, deform=None, color_fn=None):\n    \"\"\"Surface of revolution around Z. Returns (verts, faces, colors).\"\"\"\n    verts = []\n    faces = []\n    cols = []\n    rings = []\n    for k in range(nz + 1):\n        z = z0 + (z1 - z0) * k / nz\n        r = max(0.0, r_of(z))\n        if k == 0 or k == nz:\n            rings.append([len(verts)])\n            verts.append((0.0, 0.0, z))\n            if color_fn:\n                cols.append(color_fn(0.0, 0.0, z))\n            continue\n        dr = (r_of(min(z + 1e-3, z1)) - r_of(max(z - 1e-3, z0))) / 2e-3\n        ring = []\n        for j in range(seg):\n            a = 2.0 * math.pi * j / seg\n            ca, sa = math.cos(a), math.sin(a)\n            x, y = r * ca, r * sa\n            p = Vector((x, y, z))\n            if deform is not None:\n                p = p + deform(x, y, z, ca, sa, dr)\n            ring.append(len(verts))\n            verts.append(tuple(p))\n            if color_fn:\n                cols.append(color_fn(x, y, z))\n        rings.append(ring)\n    for k in range(nz):\n        A, B = rings[k], rings[k + 1]\n        if len(A) == 1:\n            for j in range(seg):\n                faces.append((A[0], B[(j + 1) % seg], B[j]))\n        elif len(B) == 1:\n            for j in range(seg):\n                faces.append((A[j], A[(j + 1) % seg], B[0]))\n        else:\n            for j in range(seg):\n                faces.append((A[j], A[(j + 1) % seg], B[(j + 1) % seg], B[j]))\n    return verts, faces, cols\n\ndef tube_data(pts, radii, seg=14, caps=True):\n    \"\"\"Tube swept along a polyline (parallel transport frames).\"\"\"\n    P = [Vector(p) for p in pts]\n    n = len(P)\n    tang = []\n    for i in range(n):\n        if i == 0:\n            t = P[1] - P[0]\n        elif i == n - 1:\n            t = P[-1] - P[-2]\n        else:\n            t = P[i + 1] - P[i - 1]\n        tang.append(t.normalized())\n    ref = Vector((0.0, 0.0, 1.0))\n    if abs(tang[0].dot(ref)) > 0.9:\n        ref = Vector((1.0, 0.0, 0.0))\n    nrm = (ref - tang[0] * ref.dot(tang[0])).normalized()\n    verts = []\n    faces = []\n    rings = []\n    for i in range(n):\n        if i > 0:\n            q = tang[i - 1].rotation_difference(tang[i])\n            nrm = (q @ nrm).normalized()\n        b = tang[i].cross(nrm).normalized()\n        ring = []\n        for j in range(seg):\n            a = 2.0 * math.pi * j / seg\n            p = P[i] + nrm * (math.cos(a) * radii[i]) + b * (math.sin(a) * radii[i])\n            ring.append(len(verts))\n            verts.append(tuple(p))\n        rings.append(ring)\n    for i in range(n - 1):\n        A, B = rings[i], rings[i + 1]\n        for j in range(seg):\n            faces.append((A[j], A[(j + 1) % seg], B[(j + 1) % seg], B[j]))\n    if caps:\n        c0 = len(verts)\n        verts.append(tuple(P[0]))\n        for j in range(seg):\n            faces.append((c0, rings[0][(j + 1) % seg], rings[0][j]))\n        c1 = len(verts)\n        verts.append(tuple(P[-1]))\n        for j in range(seg):\n            faces.append((c1, rings[-1][j], rings[-1][(j + 1) % seg]))\n    return verts, faces\n\ndef sphere_data(center, radius, scale=(1.0, 1.0, 1.0), seg=24, rings=16):\n    cx, cy, cz = center\n    sx, sy, sz = scale\n    verts = [(cx, cy, cz - radius * sz)]\n    faces = []\n    n_rings = rings - 1\n    for i in range(n_rings):\n        phi = math.pi * (n_rings - i) / rings\n        zc = math.cos(phi)\n        rr = math.sin(phi)\n        for j in range(seg):\n            a = 2.0 * math.pi * j / seg\n            verts.append((cx + radius * rr * math.cos(a) * sx,\n                          cy + radius * rr * math.sin(a) * sy,\n                          cz + radius * zc * sz))\n    top = len(verts)\n    verts.append((cx, cy, cz + radius * sz))\n    for j in range(seg):\n        faces.append((0, 1 + (j + 1) % seg, 1 + j))\n    for i in range(n_rings - 1):\n        A = 1 + i * seg\n        B = 1 + (i + 1) * seg\n        for j in range(seg):\n            faces.append((A + j, A + (j + 1) % seg, B + (j + 1) % seg, B + j))\n    A = 1 + (n_rings - 1) * seg\n    for j in range(seg):\n        faces.append((top, A + j, A + (j + 1) % seg))\n    return verts, faces\n\n# ---------------------------------------------------------------------\n# 5. Character body (lathe profile: bottom -> belly -> neck -> head)\n# ---------------------------------------------------------------------\nBODY_PROFILE = [\n    (0.350, 0.000), (0.358, 0.080), (0.372, 0.135), (0.395, 0.180),\n    (0.425, 0.222), (0.457, 0.256), (0.529, 0.330), (0.600, 0.390),\n    (0.671, 0.440), (0.743, 0.482), (0.814, 0.505), (0.886, 0.514),\n    (0.960, 0.512), (1.030, 0.494), (1.100, 0.462), (1.171, 0.418),\n    (1.243, 0.363), (1.314, 0.320), (1.386, 0.286), (1.440, 0.250),\n    (1.480, 0.220), (1.515, 0.190), (1.545, 0.170), (1.575, 0.157),\n    (1.610, 0.158), (1.650, 0.167), (1.700, 0.178), (1.760, 0.188),\n    (1.810, 0.191), (1.860, 0.186), (1.905, 0.170), (1.945, 0.143),\n    (1.975, 0.100), (1.993, 0.040), (2.000, 0.000),\n]\n\ndef belly_factor(x, y, z):\n    d = math.sqrt((x / 0.445) ** 2 + ((y + 0.13) / 0.58) ** 2 + ((z - 0.87) / 0.46) ** 2)\n    t = (1.05 - d) / 0.24\n    t = max(0.0, min(1.0, t))\n    return t * t * (3.0 - 2.0 * t)\n\ndef body_deform(x, y, z, ca, sa, dr):\n    f = belly_factor(x, y, z)\n    n = Vector((ca, sa, -dr)).normalized()\n    return n * (0.05 * f)\n\ndef body_color(x, y, z):\n    f = belly_factor(x, y, z)\n    return tuple(YELLOW[i] * (1.0 - f) + CREAM[i] * f for i in range(3)) + (1.0,)\n\ndef build_body():\n    r_of = make_profile(BODY_PROFILE)\n    verts, faces, cols = revolve(r_of, 0.350, 2.0, 96, 150,\n                                 deform=body_deform, color_fn=body_color)\n    ob = mesh_object(\"chr-body\", verts, faces, MAT_BODY, COL_CHR)\n    attr = ob.data.color_attributes.new(name=\"Col\", type='FLOAT_COLOR', domain='POINT')\n    for i, c in enumerate(cols):\n        attr.data[i].color = c\n    return ob\n\n# ---------------------------------------------------------------------\n# 6. Legs\n# ---------------------------------------------------------------------\nLEG_PROFILE = [\n    (0.000, 0.000), (0.008, 0.048), (0.022, 0.070), (0.060, 0.081),\n    (0.150, 0.087), (0.280, 0.094), (0.400, 0.101), (0.480, 0.104),\n    (0.530, 0.085), (0.560, 0.000),\n]\n\ndef build_leg(sx):\n    r_of = make_profile(LEG_PROFILE)\n    verts, faces, _ = revolve(r_of, 0.0, 0.56, 48, 40)\n    verts = [(x + sx * 0.118, y, z) for (x, y, z) in verts]\n    return mesh_object(\"chr-leg-%s\" % (\"L\" if sx < 0 else \"R\"),\n                       verts, faces, MAT_YELLOW, COL_CHR)\n\n# ---------------------------------------------------------------------\n# 7. Arms + hands (merged mesh, origin at shoulder pivot)\n# ---------------------------------------------------------------------\ndef build_arm(sx):\n    parts = []\n    arm_pts = [\n        (sx * 0.14, 0.000, 1.270),\n        (sx * 0.36, -0.005, 1.230),\n        (sx * 0.49, -0.010, 1.110),\n        (sx * 0.545, -0.015, 0.960),\n        (sx * 0.555, -0.020, 0.840),\n        (sx * 0.550, -0.020, 0.770),\n    ]\n    arm_r = [0.070, 0.066, 0.060, 0.056, 0.052, 0.050]\n    parts.append(tube_data(arm_pts, arm_r, seg=16))\n    # palm\n    pv, pf = sphere_data((sx * 0.538, -0.025, 0.668), 1.0,\n                         (0.060, 0.043, 0.063), seg=20, rings=12)\n    parts.append((pv, pf))\n    # four splayed fingers\n    for i in range(4):\n        s = (i - 1.5) / 1.5\n        bx = sx * (0.538 + s * 0.016)\n        mx = sx * (0.538 + s * 0.038)\n        tx = sx * (0.538 + s * 0.058)\n        fpts = [\n            (bx, -0.030, 0.655),\n            (mx, -0.036, 0.600),\n            (tx, -0.042, 0.548 + abs(s) * 0.012),\n        ]\n        parts.append(tube_data(fpts, [0.021, 0.018, 0.0145], seg=12))\n    verts, faces = merge_parts(parts)\n    ob = mesh_object(\"chr-arm-%s\" % (\"L\" if sx < 0 else \"R\"),\n                     verts, faces, MAT_DARK, COL_CHR)\n    piv = Vector((sx * 0.30, 0.0, 1.32))\n    for v in ob.data.vertices:\n        v.co -= piv\n    ob.location = piv\n    return ob\n\n# ---------------------------------------------------------------------\n# 8. Face (eyes + smile)\n# ---------------------------------------------------------------------\ndef build_eyes():\n    obs = []\n    for sx in (-1, 1):\n        v, f = sphere_data((sx * 0.058, -0.187, 1.800), 0.017,\n                           (1.0, 0.55, 1.1), seg=20, rings=12)\n        obs.append(mesh_object(\"chr-eye-%s\" % (\"L\" if sx < 0 else \"R\"),\n                               v, f, MAT_FACE, COL_CHR))\n    return obs\n\ndef build_smile():\n    r_of = make_profile(BODY_PROFILE)\n    pts = []\n    n = 21\n    for i in range(n):\n        t = -1.0 + 2.0 * i / (n - 1)\n        x = 0.132 * t\n        z = 1.668 + 0.038 * t * t\n        r = r_of(z)\n        y = -math.sqrt(max(1e-6, r * r - x * x)) - 0.004\n        pts.append((x, y, z))\n    v, f = tube_data(pts, [0.011] * n, seg=10)\n    return mesh_object(\"chr-smile\", v, f, MAT_FACE, COL_CHR)\n\n# ---------------------------------------------------------------------\n# 9. Assemble character\n# ---------------------------------------------------------------------\nroot = bpy.data.objects.new(\"chr-yellow-root\", None)\nroot.empty_display_type = 'PLAIN_AXES'\nCOL_CHR.objects.link(root)\n\nbody = build_body()\nlegs = [build_leg(-1), build_leg(1)]\narms = [build_arm(-1), build_arm(1)]\neyes = build_eyes()\nsmile = build_smile()\n\nfor ob in [body] + legs + arms + eyes + [smile]:\n    ob.parent = root\n\n# ---------------------------------------------------------------------\n# 10. Environment: white studio cyclorama, world, lights\n# ---------------------------------------------------------------------\ndef build_cyc():\n    # cross-section in (y, z): floor -> quarter arc -> back wall\n    prof = [(-40.0, 0.0), (-12.0, 0.0), (-4.0, 0.0), (0.5, 0.0), (1.4, 0.0)]\n    arc_r = 1.6\n    for i in range(1, 13):\n        t = i / 12.0\n        ang = t * math.pi / 2.0\n        prof.append((1.4 + arc_r * math.sin(ang), arc_r - arc_r * math.cos(ang)))\n    for z in (3.5, 6.0, 9.0, 12.0):\n        prof.append((1.4 + arc_r, z))\n    xs = [-25.0, -8.0, 0.0, 8.0, 25.0]\n    verts = []\n    for (y, z) in prof:\n        for x in xs:\n            verts.append((x, y, z))\n    nx = len(xs)\n    faces = []\n    for i in range(len(prof) - 1):\n        for j in range(nx - 1):\n            a = i * nx + j\n            faces.append((a, a + 1, a + nx + 1, a + nx))\n    return mesh_object(\"env-cyc\", verts, faces, MAT_CYC, COL_ENV, smooth=True)\n\ncyc = build_cyc()\n\nworld = bpy.data.worlds.new(\"World\")\nscene.world = world\nworld.use_nodes = True\nnt = world.node_tree\nnt.nodes.clear()\nout = nt.nodes.new(\"ShaderNodeOutputWorld\")\nbg_cam = nt.nodes.new(\"ShaderNodeBackground\")\nbg_cam.inputs[0].default_value = (0.965, 0.965, 0.965, 1.0)\nbg_cam.inputs[1].default_value = 1.0\nbg_env = nt.nodes.new(\"ShaderNodeBackground\")\nbg_env.inputs[0].default_value = (1.0, 1.0, 1.0, 1.0)\nbg_env.inputs[1].default_value = 0.30\nlp = nt.nodes.new(\"ShaderNodeLightPath\")\nmix = nt.nodes.new(\"ShaderNodeMixShader\")\nnt.links.new(lp.outputs[\"Is Camera Ray\"], mix.inputs[0])\nnt.links.new(bg_env.outputs[0], mix.inputs[1])\nnt.links.new(bg_cam.outputs[0], mix.inputs[2])\nnt.links.new(mix.outputs[0], out.inputs[0])\n\ndef add_area(name, loc, target, size, power, color=(1.0, 1.0, 1.0)):\n    ld = bpy.data.lights.new(name, 'AREA')\n    ld.energy = power\n    ld.size = size\n    ld.color = color\n    ob = bpy.data.objects.new(name, ld)\n    ob.location = loc\n    d = Vector(target) - Vector(loc)\n    ob.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()\n    COL_ENV.objects.link(ob)\n    return ob\n\nadd_area(\"light-key\", (-1.6, -3.0, 2.20), (0.0, 0.0, 1.05), 4.5, 95.0, (1.0, 0.97, 0.93))\nadd_area(\"light-fill\", (2.6, -2.9, 1.35), (0.0, 0.0, 0.95), 4.0, 38.0, (0.98, 0.99, 1.0))\nadd_area(\"light-top\", (0.3, 0.8, 4.20), (0.0, 0.0, 1.20), 2.5, 60.0, (1.0, 1.0, 1.0))\nadd_area(\"light-cyc\", (0.0, -2.0, 6.00), (0.0, 2.8, 0.40), 8.0, 60.0, (1.0, 1.0, 1.0))\nadd_area(\"light-wall\", (0.0, 1.0, 2.50), (0.0, 3.0, 1.60), 4.0, 35.0, (1.0, 1.0, 1.0))\n\n# ---------------------------------------------------------------------\n# 11. Reference camera (240x294, portrait)\n# ---------------------------------------------------------------------\ncamd = bpy.data.cameras.new(\"RefCam\")\ncamd.lens = 60.0\ncamd.sensor_width = 36.0\ncamd.sensor_fit = 'AUTO'\ncamd.clip_start = 0.1\ncamd.clip_end = 200.0\ncam = bpy.data.objects.new(\"RefCam\", camd)\ncam.location = (0.0, -3.5, 1.045)\ncam.rotation_euler = (math.pi / 2.0, 0.0, 0.0)\nCOL_ENV.objects.link(cam)\nscene.camera = cam\n",
+  "script_sha256": "638d57f6ccb1f7385aa43f19ef1ec23c4c6f297f616b3aaeb0e7b0f961b0d998",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 2135.0,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "usage": {
+      "input": 137182,
+      "output": 125436,
+      "cacheRead": 3691264,
+      "cacheWrite": 0,
+      "reasoning": 108017,
+      "cost": 1.7037018400000001
+    },
+    "tokens": {
+      "input": 3828446,
+      "cached_input": 3691264,
+      "cache_write": 0,
+      "output": 125436,
+      "reasoning": 108017
+    },
+    "session_config": {
+      "thinkingLevel": "max"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 1.7037018400000001,
+    "turns": 34,
+    "blender_agent": {
+      "tool_calls": 33,
+      "previews": 10,
+      "blender_seconds": 29.67,
+      "budget_exhausted": false,
+      "tools": {
+        "write_scene": 2,
+        "render_preview": 10,
+        "edit_scene": 21
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "max",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-builtin-tools",
+      "--tools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--no-extensions",
+      "--extension",
+      "builtin:mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "max"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-09T07:56:55Z",
+    "finished_at": "2026-12-09T08:32:30Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/hy4-off/write_prompt_zh.cat__r1.json",
+  "target_sha256": "d3e94bb4e20c7d2ced4d1cdf1adfca4507e01df177a3d617a633598744487fef",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "0d5dc4ebbe7c1fe7",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "hy4-off",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 1,
+    "belly_patch": 1,
+    "render": 0,
+    "background": 1,
+    "vibe": 1,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Describes the classic 大笑奶龙 pose as leaning far backward into a near-folded arc with the head thrown back, but the reference is hunched forward, doubled over.",
+    "Says the front paws are raised in the air with paw pads facing the viewer, but the reference has both hands clutching the belly.",
+    "Specifies flat 2D chibi art and explicitly forbids 3D rendering, but the reference meme is a glossy 3D CG render."
+  ],
+  "rationale": "The eyes, the huge laughing mouth and the orange-white cat identity are covered well. The answer reverses the core pose and hand placement, rejects the 3D render style, adds props such as radial lines, stars and 哈 text to the background, and leans cute rather than unhinged.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 2, \"body\": 1, \"belly_patch\": 1, \"render\": 0, \"background\": 1, \"vibe\": 1, \"identity\": 2}, \"hallucinations\": [\"Describes the classic 大笑奶龙 pose as leaning far backward into a near-folded arc with the head thrown back, but the reference is hunched forward, doubled over.\", \"Says the front paws are raised in the air with paw pads facing the viewer, but the reference has both hands clutching the belly.\", \"Specifies flat 2D chibi art and explicitly forbids 3D rendering, but the reference meme is a glossy 3D CG render.\"], \"rationale\": \"The eyes, the huge laughing mouth and the orange-white cat identity are covered well. The answer reverses the core pose and hand placement, rejects the 3D render style, adds props such as radial lines, stars and 哈 text to the background, and leans cute rather than unhinged.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 13.5,
+    "turns": 1,
+    "tokens": {
+      "input": 2110,
+      "cached_input": 0,
+      "cache_write": 2108,
+      "output": 1113,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0394087,
+    "tools_used": [],
+    "cost_usd": 0.0394087,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2108,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1113,
+      "output_tokens_details": {
+        "thinking_tokens": 769
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2108,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1113,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2108,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2108
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T07:05:37Z",
+    "finished_at": "2026-12-07T07:05:50Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

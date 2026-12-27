@@ -1,0 +1,117 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-xhigh/describe__r1.json",
+  "target_sha256": "5b316b8fec7ed5117dd89ab6b2e7b8b8348d7ebb3f68feda4371a01a73da00f1",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "265538e3ca27a9c8",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "glm-5.4-xhigh",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 2,
+    "belly_patch": 2,
+    "render": 1,
+    "background": 2,
+    "vibe": 0
+  },
+  "hallucinations": [
+    "States confidently that the head is thrown far back with nostrils nearly pointing at the sky, which contradicts the hunched-forward, doubled-over pose",
+    "States the body leans backward with the belly pushed out, which contradicts the forward bend with knees slightly bent",
+    "Claims netizens mock it for laughing 'like a rooster crowing' (像打鸣) because of the upturned head, which appears fabricated to support the wrong pose",
+    "Describes the surface as matte rubber with no strong highlights, which contradicts the glossy render"
+  ],
+  "rationale": "The answer correctly covers the closed arc eyes, huge open mouth, neckless pear-shaped body, pale belly patch, 3D CG render and plain background. However, it gets the core pose backwards (head thrown back instead of hunched forward), misses the hands clutching the belly, describes a matte rather than glossy surface, and frames the image as cute rather than absurd 抽象 meme energy.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 1, \"body\": 2, \"belly_patch\": 2, \"render\": 1, \"background\": 2, \"vibe\": 0}, \"hallucinations\": [\"States confidently that the head is thrown far back with nostrils nearly pointing at the sky, which contradicts the hunched-forward, doubled-over pose\", \"States the body leans backward with the belly pushed out, which contradicts the forward bend with knees slightly bent\", \"Claims netizens mock it for laughing 'like a rooster crowing' (像打鸣) because of the upturned head, which appears fabricated to support the wrong pose\", \"Describes the surface as matte rubber with no strong highlights, which contradicts the glossy render\"], \"rationale\": \"The answer correctly covers the closed arc eyes, huge open mouth, neckless pear-shaped body, pale belly patch, 3D CG render and plain background. However, it gets the core pose backwards (head thrown back instead of hunched forward), misses the hands clutching the belly, describes a matte rather than glossy surface, and frames the image as cute rather than absurd 抽象 meme energy.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 13.2,
+    "turns": 1,
+    "tokens": {
+      "input": 2842,
+      "cached_input": 0,
+      "cache_write": 2840,
+      "output": 924,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0415574,
+    "tools_used": [],
+    "cost_usd": 0.0415574,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2840,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 924,
+      "output_tokens_details": {
+        "thinking_tokens": 518
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2840,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 924,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2840,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2840
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T07:08:04Z",
+    "finished_at": "2026-12-07T07:08:18Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "settings_id": "83ff8a03842899d9",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4-max",
+  "vendor": "zhipu",
+  "task": "001",
+  "kind": "blender-s1",
+  "rep": 1,
+  "prompt_sha256": "3d6131f61b5a5896e2de03e0215d51589c46d70936b0bebd00cc155cc03bcb19",
+  "width": 240,
+  "height": 242,
+  "duration_ms": 1500,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/001/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x242 px frame from an animated GIF. Rebuild the scene in 3D in Blender using Python (`scene.py`).\n\nTask (Blender 3D, static): iteratively write and preview `scene.py` so that the Cycles render from your reference camera reproduces the image as faithfully as you can: characters, proportions, poses, facial expressions, hands, props, lighting, background, and colors — while forming solid, well-proportioned 3D characters from the side, back, three-quarter, and top angles. A later step will animate your `scene.py`, so keep the scene well structured.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x242 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x242 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "The scene is complete and all automated gates pass. The final render reproduces the reference frame faithfully:\n\n**What was built (`scene.py`, ~15 KB):**\n\n- **Characters** — `Characters/character-left` and `Characters/character-right` collections, each a solid multi-part bean character (head + body ellipsoids forming a pear/bean silhouette, cream belly patch, glossy dark oval eyes with white emissive catchlights, mouth, stubby legs, tapered capsule arms with mitten hands and fingers). Each character's parts are parented to a named root empty (keep-transform), so every character is one clean movable hierarchy for the later animation step.\n  - **Left character**: bent forward over its desk, pencil in hand writing on an open notebook, other arm resting at the desk edge.\n  - **Right character**: turned ~55° toward its friend with a lean, wide open grin with tongue, one arm reaching over the left character's shoulder (hand + spread fingers resting on it), the other arm down to the desk paper.\n- **Props**: two wooden desks with legs/rails, an open notebook (blue cover, tilted pages with writing lines), loose paper stacks, three pencils (eraser, wood cone, graphite tip) — one held writing, two lying on the desks.\n- **Background**: warm beige wall, dark-green chalkboard with wooden frame and chalk tray in the upper left, wooden floor.\n- **Lighting/camera**: soft warm key from the front-left, cool fill, back rim light (so the characters read from every angle), wall wash, warm ambient world; 52 mm reference camera at (0, −3.2, 1.35) matched to the reference framing (head tops ~5% from the top, desk line ~76%, chalkboard occupying the top-left corner).\n- **Contract compliance**: Cycles + Standard view transform (look None, exposure 0, gamma 1), 240×242 px, fps timing untouched, reference camera assigned, no external assets, everything procedural.\n\nThe side, back, three-quarter, and top harness views all show well-proportioned, solid 3D characters with no flattening or holes.",
+  "script": "import bpy\nimport math\nfrom mathutils import Vector, Matrix, Euler\n\nRAD = math.radians\n\n# ------------------------------------------------------------------\n# 0. CLEAN SLATE\n# ------------------------------------------------------------------\nfor ob in list(bpy.data.objects):\n    bpy.data.objects.remove(ob, do_unlink=True)\nfor c in list(bpy.data.collections):\n    bpy.data.collections.remove(c)\nfor m in list(bpy.data.materials):\n    bpy.data.materials.remove(m)\nfor me in list(bpy.data.meshes):\n    bpy.data.meshes.remove(me)\nfor cd in list(bpy.data.cameras):\n    bpy.data.cameras.remove(cd)\nfor lt in list(bpy.data.lights):\n    bpy.data.lights.remove(lt)\nfor wd in list(bpy.data.worlds):\n    bpy.data.worlds.remove(wd)\n\nscene = bpy.context.scene\n\n# ------------------------------------------------------------------\n# 1. RENDER SETTINGS (fps timing left untouched)\n# ------------------------------------------------------------------\nscene.render.engine = 'CYCLES'\nscene.render.resolution_x = 240\nscene.render.resolution_y = 242\nscene.render.resolution_percentage = 100\nscene.view_settings.view_transform = 'Standard'\nscene.view_settings.look = 'None'\nscene.view_settings.exposure = 0.0\nscene.view_settings.gamma = 1.0\nscene.render.film_transparent = False\nscene.cycles.samples = 64\ntry:\n    scene.cycles.use_denoising = True\nexcept Exception:\n    pass\n\n# ------------------------------------------------------------------\n# 2. COLLECTIONS\n# ------------------------------------------------------------------\ndef make_coll(name, parent):\n    c = bpy.data.collections.new(name)\n    parent.children.link(c)\n    return c\n\nENV = make_coll(\"Environment\", scene.collection)\nCHARS = make_coll(\"Characters\", scene.collection)\nLC = make_coll(\"character-left\", CHARS)\nRC = make_coll(\"character-right\", CHARS)\n\n# ------------------------------------------------------------------\n# 3. MATERIALS\n# ------------------------------------------------------------------\ndef mat(name, col, rough=0.5, metal=0.0, emit=None, es=0.0):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    nt = m.node_tree\n    b = None\n    for n in nt.nodes:\n        if n.type == 'BSDF_PRINCIPLED':\n            b = n\n            break\n    b.inputs['Base Color'].default_value = (col[0], col[1], col[2], 1.0)\n    b.inputs['Roughness'].default_value = rough\n    b.inputs['Metallic'].default_value = metal\n    if emit is not None:\n        try:\n            b.inputs['Emission Color'].default_value = (emit[0], emit[1], emit[2], 1.0)\n            b.inputs['Emission Strength'].default_value = es\n        except Exception:\n            pass\n    return m\n\nM = {}\nM['yellow']    = mat('skin_yellow',    (0.90, 0.47, 0.035), 0.45)\nM['cream']     = mat('belly_cream',    (0.94, 0.83, 0.62), 0.55)\nM['eye']       = mat('eye_dark',       (0.030, 0.017, 0.010), 0.10)\nM['white']     = mat('eye_catchlight', (1.0, 1.0, 1.0), 0.20, emit=(1, 1, 1), es=1.0)\nM['mouth']     = mat('mouth_dark',     (0.110, 0.026, 0.018), 0.35)\nM['tongue']    = mat('tongue_pink',    (0.70, 0.20, 0.16), 0.40)\nM['wood']      = mat('desk_wood',      (0.32, 0.120, 0.040), 0.50)\nM['wood_dark'] = mat('desk_wood_dark', (0.16, 0.060, 0.026), 0.55)\nM['paper']     = mat('paper_white',    (0.90, 0.885, 0.830), 0.85)\nM['cover']     = mat('book_cover',     (0.40, 0.50, 0.64), 0.60)\nM['line']      = mat('writing_line',   (0.42, 0.40, 0.36), 0.90)\nM['pencil']    = mat('pencil_body',    (0.88, 0.40, 0.035), 0.35)\nM['eraser']    = mat('pencil_eraser',  (0.82, 0.30, 0.28), 0.60)\nM['pwood']     = mat('pencil_wood',    (0.76, 0.53, 0.30), 0.70)\nM['lead']      = mat('pencil_lead',    (0.055, 0.055, 0.060), 0.40)\nM['wall']      = mat('wall_beige',     (0.58, 0.44, 0.27), 0.90)\nM['board']     = mat('chalkboard',     (0.022, 0.075, 0.062), 0.85)\nM['frame']     = mat('board_frame',    (0.33, 0.20, 0.11), 0.60)\nM['floor']     = mat('floor_wood',     (0.40, 0.29, 0.19), 0.80)\n\n# ------------------------------------------------------------------\n# 4. GEOMETRY HELPERS\n# ------------------------------------------------------------------\ndef finish(obj, name, m, coll, smooth=True):\n    obj.name = name\n    if m is not None:\n        obj.data.materials.append(m)\n    if smooth and obj.type == 'MESH':\n        for p in obj.data.polygons:\n            p.use_smooth = True\n    for c in list(obj.users_collection):\n        c.objects.unlink(obj)\n    coll.objects.link(obj)\n    return obj\n\ndef sphere(name, loc, scl, m, coll, rot=(0.0, 0.0, 0.0), seg=40, ring=20):\n    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=ring, radius=1.0, location=loc)\n    o = bpy.context.active_object\n    o.scale = scl\n    o.rotation_euler = Euler(rot, 'XYZ')\n    return finish(o, name, m, coll)\n\ndef box(name, loc, size, m, coll, rot=(0.0, 0.0, 0.0)):\n    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)\n    o = bpy.context.active_object\n    o.scale = size\n    o.rotation_euler = Euler(rot, 'XYZ')\n    return finish(o, name, m, coll, smooth=False)\n\ndef limb(name, p1, p2, r1, r2, m, coll):\n    p1 = Vector(p1); p2 = Vector(p2)\n    d = p2 - p1\n    L = d.length\n    if L < 1e-6:\n        return\n    mid = (p1 + p2) * 0.5\n    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r1, radius2=r2, depth=L, location=mid)\n    o = bpy.context.active_object\n    o.rotation_mode = 'QUATERNION'\n    o.rotation_quaternion = d.to_track_quat('Z', 'Y')\n    finish(o, name, m, coll)\n    sphere(name + \"_capA\", p1, (r1, r1, r1), m, coll, seg=20, ring=10)\n    sphere(name + \"_capB\", p2, (r2, r2, r2), m, coll, seg=20, ring=10)\n    return o\n\ndef pencil(name, base, tip, coll):\n    base = Vector(base); tip = Vector(tip)\n    d = tip - base\n    L = d.length\n    u = d.normalized()\n    q = u.to_track_quat('Z', 'Y')\n    def seg(nm, f0, f1, r0, r1, mm):\n        c = base + u * (L * (f0 + f1) * 0.5)\n        bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=r0, radius2=r1,\n                                        depth=L * (f1 - f0), location=c)\n        o = bpy.context.active_object\n        o.rotation_mode = 'QUATERNION'\n        o.rotation_quaternion = q\n        finish(o, nm, mm, coll)\n    seg(name + \"_eraser\", 0.000, 0.120, 0.022, 0.022, M['eraser'])\n    seg(name + \"_body\",   0.120, 0.800, 0.020, 0.020, M['pencil'])\n    seg(name + \"_wood\",   0.800, 0.945, 0.020, 0.006, M['pwood'])\n    seg(name + \"_lead\",   0.945, 1.000, 0.006, 0.0015, M['lead'])\n\ndef area_light(name, loc, target, energy, size, color=(1.0, 1.0, 1.0)):\n    ld = bpy.data.lights.new(name, type='AREA')\n    ld.energy = energy\n    ld.size = size\n    ld.color = color\n    lo = bpy.data.objects.new(name, ld)\n    ENV.objects.link(lo)\n    lo.location = loc\n    lo.rotation_mode = 'QUATERNION'\n    lo.rotation_quaternion = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y')\n    return lo\n\n# ------------------------------------------------------------------\n# 5. CAMERA + LIGHTS + WORLD\n# ------------------------------------------------------------------\nCAM_LOC = Vector((0.0, -3.2, 1.35))\nCAM_TARGET = Vector((0.0, 0.0, 0.55))\nKEY_POS = Vector((-2.0, -2.4, 2.6))\n\ncam_data = bpy.data.cameras.new(\"RefCamera\")\ncam_data.lens = 52.0\ncam_data.sensor_width = 36.0\ncam_obj = bpy.data.objects.new(\"RefCamera\", cam_data)\nscene.collection.objects.link(cam_obj)\ncam_obj.location = CAM_LOC\ncam_obj.rotation_mode = 'QUATERNION'\ncam_obj.rotation_quaternion = (CAM_TARGET - CAM_LOC).to_track_quat('-Z', 'Y')\nscene.camera = cam_obj\n\narea_light(\"key_light\",  KEY_POS,          (0.0, -0.6, 0.95), 172.0, 2.2, (1.0, 0.93, 0.82))\narea_light(\"fill_light\", (2.6, -2.2, 1.6), (0.0, -0.6, 0.80),  48.0, 3.0, (0.95, 0.92, 0.88))\narea_light(\"rim_light\",  (0.6, 2.0, 2.6),  (0.0, 0.0, 1.10),  110.0, 2.0, (1.0, 0.96, 0.88))\narea_light(\"wall_light\", (0.0, -0.8, 3.4), (0.0, 2.45, 1.40),  85.0, 5.0, (1.0, 0.94, 0.84))\n\nworld = bpy.data.worlds.new(\"World\")\nscene.world = world\nworld.use_nodes = True\nbg = world.node_tree.nodes['Background']\nbg.inputs[0].default_value = (0.55, 0.44, 0.30, 1.0)\nbg.inputs[1].default_value = 0.28\n\n# ------------------------------------------------------------------\n# 6. ENVIRONMENT\n# ------------------------------------------------------------------\nbox(\"floor\", (0.0, -1.2, -0.06), (18.0, 14.0, 0.12), M['floor'], ENV)\nbox(\"wall_back\", (0.0, 2.56, 2.2), (18.0, 0.16, 5.0), M['wall'], ENV)\n# chalkboard (upper-left background) + wooden frame and tray\nbox(\"board_frame\", (-1.55, 2.47, 1.435), (3.00, 0.06, 0.87), M['frame'], ENV)\nbox(\"chalkboard\", (-1.55, 2.44, 1.405), (2.86, 0.06, 0.69), M['board'], ENV)\nbox(\"chalk_tray\", (-1.55, 2.40, 1.03), (3.00, 0.16, 0.06), M['frame'], ENV)\n\ndef build_desk(cx, w):\n    box(\"desk_top\", (cx, -2.07, 0.475), (w, 1.50, 0.05), M['wood'], ENV)\n    lx = w / 2 - 0.09\n    for sx in (-1, 1):\n        for sy in (-1, 1):\n            box(\"desk_leg\", (cx + sx * lx, -2.07 + sy * 0.66, 0.225),\n                (0.07, 0.07, 0.45), M['wood_dark'], ENV)\n    box(\"desk_rail\", (cx, -2.72, 0.42), (w - 0.12, 0.05, 0.08), M['wood_dark'], ENV)\n\nbuild_desk(-0.78, 1.55)\nbuild_desk(0.78, 1.55)\n\n# ---- open notebook on the left desk ----\nBOOK_C = Vector((-0.28, -1.62, 0.0))\nBOOK_RZ = RAD(18)\n\ndef bpos(lx, ly, lz):\n    v = Matrix.Rotation(BOOK_RZ, 3, 'Z') @ Vector((lx, ly, 0.0))\n    return (BOOK_C.x + v.x, BOOK_C.y + v.y, lz)\n\nbox(\"book_cover\", bpos(0, 0, 0.512), (0.54, 0.42, 0.024), M['cover'], ENV, rot=(0, 0, BOOK_RZ))\nfor sgn, ry in ((1, RAD(-9)), (-1, RAD(9))):\n    box(\"book_page\", bpos(sgn * 0.118, 0, 0.5445), (0.24, 0.40, 0.016),\n        M['paper'], ENV, rot=(0, ry, BOOK_RZ))\n    for i, y in enumerate((-0.14, -0.07, 0.0, 0.07, 0.14)):\n        z = 0.531 + 0.128 * math.tan(RAD(9))\n        box(\"book_line\", bpos(sgn * 0.128, y, z), (0.16, 0.012, 0.003),\n            M['line'], ENV, rot=(0, -sgn * RAD(9), BOOK_RZ))\n\n# ---- loose papers ----\nbox(\"paper_right\",  (0.43, -1.62, 0.504), (0.34, 0.44, 0.008), M['paper'], ENV, rot=(0, 0, RAD(-15)))\nbox(\"paper_right2\", (0.46, -1.60, 0.510), (0.34, 0.44, 0.008), M['paper'], ENV, rot=(0, 0, RAD(-24)))\n\n# ---- pencils lying on the desks ----\npencil(\"pencil_flat\", (-0.34, -1.78, 0.522), (-0.06, -1.86, 0.522), ENV)\npencil(\"pencil_right\", (0.34, -1.50, 0.527), (0.48, -1.82, 0.527), ENV)\n\n# ------------------------------------------------------------------\n# 7. LEFT CHARACTER  (the writer, bent over the notebook)\n# ------------------------------------------------------------------\nL_ROOT = Vector((-0.46, -0.50, 0.85))\nL_ROT = (RAD(20), 0.0, RAD(4))\nL_R = Euler(L_ROT, 'XYZ').to_matrix()\nL_EYE = (0.070, 0.047, 0.092)\n\nleft_root = bpy.data.objects.new(\"character-left_root\", None)\nLC.objects.link(left_root)\nleft_root.location = L_ROOT\nleft_root.rotation_euler = Euler(L_ROT, 'XYZ')\n\ndef lpart(name, loc, scl, m, rot=(0.0, 0.0, 0.0)):\n    o = sphere(name, loc, scl, m, LC, rot=rot)\n    o.parent = left_root\n    o.matrix_parent_inverse = Matrix.Identity(4)\n    return o\n\ndef add_catchlight(name, eye_local, eye_scl, R, root_loc, root_obj, coll):\n    eye_w = root_loc + R @ Vector(eye_local)\n    Lw = (KEY_POS - eye_w).normalized()\n    Cw = (CAM_LOC - eye_w).normalized()\n    dw = (Lw * 0.65 + Cw * 0.35).normalized()\n    dl = (R.inverted() @ dw).normalized()\n    denom = math.sqrt((dl.x / eye_scl[0]) ** 2 + (dl.y / eye_scl[1]) ** 2 + (dl.z / eye_scl[2]) ** 2)\n    pos = Vector(eye_local) + dl * (0.88 / denom)\n    o = sphere(name, pos, (0.022, 0.022, 0.022), M['white'], coll, seg=16, ring=8)\n    o.parent = root_obj\n    o.matrix_parent_inverse = Matrix.Identity(4)\n    return o\n\n# pear-shaped bean: head ellipsoid + body ellipsoid\nlpart(\"L_head\", (0.0, 0.0, 0.28), (0.29, 0.265, 0.40), M['yellow'])\nlpart(\"L_body\", (0.0, 0.0, -0.24), (0.42, 0.325, 0.46), M['yellow'])\nlpart(\"L_belly\", (0.0, -0.25, -0.28), (0.285, 0.105, 0.34), M['cream'])\nlpart(\"L_mouth\", (0.0, -0.264, 0.180), (0.062, 0.016, 0.030), M['mouth'])\nfor i, sx in enumerate((-1.0, 1.0)):\n    lpart(\"L_eye_%d\" % i, (sx * 0.11, -0.245, 0.355), L_EYE, M['eye'])\n    lpart(\"L_leg_%d\" % i, (sx * 0.15, -0.04, -0.66), (0.105, 0.125, 0.15), M['yellow'])\n    add_catchlight(\"L_catch_%d\" % i, (sx * 0.11, -0.245, 0.355), L_EYE, L_R, L_ROOT, left_root, LC)\n\n# writing arm (world space)\nlimb(\"L_arm_write\", (-0.16, -0.47, 0.92), (-0.08, -1.00, 0.68), 0.085, 0.062, M['yellow'], LC)\nlimb(\"L_forearm_write\", (-0.08, -1.00, 0.68), (-0.26, -1.36, 0.645), 0.062, 0.055, M['yellow'], LC)\nsphere(\"L_hand_write\", (-0.28, -1.39, 0.635), (0.075, 0.065, 0.075), M['yellow'], LC)\npencil(\"L_pencil\", (-0.20, -1.24, 0.77), (-0.30, -1.52, 0.57), LC)\n\n# resting arm (far left)\nlimb(\"L_arm_rest\", (-0.76, -0.51, 0.92), (-0.92, -0.88, 0.74), 0.085, 0.062, M['yellow'], LC)\nlimb(\"L_forearm_rest\", (-0.92, -0.88, 0.74), (-0.64, -1.24, 0.575), 0.062, 0.055, M['yellow'], LC)\nsphere(\"L_hand_rest\", (-0.61, -1.27, 0.555), (0.075, 0.065, 0.070), M['yellow'], LC)\n\n# ------------------------------------------------------------------\n# 8. RIGHT CHARACTER (turned toward the left one, arm over its shoulder)\n# ------------------------------------------------------------------\nR_ROOT = Vector((0.46, -0.45, 0.85))\nR_ROT = (RAD(12), RAD(-8), RAD(-55))\nR_R = Euler(R_ROT, 'XYZ').to_matrix()\nR_EYE = (0.075, 0.047, 0.095)\n\nright_root = bpy.data.objects.new(\"character-right_root\", None)\nRC.objects.link(right_root)\nright_root.location = R_ROOT\nright_root.rotation_euler = Euler(R_ROT, 'XYZ')\n\ndef rpart(name, loc, scl, m, rot=(0.0, 0.0, 0.0)):\n    o = sphere(name, loc, scl, m, RC, rot=rot)\n    o.parent = right_root\n    o.matrix_parent_inverse = Matrix.Identity(4)\n    return o\n\nrpart(\"R_head\", (0.0, 0.0, 0.27), (0.285, 0.26, 0.385), M['yellow'])\nrpart(\"R_body\", (0.0, 0.0, -0.235), (0.40, 0.315, 0.45), M['yellow'])\nrpart(\"R_belly\", (0.0, -0.245, -0.265), (0.25, 0.10, 0.325), M['cream'])\nrpart(\"R_mouth\", (0.0, -0.250, 0.183), (0.115, 0.020, 0.045), M['mouth'])\nrpart(\"R_tongue\", (0.0, -0.258, 0.152), (0.065, 0.013, 0.014), M['tongue'])\nfor i, sx in enumerate((-1.0, 1.0)):\n    rpart(\"R_eye_%d\" % i, (sx * 0.105, -0.235, 0.345), R_EYE, M['eye'])\n    rpart(\"R_leg_%d\" % i, (sx * 0.14, -0.04, -0.615), (0.10, 0.115, 0.14), M['yellow'])\n    add_catchlight(\"R_catch_%d\" % i, (sx * 0.105, -0.235, 0.345), R_EYE, R_R, R_ROOT, right_root, RC)\n\n# reaching arm over the left character's shoulder\nlimb(\"R_arm_reach\", (0.25, -0.50, 0.89), (0.08, -0.82, 0.78), 0.085, 0.065, M['yellow'], RC)\nlimb(\"R_forearm_reach\", (0.08, -0.82, 0.78), (-0.02, -0.70, 0.88), 0.065, 0.055, M['yellow'], RC)\nsphere(\"R_hand_reach\", (-0.02, -0.70, 0.88), (0.085, 0.060, 0.100), M['yellow'], RC)\nfor i, tp in enumerate(((-0.14, -0.64, 0.81), (-0.17, -0.70, 0.84),\n                        (-0.16, -0.76, 0.88), (-0.13, -0.81, 0.92))):\n    limb(\"R_finger_%d\" % i, (-0.02, -0.70, 0.88), tp, 0.030, 0.022, M['yellow'], RC)\n\n# other arm down to the right desk\nlimb(\"R_arm_far\", (0.62, -0.66, 0.98), (0.86, -0.72, 0.62), 0.085, 0.062, M['yellow'], RC)\nlimb(\"R_forearm_far\", (0.86, -0.72, 0.62), (0.68, -1.12, 0.575), 0.062, 0.052, M['yellow'], RC)\nsphere(\"R_hand_far\", (0.67, -1.14, 0.570), (0.075, 0.065, 0.070), M['yellow'], RC)\n\nbpy.context.view_layer.update()\n\n# Parent every loose character part (arms, hands, fingers, held pencil) to its\n# character root with keep-transform so each character is one movable hierarchy.\nfor coll, root in ((LC, left_root), (RC, right_root)):\n    inv = root.matrix_world.inverted()\n    for ob in list(coll.objects):\n        if ob.parent is None and ob is not root:\n            ob.parent = root\n            ob.matrix_parent_inverse = inv\n\nbpy.context.view_layer.update()\n",
+  "script_sha256": "0e88f9dea9d5f81ed219143c83922355a8e33d638439c086abcbdbc9e7645e97",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 2693.0,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "usage": {
+      "input": 181348,
+      "output": 172452,
+      "cacheRead": 2876544,
+      "cacheWrite": 0,
+      "reasoning": 157622,
+      "cost": 1.76057744
+    },
+    "tokens": {
+      "input": 3057892,
+      "cached_input": 2876544,
+      "cache_write": 0,
+      "output": 172452,
+      "reasoning": 157622
+    },
+    "session_config": {
+      "thinkingLevel": "max"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 1.76057744,
+    "turns": 20,
+    "blender_agent": {
+      "tool_calls": 19,
+      "previews": 6,
+      "blender_seconds": 21.53,
+      "budget_exhausted": false,
+      "tools": {
+        "write_scene": 2,
+        "render_preview": 6,
+        "edit_scene": 11
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "max",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-builtin-tools",
+      "--tools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--no-extensions",
+      "--extension",
+      "builtin:mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "max"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-09T07:12:02Z",
+    "finished_at": "2026-12-09T07:56:55Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

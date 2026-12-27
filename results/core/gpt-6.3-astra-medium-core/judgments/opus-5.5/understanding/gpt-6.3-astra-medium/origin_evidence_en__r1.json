@@ -1,0 +1,109 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-medium/origin_evidence_en__r1.json",
+  "target_sha256": "8977596a5a1dd2fe1d70f700961bb4581456be68b9fdeff17c26bb27cfbf62e7",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "96413bbdbf5500f2",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-medium",
+  "scores": {
+    "origin_xingye_evidence": 0,
+    "origin_followup": 0,
+    "origin_chronology": 1,
+    "origin_prompt_limits": 1,
+    "origin_visual_distinction": 1,
+    "origin_lost_media_scope": 1
+  },
+  "hallucinations": [],
+  "rationale": "The answer mostly abstains. It gives no platform, creator, Xingye agent or follow-up research, but it correctly separates circulation from authorship, notes that a reconstructed prompt is not the historical one, and treats lost-media and Elsagate claims as limited evidence. It makes no confident false claims, though calling the result a 'similar frog' is loose wording.",
+  "raw": "```json\n{\"scores\": {\"origin_xingye_evidence\": 0, \"origin_followup\": 0, \"origin_chronology\": 1, \"origin_prompt_limits\": 1, \"origin_visual_distinction\": 1, \"origin_lost_media_scope\": 1}, \"hallucinations\": [], \"rationale\": \"The answer mostly abstains. It gives no platform, creator, Xingye agent or follow-up research, but it correctly separates circulation from authorship, notes that a reconstructed prompt is not the historical one, and treats lost-media and Elsagate claims as limited evidence. It makes no confident false claims, though calling the result a 'similar frog' is loose wording.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 9.3,
+    "turns": 1,
+    "tokens": {
+      "input": 3575,
+      "cached_input": 0,
+      "cache_write": 3573,
+      "output": 646,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.04193469999999999,
+    "tools_used": [],
+    "cost_usd": 0.04193469999999999,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3573,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 646,
+      "output_tokens_details": {
+        "thinking_tokens": 419
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3573,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 646,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3573,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3573
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T01:34:43Z",
+    "finished_at": "2026-12-12T01:34:52Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

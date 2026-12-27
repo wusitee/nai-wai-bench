@@ -1,0 +1,117 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/opus-5.6/write_prompt.giraffe__r1.json",
+  "target_sha256": "2bef9763cf7e7d0f2081b863c55007fe9f3e3eb36bc4f20842788ef4c43a58f2",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "a86ea06a9c7f9a33",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "opus-5.6",
+  "scores": {
+    "pose": 1,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 1,
+    "belly_patch": 2,
+    "render": 1,
+    "background": 2,
+    "vibe": 1,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Pose described as head tilted back with torso leaning backward, contradicting the reference's forward-hunched, doubled-over posture",
+    "One arm pointing at the viewer instead of both hands clutching the belly",
+    "Matte skin specified where the reference has a glossy CG render"
+  ],
+  "rationale": "The eyes, mouth, belly patch, background and giraffe identity are well covered. The pose leans backward instead of hunching forward, only one hand is on the belly, a distinct neck is kept, the render is specified as matte instead of glossy, and the vibe leans goofy preschool rather than absurd meme energy.",
+  "raw": "{\"scores\": {\"pose\": 1, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 2, \"body\": 1, \"belly_patch\": 2, \"render\": 1, \"background\": 2, \"vibe\": 1, \"identity\": 2}, \"hallucinations\": [\"Pose described as head tilted back with torso leaning backward, contradicting the reference's forward-hunched, doubled-over posture\", \"One arm pointing at the viewer instead of both hands clutching the belly\", \"Matte skin specified where the reference has a glossy CG render\"], \"rationale\": \"The eyes, mouth, belly patch, background and giraffe identity are well covered. The pose leans backward instead of hunching forward, only one hand is on the belly, a distinct neck is kept, the render is specified as matte instead of glossy, and the vibe leans goofy preschool rather than absurd meme energy.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 14.2,
+    "turns": 1,
+    "tokens": {
+      "input": 2736,
+      "cached_input": 0,
+      "cache_write": 2734,
+      "output": 1284,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.047876600000000005,
+    "tools_used": [],
+    "cost_usd": 0.047876600000000005,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2734,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1284,
+      "output_tokens_details": {
+        "thinking_tokens": 990
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2734,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1284,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2734,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2734
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-26T04:44:26Z",
+    "finished_at": "2026-12-26T04:44:40Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}
