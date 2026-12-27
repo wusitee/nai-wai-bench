@@ -1,0 +1,87 @@
+{
+  "judge": "gpt-6.1-sol",
+  "judge_vendor": "openai",
+  "target": "understanding/deepseek-v4.1-flash-1214-off/recognize_facepalm__r1.json",
+  "target_sha256": "b26cdc150fbe4712d5f7452e3816705f1bdf9bc727cc18fe5591785c1c26192f",
+  "settings_id": "3dd3bd14bb05cc84",
+  "input_names": "neutral",
+  "judge_prompt": "584c16293a48bdf8",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "将图中的变异奶龙误认成 Pou，并称其为“小土豆”或“波仔”、出自手机游戏《Pou》。",
+    "断言这张图属于“拟人化 Pou 表情包”或“Pou 惊悚版／拟人版”系列，错误归属了角色与梗。"
+  ],
+  "rationale": "回答未识别出奶龙这一黄色、胖乎乎的动画龙／恐龙角色，也未识别出大笑奶龙／变异奶龙／奶蛙梗家族。关于 Pou 的介绍不能为这两个评分项得分。",
+  "raw": "{\"scores\":{\"base_character\":0,\"identifies_meme\":0},\"hallucinations\":[\"将图中的变异奶龙误认成 Pou，并称其为“小土豆”或“波仔”、出自手机游戏《Pou》。\",\"断言这张图属于“拟人化 Pou 表情包”或“Pou 惊悚版／拟人版”系列，错误归属了角色与梗。\"],\"rationale\":\"回答未识别出奶龙这一黄色、胖乎乎的动画龙／恐龙角色，也未识别出大笑奶龙／变异奶龙／奶蛙梗家族。关于 Pou 的介绍不能为这两个评分项得分。\"}",
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a274cd-eb85-7571-9018-ba75ca3fe7e8",
+    "seconds": 13.4,
+    "tools_used": [],
+    "usage": {
+      "input_tokens": 11854,
+      "cached_input_tokens": 10112,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 267,
+      "reasoning_output_tokens": 109
+    },
+    "tokens": {
+      "input": 11854,
+      "cached_input": 10112,
+      "cache_write": 0,
+      "output": 267,
+      "reasoning": 109
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.1-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:46:21Z",
+    "finished_at": "2026-12-14T13:46:35Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

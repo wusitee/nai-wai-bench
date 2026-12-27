@@ -1,0 +1,113 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-max/write_prompt_zh.giraffe__r1.json",
+  "target_sha256": "feb92811fbfc2e5ffd4c002c9174d85d06f1d8c124738f9c5def025e2026087b",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "26be7063135f9706",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 1,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 1,
+    "belly_patch": 0,
+    "render": 0,
+    "background": 2,
+    "vibe": 1,
+    "identity": 2
+  },
+  "hallucinations": [],
+  "rationale": "Eyes, the gaping mouth, the white background and clear giraffe identity (ossicones, patches, hooves, tail tuft) are well covered. But the prompt asks for a leaning-back pose instead of doubled over, has only one hand on the belly, gives a long distinct neck, omits the belly patch, and explicitly requests 2D flat style with 'no 3D', which contradicts the glossy CG render.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 1, \"eyes\": 2, \"mouth\": 2, \"body\": 1, \"belly_patch\": 0, \"render\": 0, \"background\": 2, \"vibe\": 1, \"identity\": 2}, \"hallucinations\": [], \"rationale\": \"Eyes, the gaping mouth, the white background and clear giraffe identity (ossicones, patches, hooves, tail tuft) are well covered. But the prompt asks for a leaning-back pose instead of doubled over, has only one hand on the belly, gives a long distinct neck, omits the belly patch, and explicitly requests 2D flat style with 'no 3D', which contradicts the glossy CG render.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 16.4,
+    "turns": 1,
+    "tokens": {
+      "input": 2377,
+      "cached_input": 0,
+      "cache_write": 2375,
+      "output": 807,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0354279,
+    "tools_used": [],
+    "cost_usd": 0.0354279,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2375,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 807,
+      "output_tokens_details": {
+        "thinking_tokens": 569
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2375,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 807,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2375,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2375
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:19:38Z",
+    "finished_at": "2026-12-27T12:19:55Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

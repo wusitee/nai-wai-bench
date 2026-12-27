@@ -1,0 +1,79 @@
+{
+  "settings_id": "d5b16604d17f9e4b",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-low",
+  "vendor": "deepseek",
+  "item": "recognize_facepalm",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "answer": "这大概率是国产动画/短视频角色 **“奶龙”（Nailong）** 的二创/AI 魔改表情包：黄色胖乎乎的身体、绿色大眼睛、浅色肚皮，是奶龙的典型特征；不过图里手部颜色和质感有点违和，像是 AI 生成或二次创作版本，不是官方标准立绘。\n\n它属于 **“奶龙表情包 / 奶龙梗”** 这一网络梗，具体是“奶龙扶额/遮眼”一类的抽象表情，常用来表达 **无语、头疼、没眼看、装思考、绷不住** 等情绪。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 24.1,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "low"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 5143,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "low"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:33:35Z",
+    "finished_at": "2026-12-14T13:33:59Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "settings_id": "6a7b1e941c738e57",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4",
+  "vendor": "zhipu",
+  "task": "001",
+  "kind": "blender-s2",
+  "rep": 1,
+  "prompt_sha256": "a0736175d238f303674e5ca1435074573d4dca8bc54c8fb863a37bbe7c753b10",
+  "width": 240,
+  "height": 242,
+  "duration_ms": 1500,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/001/frame_00.png",
+    "bench/frontend-v1/assets/001/frame_01.png",
+    "bench/frontend-v1/assets/001/frame_02.png",
+    "bench/frontend-v1/assets/001/frame_03.png",
+    "bench/frontend-v1/assets/001/frame_04.png",
+    "bench/frontend-v1/assets/001/frame_05.png",
+    "bench/frontend-v1/assets/001/frame_06.png",
+    "bench/frontend-v1/assets/001/frame_07.png"
+  ],
+  "depends_on": {
+    "sample": "frontend/glm-5.4/001/blender-s1__r1.json",
+    "sha256": "7f1c04bfca1162a07ec9a0761555dc1811be6ad1fa31bf887e5a5b4dd2d9c348",
+    "static_gates": []
+  },
+  "prompt": "In step 1 you rebuilt the first frame of an animated GIF as a Blender 3D scene. The workspace `scene.py` is already pre-populated with your step 1 script (call `read_scene` to inspect it). The attached images are eight keyframes of the same GIF, in order, at these times from the loop start: image 1 at 0 ms, image 2 at 200 ms, image 3 at 400 ms, image 4 at 600 ms, image 5 at 800 ms, image 6 at 1000 ms, image 7 at 1200 ms, image 8 at 1400 ms. The GIF loops every 1500 ms.\n\nTask (Blender 3D, animation): animate your step 1 `scene.py` so that native Blender evaluation at those exact millisecond timestamps (`frame = t_ms`, with `fps = 1000, fps_base = 1.0`) matches the GIF's motion. You may fix or improve the geometry, shading, or framing from step 1. The animation must loop seamlessly with a period of exactly 1500 ms so evaluating at `t` and `t + 1500` (unwrapped, e.g. via cyclic F-curve modifiers `CYCLES` or periodic simple-expression drivers / Geometry Nodes) produces identical renders, and `t = 0` matches the first keyframe.\n\nUse `render_preview` with multiple `times` (including `t + 1500` to check looping) and `views` to visually verify the animation before finishing.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x242 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x242 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "The animation is complete and verified. Final state of `scene.py`:\n\n**Geometry / framing fixes from step 1**\n- Faces and bellies are now built relative to each character's root (they were previously landing between the bodies), eyes raised to match the GIF's proportions, with a cream belly, big eye whites, pupils, and a mouth that morphs from a closed smile arc to a surprised open oval (shape key).\n- Camera moved closer (lens 44, near desk height) so the two blobs fill the frame like the GIF, with the chalkboard on the back wall and the book/papers/pens in the foreground.\n- Right character now has a visible upper arm coming over the left character's shoulder, a grey glove with four spread fingers on the left character's belly, and a second arm resting on the desk; the left character holds a pen in a gloved writing hand over the open book.\n\n**Animation (native keyframes, period exactly 1500 ms)**\n- `fps = 1000, fps_base = 1.0` kept; keys are baked every 25 ms from periodic functions, with frame 1500 identical to frame 0, and every F-curve gets a `CYCLES` modifier, so `t` and `t + 1500` evaluate identically (`loop_diff = 0.0`).\n- Right character leans in at 0 ms, pulls back by 800 ms, and leans back in toward 1200–1400 ms (root translation + rotation).\n- Reaching glove slides from the chest (0 ms) down to the belly (by 600 ms) and strokes it with finger wiggles, then returns by the loop point.\n- Left character rocks forward looking at the glove, then turns its head toward the right character with an open mouth at 1200–1400 ms; pupils track book → hand → friend, both characters blink once per loop, the writing hand scribbles on the page, and the resting arm sways subtly.\n\nAll automated gates pass, both characters read clearly from the side, back, three-quarter, and top views, and the motion checks show a healthy frame-to-frame difference with a perfect loop.",
+  "script": "import bpy, bmesh, math\nfrom mathutils import Vector, Matrix, Euler\n\nSC = bpy.context.scene\nT = 1500          # loop period in ms (1 frame = 1 ms)\nSTEP = 25         # keyframe bake step\nD = math.radians\nI4 = Matrix.Identity(4)\n\nSC.render.fps = 1000\nSC.render.fps_base = 1.0\nSC.frame_start = 0\nSC.frame_end = T\n\n# ---------------- cleanup ----------------\nfor ob in list(bpy.data.objects):\n    bpy.data.objects.remove(ob, do_unlink=True)\nfor c in list(bpy.data.collections):\n    bpy.data.collections.remove(c)\nfor coll in (bpy.data.meshes, bpy.data.materials, bpy.data.cameras,\n             bpy.data.lights, bpy.data.worlds, bpy.data.actions, bpy.data.shape_keys):\n    for b in list(coll):\n        coll.remove(b)\n\n# ---------------- materials ----------------\ndef mat(name, color, rough=0.55):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    b = m.node_tree.nodes[\"Principled BSDF\"]\n    b.inputs[\"Base Color\"].default_value = (*color, 1.0)\n    b.inputs[\"Roughness\"].default_value = rough\n    return m\n\nM_YELLOW = mat(\"yellow\", (0.88, 0.46, 0.035), 0.60)\nM_CREAM  = mat(\"cream\", (0.90, 0.80, 0.55), 0.55)\nM_EYE    = mat(\"eye_white\", (0.94, 0.94, 0.92), 0.25)\nM_PUPIL  = mat(\"pupil\", (0.012, 0.012, 0.015), 0.30)\nM_GLOVE  = mat(\"glove\", (0.22, 0.22, 0.21), 0.70)\nM_MOUTH  = mat(\"mouth\", (0.05, 0.028, 0.025), 0.60)\nM_WALL   = mat(\"wall\", (0.72, 0.67, 0.56), 0.90)\nM_BOARD  = mat(\"board\", (0.028, 0.050, 0.034), 0.85)\nM_FRAME  = mat(\"frame\", (0.45, 0.35, 0.18), 0.80)\nM_PILLAR = mat(\"pillar\", (0.55, 0.47, 0.30), 0.85)\nM_PAPER  = mat(\"paper\", (0.90, 0.89, 0.84), 0.70)\nM_COVER  = mat(\"book_cover\", (0.16, 0.11, 0.07), 0.75)\nM_PEN    = mat(\"pen\", (0.04, 0.05, 0.07), 0.40)\nM_LINE   = mat(\"textline\", (0.25, 0.25, 0.27), 0.70)\n\ndef wood_mat():\n    m = bpy.data.materials.new(\"desk_wood\")\n    m.use_nodes = True\n    nt = m.node_tree\n    b = nt.nodes[\"Principled BSDF\"]\n    b.inputs[\"Roughness\"].default_value = 0.5\n    n = nt.nodes.new(\"ShaderNodeTexNoise\")\n    n.inputs[\"Scale\"].default_value = 5.0\n    n.inputs[\"Detail\"].default_value = 6.0\n    r = nt.nodes.new(\"ShaderNodeValToRGB\")\n    r.color_ramp.elements[0].position = 0.35\n    r.color_ramp.elements[0].color = (0.38, 0.20, 0.065, 1)\n    r.color_ramp.elements[1].position = 0.70\n    r.color_ramp.elements[1].color = (0.62, 0.40, 0.16, 1)\n    nt.links.new(n.outputs[\"Fac\"], r.inputs[\"Fac\"])\n    nt.links.new(r.outputs[\"Color\"], b.inputs[\"Base Color\"])\n    return m\nM_WOOD = wood_mat()\n\n# ---------------- collections ----------------\nCHARS = bpy.data.collections.new(\"Characters\")\nSC.collection.children.link(CHARS)\nSET = bpy.data.collections.new(\"Set\")\nSC.collection.children.link(SET)\n\n# ---------------- periodic helpers ----------------\ndef s(t, n=1, p=0.0):\n    return math.sin(2.0 * math.pi * (n * t / T + p))\n\ndef interp(t, keys):\n    \"\"\"Smooth (smoothstep) interpolation over periodic keys [(time, value)].\"\"\"\n    n = len(keys)\n    for i in range(n):\n        t0, v0 = keys[i]\n        t1, v1 = keys[(i + 1) % n]\n        if i == n - 1:\n            t1 += T\n        if t0 <= t <= t1:\n            u = (t - t0) / (t1 - t0) if t1 > t0 else 0.0\n            u = u * u * (3.0 - 2.0 * u)\n            if isinstance(v0, (tuple, list, Vector)):\n                return Vector(v0).lerp(Vector(v1), u)\n            return v0 + (v1 - v0) * u\n    return keys[0][1]\n\ndef pulse(t, center, width):\n    d = abs((t - center + T / 2.0) % T - T / 2.0)\n    return math.exp(-(d / width) ** 2)\n\n# ---------------- animation curves (t in ms) ----------------\nLEAN_R = [(0, 1.0), (200, 1.0), (400, 0.8), (600, 0.3), (800, 0.1),\n          (1000, 0.5), (1200, 0.8), (1400, 0.95)]            # right char lean-in (1 = close)\nSLIDE = [(0, 0.0), (200, 0.15), (400, 0.7), (600, 1.0), (1400, 1.0)]  # glove chest -> belly\nMOUTH_L = [(0, 0.0), (200, 0.0), (400, 0.25), (600, 0.85), (800, 0.55),\n           (1000, 0.15), (1200, 1.0), (1400, 0.9)]\nMOUTH_R = [(0, 0.0), (200, 0.0), (400, 0.35), (600, 1.0), (800, 0.75),\n           (1000, 0.6), (1200, 1.0), (1400, 0.8)]\nL_RX = [(0, 0), (200, -2), (400, -8), (600, -10), (800, -6), (1000, 2), (1200, 0), (1400, -1)]\nL_RY = [(0, 5), (400, 7), (800, 9), (1000, 8), (1200, 10), (1400, 7)]\nL_RZ = [(0, 8), (400, 4), (800, 2), (1000, 10), (1200, 16), (1400, 12)]\nL_Z  = [(0, 0.0), (400, -0.01), (600, -0.02), (1000, 0.01), (1200, 0.0), (1400, 0.0)]\nGAZE_L = [(0, (-0.10, -0.45, -0.89)), (400, (0.30, -0.55, -0.78)), (800, (0.35, -0.55, -0.76)),\n          (1000, (0.62, -0.55, 0.56)), (1400, (0.62, -0.55, 0.56))]\nGAZE_R = [(0, (-0.80, -0.55, 0.10)), (600, (-0.62, -0.76, 0.02)), (800, (-0.60, -0.78, 0.00)),\n          (1200, (-0.80, -0.55, 0.08))]\nBLINK_L, BLINK_R = 950.0, 300.0\n\ndef lean_r(t): return interp(t, LEAN_R)\ndef slide(t): return interp(t, SLIDE)\n\nL_BASE = Vector((-0.62, -0.12, 0.0))\nR_BASE = Vector((0.68, 0.32, 0.0))\n\ndef left_root_matrix(t):\n    loc = L_BASE + Vector((0.0, 0.0, interp(t, L_Z)))\n    rot = Euler((D(interp(t, L_RX)), D(interp(t, L_RY)), D(interp(t, L_RZ))), 'XYZ')\n    return Matrix.Translation(loc) @ rot.to_matrix().to_4x4()\n\ndef right_root_matrix(t):\n    l = lean_r(t)\n    loc = R_BASE + Vector((-0.14 * l, 0.06 * (1.0 - l), 0.01 * s(t, 2, 0.1)))\n    rot = Euler((D(1.0 - 6.0 * l), D(-8.0 - 8.0 * l), D(-10.0 - 10.0 * l)), 'XYZ')\n    return Matrix.Translation(loc) @ rot.to_matrix().to_4x4()\n\n# ---------------- geometry helpers ----------------\ndef finish(bm, name, coll, material, parent=None, xf=None, smooth=True):\n    if xf is not None:\n        bmesh.ops.transform(bm, matrix=xf, verts=bm.verts)\n    me = bpy.data.meshes.new(name)\n    bm.to_mesh(me)\n    bm.free()\n    if smooth:\n        for p in me.polygons:\n            p.use_smooth = True\n    ob = bpy.data.objects.new(name, me)\n    coll.objects.link(ob)\n    if material:\n        me.materials.append(material)\n    if parent is not None:\n        ob.parent = parent\n    return ob\n\ndef sphere(name, center, r, coll, material, parent, scale=(1, 1, 1), segs=32):\n    \"\"\"Sphere whose object origin sits at `center` (in parent space).\"\"\"\n    bm = bmesh.new()\n    bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=max(8, segs // 2), radius=r)\n    ob = finish(bm, name, coll, material, parent, None)\n    ob.location = center\n    ob.scale = scale\n    return ob\n\ndef capsule(name, p1, p2, r, coll, material, parent, xf=None, origin=(0, 0, 0), segs=24):\n    \"\"\"Capsule between p1 and p2 (in the space mapped by xf); object origin at `origin`.\"\"\"\n    bm = bmesh.new()\n    o = Vector(origin)\n    a, b = Vector(p1) - o, Vector(p2) - o\n    d = b - a\n    q = d.to_track_quat('Z', 'Y')\n    m = Matrix.Translation((a + b) / 2.0) @ q.to_matrix().to_4x4()\n    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs,\n                          radius1=r, radius2=r, depth=d.length, matrix=m)\n    bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=segs // 2, radius=r, matrix=Matrix.Translation(a))\n    bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=segs // 2, radius=r, matrix=Matrix.Translation(b))\n    ob = finish(bm, name, coll, material, parent, xf)\n    ob.location = (xf @ o.to_4d()).to_3d() if xf is not None else o\n    return ob\n\ndef box(name, center, size, material, rot=(0, 0, 0)):\n    bm = bmesh.new()\n    m = Matrix.Translation(center) @ Euler(rot).to_matrix().to_4x4() @ Matrix.Diagonal((*size, 1.0))\n    bmesh.ops.create_cube(bm, size=1.0, matrix=m)\n    return finish(bm, name, SET, material, None, None, smooth=False)\n\ndef mouth(name, loc, w, coll, root):\n    bm = bmesh.new()\n    bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=1.0)\n    ob = finish(bm, name, coll, M_MOUTH, root, None)\n    me = ob.data\n    kb = ob.shape_key_add(name=\"Basis\")\n    ko = ob.shape_key_add(name=\"open\")\n    for i, v in enumerate(me.vertices):\n        x, y, z = v.co\n        xx = x * w\n        kb.data[i].co = (xx, y * 0.02, z * 0.028 + 1.7 * xx * xx)        # closed smile arc\n        ko.data[i].co = (x * w * 0.72, y * 0.035, z * 0.085 - 0.035)     # surprised open oval\n    ob.location = loc\n    return ob, ko\n\ndef character(cname, root_matrix, body_scale, eye_sep, eye_r, eye_y, eye_z, mouth_loc, mouth_w, blink_t):\n    coll = bpy.data.collections.new(cname)\n    CHARS.children.link(coll)\n    root = bpy.data.objects.new(cname + \"-root\", None)\n    coll.objects.link(root)\n    root.location = root_matrix.to_translation()\n    root.rotation_euler = root_matrix.to_euler('XYZ')\n\n    bz = body_scale[2]\n    sphere(cname + \"-body\", (0, 0, bz), 1.0, coll, M_YELLOW, root, scale=body_scale, segs=48)\n    sphere(cname + \"-belly\", (0, -0.17, 0.42), 1.0, coll, M_CREAM, root,\n           scale=(body_scale[0] * 0.78, body_scale[1] * 0.78, 0.53), segs=40)\n\n    eyes, pupils = [], []\n    for i, sx in enumerate((-1, 1)):\n        ec = Vector((sx * eye_sep, eye_y, eye_z))\n        e = sphere(cname + \"-eye%d\" % i, ec, eye_r, coll, M_EYE, root, scale=(1.0, 0.9, 1.0), segs=40)\n        p = sphere(cname + \"-pupil%d\" % i, ec, eye_r * 0.58, coll, M_PUPIL, root, segs=32)\n        eyes.append(e)\n        pupils.append((p, ec))\n    mo, ko = mouth(cname + \"-mouth\", mouth_loc, mouth_w, coll, root)\n    return dict(coll=coll, root=root, eyes=eyes, pupils=pupils, mouth_key=ko,\n                blink_t=blink_t, eye_r=eye_r)\n\n# ---- left character (writing) ----\nL = character(\"character-left\", left_root_matrix(0), (0.85, 0.72, 0.85),\n              eye_sep=0.175, eye_r=0.165, eye_y=-0.60, eye_z=1.18,\n              mouth_loc=(0.0, -0.70, 1.00), mouth_w=0.11, blink_t=BLINK_L)\nlroot = L[\"root\"]\n\n# ---- right character (reaching over) ----\nR = character(\"character-right\", right_root_matrix(0), (0.88, 0.74, 0.88),\n              eye_sep=0.185, eye_r=0.175, eye_y=-0.62, eye_z=1.20,\n              mouth_loc=(-0.02, -0.72, 1.02), mouth_w=0.105, blink_t=BLINK_R)\nrroot = R[\"root\"]\nrxf = right_root_matrix(0).inverted()\n\ndef make_ctrl(name, coll, root, xf):\n    c = bpy.data.objects.new(name, None)\n    coll.objects.link(c)\n    c.parent = root\n    c.location = xf.to_translation()\n    c.rotation_euler = xf.to_euler('XYZ')\n    return c\n\n# ---- left: writing arm (hand + pen move together; mesh in world space, ctrl world = identity) ----\nWRITE_C = Vector((-0.62, -1.02, 0.24))\nlw = make_ctrl(\"l-write-ctrl\", L[\"coll\"], lroot, left_root_matrix(0).inverted())\ncapsule(\"l-arm-write\", (-1.09, -0.45, 0.65), WRITE_C, 0.13, L[\"coll\"], M_YELLOW, lw, origin=WRITE_C)\nsphere(\"l-hand-write\", WRITE_C, 0.15, L[\"coll\"], M_GLOVE, lw, segs=32)\nfor i, tip in enumerate([(-0.52, -1.10, 0.15), (-0.68, -1.12, 0.15), (-0.75, -1.05, 0.19)]):\n    capsule(\"l-finger-write%d\" % i, WRITE_C, tip, 0.055, L[\"coll\"], M_GLOVE, lw, origin=WRITE_C, segs=16)\ncapsule(\"l-pen\", (-0.56, -1.02, 0.46), (-0.66, -0.98, 0.07), 0.028, L[\"coll\"], M_PEN, lw, origin=WRITE_C, segs=16)\n\n# ---- right: reaching arm over the left shoulder ----\nCHEST = Vector((-0.18, -0.80, 0.66))     # glove position at t = 0 (upper belly / chest)\nBELLY = Vector((-0.30, -0.78, 0.50))     # glove position when stroking the belly\nELBOW = Vector((0.16, -0.55, 0.90))\nSHOULDER = Vector((0.35, -0.05, 0.95))\ncapsule(\"r-upper-arm\", SHOULDER, ELBOW, 0.145, R[\"coll\"], M_YELLOW, rroot, xf=rxf)\nREACH_C = make_ctrl(\"r-reach-ctrl\", R[\"coll\"], rroot, rxf)\ncapsule(\"r-forearm\", ELBOW, CHEST, 0.125, R[\"coll\"], M_YELLOW, REACH_C, origin=CHEST)\nsphere(\"r-hand-reach\", CHEST, 0.17, R[\"coll\"], M_GLOVE, REACH_C, segs=32)\nreach_fingers = []\nfor i, tip in enumerate([(-0.38, -0.80, 0.60), (-0.30, -0.82, 0.54), (-0.16, -0.82, 0.54), (-0.06, -0.80, 0.60)]):\n    f = capsule(\"r-finger-reach%d\" % i, CHEST, tip, 0.062, R[\"coll\"], M_GLOVE, REACH_C, origin=CHEST, segs=16)\n    reach_fingers.append(f)\n\n# ---- right: arm resting on the desk ----\nRRest = Vector((0.98, -0.90, 0.22))\nrr = make_ctrl(\"r-rest-ctrl\", R[\"coll\"], rroot, rxf)\ncapsule(\"r-arm-rest\", (1.21, -0.15, 0.80), RRest, 0.14, R[\"coll\"], M_YELLOW, rr, origin=RRest)\nsphere(\"r-hand-rest\", RRest, 0.155, R[\"coll\"], M_GLOVE, rr, segs=32)\nfor i, tip in enumerate([(1.08, -1.02, 0.14), (0.98, -1.05, 0.13), (0.88, -1.02, 0.14)]):\n    capsule(\"r-finger-rest%d\" % i, RRest, tip, 0.056, R[\"coll\"], M_GLOVE, rr, origin=RRest, segs=16)\n\n# ---------------- set / props ----------------\nbox(\"desk\", (0, -0.675, -0.15), (4.8, 2.05, 0.30), M_WOOD)\nbox(\"wall\", (0, 3.3, 1.2), (14, 0.3, 7), M_WALL)\nbox(\"board-frame\", (0.0, 3.22, 2.52), (2.1, 0.12, 1.15), M_FRAME)\nbox(\"chalkboard\", (0.0, 3.14, 2.52), (1.9, 0.12, 0.98), M_BOARD)\nbox(\"pillar\", (-1.95, 2.85, 1.2), (0.8, 0.6, 7), M_PILLAR)\n\n# open book\nBX, BY = -0.42, -1.00\nbox(\"book-cover\", (BX, BY, 0.045), (1.25, 0.85, 0.05), M_COVER)\nbox(\"book-spine\", (BX, BY, 0.085), (0.10, 0.82, 0.05), M_COVER)\nbox(\"book-page-l\", (BX - 0.30, BY, 0.105), (0.60, 0.80, 0.024), M_PAPER, rot=(0, 0.15, 0))\nbox(\"book-page-r\", (BX + 0.30, BY, 0.105), (0.60, 0.80, 0.024), M_PAPER, rot=(0, -0.15, 0))\nfor i in range(4):\n    box(\"book-line-%d\" % i, (BX + 0.30, BY - 0.28 + i * 0.17, 0.126), (0.42, 0.024, 0.006), M_LINE, rot=(0, -0.15, 0))\n    box(\"book-lineb-%d\" % i, (BX - 0.30, BY - 0.28 + i * 0.17, 0.126), (0.42, 0.024, 0.006), M_LINE, rot=(0, 0.15, 0))\n\n# paper stack + loose pens\nbox(\"papers-1\", (1.05, -1.20, 0.03), (0.55, 0.70, 0.03), M_PAPER, rot=(0, 0, 0.10))\nbox(\"papers-2\", (1.08, -1.17, 0.065), (0.55, 0.70, 0.03), M_PAPER, rot=(0, 0, -0.06))\ncapsule(\"pen-lying\", (0.10, -1.50, 0.06), (0.62, -1.38, 0.06), 0.028, SET, M_PEN, None, segs=16)\ncapsule(\"pen-papers\", (1.22, -1.10, 0.10), (1.52, -1.32, 0.10), 0.028, SET, M_PEN, None, segs=16)\n\n# ---------------- camera ----------------\ncam_data = bpy.data.cameras.new(\"Camera\")\ncam_data.lens = 44\ncam = bpy.data.objects.new(\"Camera\", cam_data)\nSC.collection.objects.link(cam)\ncam.location = (0.03, -3.9, 1.0)\ncam.rotation_euler = (math.radians(88.3), 0, 0)\nSC.camera = cam\n\n# ---------------- lights ----------------\ndef area_light(name, loc, target, energy, size, color=(1, 1, 1)):\n    ld = bpy.data.lights.new(name, 'AREA')\n    ld.energy = energy\n    ld.size = size\n    ld.color = color\n    ob = bpy.data.objects.new(name, ld)\n    SC.collection.objects.link(ob)\n    ob.location = loc\n    d = Vector(target) - Vector(loc)\n    ob.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()\n    return ob\n\narea_light(\"key\", (-2.2, -3.2, 3.4), (0, 0, 0.9), 450, 3.5, (1.0, 0.96, 0.88))\narea_light(\"fill\", (2.6, -2.8, 1.8), (0.5, 0, 0.8), 200, 3.0, (1.0, 0.98, 0.95))\narea_light(\"rim\", (0.5, 2.2, 3.2), (0, 0, 1.0), 120, 2.5, (1.0, 0.97, 0.90))\n\nworld = bpy.data.worlds.new(\"World\")\nworld.use_nodes = True\nbg = world.node_tree.nodes[\"Background\"]\nbg.inputs[\"Color\"].default_value = (0.75, 0.72, 0.66, 1.0)\nbg.inputs[\"Strength\"].default_value = 0.55\nSC.world = world\n\n# ---------------- render settings ----------------\nSC.render.engine = 'CYCLES'\nSC.cycles.samples = 128\nSC.cycles.use_denoising = True\nSC.render.resolution_x = 240\nSC.render.resolution_y = 242\nSC.view_settings.view_transform = 'Standard'\nSC.view_settings.look = 'None'\nSC.view_settings.exposure = 0\nSC.view_settings.gamma = 1\n\n# ---------------- bake animation ----------------\nbpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'\n\ndef bake(ob, path, idx, fn):\n    for f in range(0, T + 1, STEP):\n        v = fn(f)\n        if path == \"location\":\n            ob.location[idx] = v\n        elif path == \"rotation_euler\":\n            ob.rotation_euler[idx] = v\n        else:\n            ob.scale[idx] = v\n        ob.keyframe_insert(path, index=idx, frame=f)\n\ndef bake_matrix(ob, fn):\n    for f in range(0, T + 1, STEP):\n        mb = fn(f)\n        ob.location = mb.to_translation()\n        ob.rotation_euler = mb.to_euler('XYZ')\n        ob.keyframe_insert(\"location\", frame=f)\n        ob.keyframe_insert(\"rotation_euler\", frame=f)\n\ndef bake_value(kb, fn):\n    for f in range(0, T + 1, STEP):\n        kb.value = max(0.0, min(1.0, fn(f)))\n        kb.keyframe_insert(\"value\", frame=f)\n\n# roots\nbake_matrix(lroot, left_root_matrix)\nbake_matrix(rroot, right_root_matrix)\n\n# reaching glove: slides chest -> belly, then strokes\ndef glove_world(t):\n    d = slide(t)\n    p = CHEST.lerp(BELLY, d)\n    return p + Vector((0.02 * s(t, 3, 0.0), 0.0, 0.03 * s(t, 3, 0.25))) * d\n\ndef reach_matrix(t):\n    return right_root_matrix(t).inverted() @ Matrix.Translation(glove_world(t) - CHEST)\nbake_matrix(REACH_C, reach_matrix)\nfor i, f in enumerate(reach_fingers):\n    bake(f, \"rotation_euler\", 0, lambda t, i=i: 0.14 * slide(t) * s(t, 3, 0.15 * i))\n    bake(f, \"rotation_euler\", 2, lambda t, i=i: 0.10 * slide(t) * s(t, 2, 0.2 * i + 0.3))\n\n# resting arm subtle sway\nbake_matrix(rr, lambda t: right_root_matrix(t).inverted() @ Matrix.Translation(\n    Vector((0.01 * s(t, 2, 0.1), 0.03 * s(t, 1, 0.3), 0.0))))\n\n# writing hand scribbles\nbake_matrix(lw, lambda t: left_root_matrix(t).inverted() @ Matrix.Translation(\n    Vector((0.05 * s(t, 4, 0.0), 0.025 * s(t, 5, 0.3), 0.01 * s(t, 4, 0.25)))))\n\n# faces: gaze, blink, mouth\nfor ch, gaze_keys, mouth_keys, root_fn in ((L, GAZE_L, MOUTH_L, left_root_matrix),\n                                           (R, GAZE_R, MOUTH_R, right_root_matrix)):\n    rinv = root_fn(0).to_3x3().inverted()\n    for (p, base) in ch[\"pupils\"]:\n        for k in range(3):\n            bake(p, \"location\", k, lambda t, k=k, gk=gaze_keys, b=base, r=ch[\"eye_r\"], ri=rinv:\n                 b[k] + (ri @ Vector(interp(t, gk)).normalized())[k] * r * 0.72)\n    for e in ch[\"eyes\"]:\n        bake(e, \"scale\", 2, lambda t, bt=ch[\"blink_t\"]: 0.9 * (1.0 - 0.92 * pulse(t, bt, 22.0)))\n    for (p, _) in ch[\"pupils\"]:\n        bake(p, \"scale\", 2, lambda t, bt=ch[\"blink_t\"]: 1.0 - 0.92 * pulse(t, bt, 22.0))\n    bake_value(ch[\"mouth_key\"], lambda t, mk=mouth_keys: interp(t, mk))\n\n# cyclic extrapolation so t and t + 1500 are identical everywhere\ndef action_fcurves(act):\n    try:\n        fcs = []\n        for layer in act.layers:\n            for strip in layer.strips:\n                for cb in strip.channelbags:\n                    fcs.extend(cb.fcurves)\n        if fcs:\n            return fcs\n    except Exception:\n        pass\n    try:\n        return list(act.fcurves)\n    except Exception:\n        return []\n\nfor act in bpy.data.actions:\n    for fc in action_fcurves(act):\n        fc.modifiers.new('CYCLES')\n\nSC.frame_set(0)\n",
+  "script_sha256": "e77afcbe18299350d88eaf783e78727a8dc945793f987f842a7d7596744321b2",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 786.7,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [
+      "mcp__nwb_blender__read_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "usage": {
+      "input": 66047,
+      "output": 52600,
+      "cacheRead": 471424,
+      "cacheWrite": 0,
+      "reasoning": 36598,
+      "cost": 0.44647604
+    },
+    "tokens": {
+      "input": 537471,
+      "cached_input": 471424,
+      "cache_write": 0,
+      "output": 52600,
+      "reasoning": 36598
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.44647604,
+    "turns": 12,
+    "blender_agent": {
+      "tool_calls": 11,
+      "previews": 5,
+      "blender_seconds": 19.77,
+      "budget_exhausted": false,
+      "tools": {
+        "read_scene": 1,
+        "render_preview": 5,
+        "write_scene": 2,
+        "edit_scene": 3
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-builtin-tools",
+      "--tools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--no-extensions",
+      "--extension",
+      "builtin:mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T18:57:49Z",
+    "finished_at": "2026-12-05T19:10:55Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

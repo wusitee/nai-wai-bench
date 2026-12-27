@@ -1,0 +1,84 @@
+{
+  "settings_id": "c24cdbf4733c8e91",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "glm-5.4-max",
+  "vendor": "zhipu",
+  "item": "recognize_angry",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "answer": "这张图片中的角色是《蛋仔派对》中的红色蛋仔形象。\n\n《蛋仔派对》是网易开发的一款非常火爆的休闲竞技手游，游戏中的角色“蛋仔”是圆润的蛋形小人，有各种颜色和表情，因为造型可爱、动作滑稽，衍生出了大量表情包。\n\n**关于这个梗：**\n“切换愤怒模式”是一个常见的网络反应表情包，用于在聊天中夸张地表达“我要生气了”的情绪，通常带有幽默调侃的意味，而不是真的愤怒。类似的还有“切换开心模式”、“切换悲伤模式”等系列表情包，通过这种机械化的“模式切换”说法来制造反差萌的搞笑效果。",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 23.2,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 196,
+      "output": 1643,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 1499,
+      "cost": 0.007503600000000001
+    },
+    "tokens": {
+      "input": 196,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 1643,
+      "reasoning": 1499
+    },
+    "session_config": {
+      "thinkingLevel": "max"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.007503600000000001
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "max",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "max"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-07T07:26:11Z",
+    "finished_at": "2026-12-07T07:26:34Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "settings_id": "bc10265e9c1a44f9",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "vendor": "deepseek",
+  "item": "describe",
+  "modality": "text",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "不看任何图片，仅凭你的记忆，详细描述最经典的那张「大笑奶龙」（奶蛙）图片的画面：姿势、表情、身体造型、配色、渲染风格和背景，让从没见过它的画师能照着画出来。不确定的地方请说明。",
+  "images": [],
+  "answer": "我没办法负责任地给出“照着就能画出原图”的级描述——我没有对这张特定图片的可靠视觉记忆，也不能把“奶龙”这个 IP 的一般形象当成那张“最经典大笑奶龙（奶蛙）”的逐项还原。下面我会把**能确定的**、**只能推测的**和**完全不确定的**分开说；如果你要复刻原图，建议还是找原图或可靠参考，不要把我的推测当原图设定。\n\n**相对能确定的部分（奶龙 IP 的通用形象，不一定对应那张图）**\n- 角色是国产 3D 动画角色“奶龙”：一只黄色、圆润、头大身小的卡通小恐龙。\n- 身体像软胶/果冻质感，表面光滑，主体是奶黄/柠檬黄，肚皮通常是奶白或浅黄色。\n- 四肢很短，手小、脚短，整体轮廓圆，没有明显脖子。\n- 头部很大，眼睛大而圆，表情夸张；头顶有一对小角/小突起（具体形状我不确定）。\n- 常见配色：黄色身体、浅色肚皮、深色眼珠/眼线、粉色腮红或口腔、舌头粉色。\n- 渲染是明亮柔和的 3D 卡通风格，类似玩具棚拍光，不是手绘平涂；背景通常是纯色、浅色或虚化的简单场景。\n\n**关于“大笑”表情的常见套路（只是表情包通用特征，不保证是那张图）**\n- 眼睛眯成月牙或弯弧，甚至闭眼。\n- 嘴巴张得很大，仰头或前倾大笑，露出粉色口腔和舌头。\n- 短手可能抬起、拍手、捂肚子或指着前方；身体可能后仰或坐在地上。\n- 整体姿态夸张、圆滚滚，强调“笑到不行”的动感。\n\n**我无法确认、因此不能编造的部分**\n- 那张图到底是站姿、坐姿、躺姿还是半身特写。\n- 头是朝正面、侧面还是仰天；嘴张到什么程度；眼睛是闭着还是眯着。\n- 手具体放在哪里，脚怎么摆，身体有没有后仰或抖动。\n- 背景是什么颜色、有没有文字、有没有其他角色或道具。\n- “奶蛙”具体指什么：是奶龙和青蛙的合体二创，还是某个表情包的俗称，我也没有可靠记忆。因此不能确定它是否偏绿色、是否有青蛙嘴/蛙眼等特征。\n- 光影方向、镜头焦段、具体渲染软件质感、画幅比例、有无描边或表情包白底。\n\n**结论**\n如果按我上面的通用描述画，只能画出一个“符合奶龙气质的大笑表情”，不能保证是“最经典那张”。关键不确定项太多，尤其是“奶蛙”这个称呼所指的具体二创形态；在没有原图参考的情况下，我不应把某个猜测构图说成事实。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 10.2,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "max"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 1844,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "max",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "max"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:34:46Z",
+    "finished_at": "2026-12-14T13:34:56Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

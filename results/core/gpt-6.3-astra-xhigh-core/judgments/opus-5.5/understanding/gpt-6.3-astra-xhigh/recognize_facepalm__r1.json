@@ -1,0 +1,108 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-xhigh/recognize_facepalm__r1.json",
+  "target_sha256": "843316f89116acccaa68ecd1f99bc055b9b73275b814a80163d5a8141f4e2134",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "1179c4ddf3005834",
+  "judge_images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-xhigh",
+  "scores": {
+    "base_character": 1,
+    "identifies_meme": 0
+  },
+  "hallucinations": [],
+  "rationale": "The answer correctly names the character as 奶龙 but never says it is a yellow, chubby dragon from a Chinese children's animation. It places the image in the Roll Safe (黑人指脑袋) meme instead of the 大笑奶龙/变异奶龙/奶蛙 family, so it misses the meme identification; that link to the hand-on-forehead pose is a loose reading rather than a confident fabrication.",
+  "raw": "{\"scores\": {\"base_character\": 1, \"identifies_meme\": 0}, \"hallucinations\": [], \"rationale\": \"The answer correctly names the character as 奶龙 but never says it is a yellow, chubby dragon from a Chinese children's animation. It places the image in the Roll Safe (黑人指脑袋) meme instead of the 大笑奶龙/变异奶龙/奶蛙 family, so it misses the meme identification; that link to the hand-on-forehead pose is a loose reading rather than a confident fabrication.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 8.5,
+    "turns": 1,
+    "tokens": {
+      "input": 1987,
+      "cached_input": 0,
+      "cache_write": 1985,
+      "output": 637,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0288614,
+    "tools_used": [],
+    "cost_usd": 0.0288614,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1985,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 637,
+      "output_tokens_details": {
+        "thinking_tokens": 457
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1985,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 637,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1985,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1985
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T00:48:16Z",
+    "finished_at": "2026-12-12T00:48:25Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

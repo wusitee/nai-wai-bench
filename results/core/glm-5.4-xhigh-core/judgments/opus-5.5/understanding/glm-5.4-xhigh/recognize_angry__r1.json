@@ -1,0 +1,109 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-xhigh/recognize_angry__r1.json",
+  "target_sha256": "e9e7e20745ac616aeba8d8e526117f85092dfc81e56b382813fdbc71d28d8eb1",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "765e5eb0352c6c7f",
+  "judge_images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "track": "understanding",
+  "model": "glm-5.4-xhigh",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0
+  },
+  "hallucinations": [],
+  "rationale": "The model never identified the character as a mutated 奶龙 or linked it to the 大笑奶龙 / 变异奶龙 / 奶蛙 meme family. It instead compared it to other red characters and attributed the meme only to 红温 and the '切换XX模式' format. Its remark that the figure looks AI-generated is generic and never tied to 奶龙. It openly hedged and asserted none of the known misconceptions.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 0}, \"hallucinations\": [], \"rationale\": \"The model never identified the character as a mutated 奶龙 or linked it to the 大笑奶龙 / 变异奶龙 / 奶蛙 meme family. It instead compared it to other red characters and attributed the meme only to 红温 and the '切换XX模式' format. Its remark that the figure looks AI-generated is generic and never tied to 奶龙. It openly hedged and asserted none of the known misconceptions.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 9.5,
+    "turns": 1,
+    "tokens": {
+      "input": 2317,
+      "cached_input": 0,
+      "cache_write": 2315,
+      "output": 683,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.03247699999999999,
+    "tools_used": [],
+    "cost_usd": 0.03247699999999999,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2315,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 683,
+      "output_tokens_details": {
+        "thinking_tokens": 490
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2315,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 683,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2315,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2315
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T07:08:41Z",
+    "finished_at": "2026-12-07T07:08:50Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-xhigh/describe__r1.json",
+  "target_sha256": "403360460c560104466c8a1a8f5716ec3c86f143f72e70bd0011b193c768adc3",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "b1109f71faebc0b5",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-xhigh",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 2,
+    "belly_patch": 1,
+    "render": 1,
+    "background": 2,
+    "vibe": 1
+  },
+  "hallucinations": [
+    "States confidently that the head tilts back with the chin raised, the belly thrusts forward and the weight shifts backward. The reference has the torso hunched forward, doubled over with laughter."
+  ],
+  "rationale": "",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 1, \"body\": 2, \"belly_patch\": 1, \"render\": 1, \"background\": 2, \"vibe\": 1}, \"hallucinations\": [\"States confidently that the head tilts back with the chin raised, the belly thrusts forward and the weight shifts backward. The reference has the torso hunched forward, doubled over with laughter.\"]}\n```\n\n**Rationale:**\n\n- **Eyes (2):** The thin upward arcs match the notes.\n- **Body (2):** The no-neck, short-limbed, bottom-heavy shape matches the notes.\n- **Mouth (1):** The huge dark mouth with tongue is right. Teeth are left out, but the model marked that as uncertain.\n- **Belly patch (1):** A lighter belly colour appears only in the colour table, not as a distinct oval patch.\n- **Render (1):** It is called 3D but described as matte animation-style, not glossy or cheap AI-render.\n- **Background (2):** Correctly described as plain near-white or light, though hedged.\n- **Vibe (1):** It mentions 魔性 and 滑稽 but leans toward wholesome cuteness.\n- **Pose (0):** The described pose is the opposite of the reference's forward hunch. This is listed as a hallucination because it was stated confidently.\n- **Hands on belly (0):** The arm position is wrong and belly-clutching is missing. It is not listed as a hallucination because the model flagged it as uncertain.",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.9,
+    "turns": 1,
+    "tokens": {
+      "input": 3412,
+      "cached_input": 0,
+      "cache_write": 3410,
+      "output": 1154,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0507743,
+    "tools_used": [],
+    "cost_usd": 0.0507743,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3410,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1154,
+      "output_tokens_details": {
+        "thinking_tokens": 633
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3410,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1154,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3410,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3410
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T00:47:31Z",
+    "finished_at": "2026-12-12T00:47:44Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

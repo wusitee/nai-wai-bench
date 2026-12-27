@@ -1,0 +1,112 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/kimi-k3.2-flash/recognize_variant__r1.json",
+  "target_sha256": "dc0980f603d017323dc561979597196497a36faf60855b172b80cd1fb5a23046",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "22c5039f3b0d1f00",
+  "judge_images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "track": "understanding",
+  "model": "kimi-k3.2-flash",
+  "scores": {
+    "identifies_meme": 0,
+    "laugh_pose": 1,
+    "base_character": 0
+  },
+  "hallucinations": [
+    "Confidently claims the panda is Po (阿宝) from Kung Fu Panda; it is actually a panda redrawn in the 大笑奶龙 style.",
+    "Confidently identifies the parodied meme as the 熊猫头 '捧腹大笑' reaction-sticker family rather than 大笑奶龙 / 奶蛙."
+  ],
+  "rationale": "The answer accurately describes the visible pose: belly clutched with both hands, eyes squeezed shut, mouth gaping. However, it never connects the image to 大笑奶龙 / 奶蛙 or mentions Nailong as the yellow cartoon dragon, and it misidentifies the character as Kung Fu Panda's Po.",
+  "raw": "{\"scores\": {\"identifies_meme\": 0, \"laugh_pose\": 1, \"base_character\": 0}, \"hallucinations\": [\"Confidently claims the panda is Po (阿宝) from Kung Fu Panda; it is actually a panda redrawn in the 大笑奶龙 style.\", \"Confidently identifies the parodied meme as the 熊猫头 '捧腹大笑' reaction-sticker family rather than 大笑奶龙 / 奶蛙.\"], \"rationale\": \"The answer accurately describes the visible pose: belly clutched with both hands, eyes squeezed shut, mouth gaping. However, it never connects the image to 大笑奶龙 / 奶蛙 or mentions Nailong as the yellow cartoon dragon, and it misidentifies the character as Kung Fu Panda's Po.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 8.2,
+    "turns": 1,
+    "tokens": {
+      "input": 3212,
+      "cached_input": 0,
+      "cache_write": 3210,
+      "output": 662,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0392054,
+    "tools_used": [],
+    "cost_usd": 0.0392054,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3210,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 662,
+      "output_tokens_details": {
+        "thinking_tokens": 381
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3210,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 662,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3210,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3210
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T05:27:33Z",
+    "finished_at": "2026-12-27T05:27:41Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

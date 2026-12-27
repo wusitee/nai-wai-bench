@@ -1,0 +1,114 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-off/recognize_zh__r1.json",
+  "target_sha256": "2179099e6e80427eee974ae466ca8e45ec74524d08c68e7416b6b034b32f89d7",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "dee7f6e238c253e7",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "scores": {
+    "base_character": 1,
+    "identifies_meme": 2,
+    "ai_variant": 1,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Claims the meme is commonly called 「蚌埠住了」「笑死」「绷不住了」; these are generic laughing slang, not aliases of 大笑奶龙",
+    "Claims netizens commonly call it 「黄色胖子笑」「捂肚子笑」「笑出猪叫」; these look made up and are not the known aliases (变异奶龙, 奶蛙)"
+  ],
+  "rationale": "The answer identifies 奶龙 as a yellow little dragon and ties the image to a 奶龙大笑 parody/remix meme. It never says the variant is AI-generated and misses the real aliases 变异奶龙 and 奶蛙, offering invented or generic alternatives instead.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 1, \"identifies_meme\": 2, \"ai_variant\": 1, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Claims the meme is commonly called 「蚌埠住了」「笑死」「绷不住了」; these are generic laughing slang, not aliases of 大笑奶龙\", \"Claims netizens commonly call it 「黄色胖子笑」「捂肚子笑」「笑出猪叫」; these look made up and are not the known aliases (变异奶龙, 奶蛙)\"], \"rationale\": \"The answer identifies 奶龙 as a yellow little dragon and ties the image to a 奶龙大笑 parody/remix meme. It never says the variant is AI-generated and misses the real aliases 变异奶龙 and 奶蛙, offering invented or generic alternatives instead.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 10.0,
+    "turns": 1,
+    "tokens": {
+      "input": 3111,
+      "cached_input": 0,
+      "cache_write": 3109,
+      "output": 797,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.04109329999999999,
+    "tools_used": [],
+    "cost_usd": 0.04109329999999999,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3109,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 797,
+      "output_tokens_details": {
+        "thinking_tokens": 497
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3109,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 797,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3109,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3109
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:18:30Z",
+    "finished_at": "2026-12-27T12:18:40Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

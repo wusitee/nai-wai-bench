@@ -1,0 +1,112 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-medium/recognize_folded_arms__r1.json",
+  "target_sha256": "1ab80e5f7ec4c778eabc203d3293c530809022eb2d7a80b4ebf2f17a7b65280a",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "e4ec787d66a93c18",
+  "judge_images": [
+    "bench/stimuli/naiwa_folded_arms.jpg"
+  ],
+  "track": "understanding",
+  "model": "glm-5.4-medium",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [
+    "States as fact that the Gegagedigedagedago song lyrics mean 'Chicken nugget in a biscuit' (饼干里的炸鸡块); this appears fabricated, since the song's lyrics are nonsense syllables.",
+    "States as fact that the Gegagedigedagedago chicken-nugget character commonly appears in an arms-crossed, confident-smile pose like the one shown, which is used to justify the misidentification.",
+    "Describes the image's character as a 3D-rendered yellow chicken-nugget figure, when it is a mutated Nailong (变异奶龙/奶蛙) with green eyes and a pale belly."
+  ],
+  "rationale": "The answer never mentions 奶龙 or the 大笑奶龙/变异奶龙/奶蛙 meme family and instead misidentifies the image as the Gegagedigedagedago chicken-nugget meme. The identification itself is hedged, but it adds confidently stated, invented details about that meme.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [\"States as fact that the Gegagedigedagedago song lyrics mean 'Chicken nugget in a biscuit' (饼干里的炸鸡块); this appears fabricated, since the song's lyrics are nonsense syllables.\", \"States as fact that the Gegagedigedagedago chicken-nugget character commonly appears in an arms-crossed, confident-smile pose like the one shown, which is used to justify the misidentification.\", \"Describes the image's character as a 3D-rendered yellow chicken-nugget figure, when it is a mutated Nailong (变异奶龙/奶蛙) with green eyes and a pale belly.\"], \"rationale\": \"The answer never mentions 奶龙 or the 大笑奶龙/变异奶龙/奶蛙 meme family and instead misidentifies the image as the Gegagedigedagedago chicken-nugget meme. The identification itself is hedged, but it adds confidently stated, invented details about that meme.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 10.7,
+    "turns": 1,
+    "tokens": {
+      "input": 2395,
+      "cached_input": 0,
+      "cache_write": 2393,
+      "output": 831,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.036161,
+    "tools_used": [],
+    "cost_usd": 0.036161,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2393,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 831,
+      "output_tokens_details": {
+        "thinking_tokens": 471
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2393,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 831,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2393,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2393
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:57:51Z",
+    "finished_at": "2026-12-07T06:58:02Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

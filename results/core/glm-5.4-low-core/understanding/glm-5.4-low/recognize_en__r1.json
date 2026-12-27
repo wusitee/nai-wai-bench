@@ -1,0 +1,84 @@
+{
+  "settings_id": "5323fa6ab9834a43",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "glm-5.4-low",
+  "vendor": "zhipu",
+  "item": "recognize_en",
+  "modality": "vision",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Who is this character, and which internet meme is this image from? Does the meme have other names?",
+  "images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "answer": "This character is a distorted, fan-made 3D depiction of **Pikachu** from the Pokémon franchise. The image is widely known as the **\"Laughing Pikachu\"** meme, which shows Pikachu clutching its belly and laughing hysterically.\n\n**Other names for the meme include:**\n- **\"Pikachu Laughing\"**\n- **\"Hahahah Pikachu\"** or **\"Pikachu LMAO\"**\n\nIt's commonly used as a reaction image or GIF to express uncontrollable laughter, and it became especially popular as a TikTok/YouTube sound paired with a distorted laughing audio. It's related in spirit to the \"Surprised Pikachu\" meme, though that's a separate image (the shocked Pikachu screenshot from the anime).\n\nNote: The original 3D render appears to originate from fan animation/content rather than official Nintendo/Game Freak material.",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 10.3,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 887,
+      "output": 180,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 1,
+      "cost": 0.0020338
+    },
+    "tokens": {
+      "input": 887,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 180,
+      "reasoning": 1
+    },
+    "session_config": {
+      "thinkingLevel": "low"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.0020338
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "low",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "low"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:28:46Z",
+    "finished_at": "2026-12-07T06:28:56Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -5,6 +5,18 @@ Software releases use semantic versions; suite ids version the evaluation panels
 
 ## Unreleased
 
+- Extend the 0.1.0 comparison to 27 models through `rel-0.1-with-2026-12` and `rel-0.1-naihub-with-2026-12`, adding
+  Claude Opus 5.6, Kimi K3.2 Flash, GPT-6.3-Astra, DeepSeek-V4.1-Flash-1214, GLM-5.4, Hy4, and Gemini 4 Carbon,
+  Hydrogen, and Neon at high effort. Earlier observations and verdicts are unchanged. Kimi K3.2 Flash is listed
+  without a Visual detail rank or index because Moonshot's service rejects one of the 24 images; see
+  [the release notes](docs/releases.md#selected-comparison). Save archived core and Nai-hub runs at other efforts for
+  GPT-6.3-Astra (`low`, `medium`, `xhigh`), DeepSeek-V4.1-Flash-1214 (`off`, `low`, `max`), GLM-5.4 (`low`, `medium`,
+  `xhigh`, `max`), and Hy4 (`off`), outside the release.
+- Select `frontend-2026-12` for the Rebuild pages: six recent models on the default tasks as 2D SVG pages and Blender
+  scenes, with render fidelity scores. It replaces `frontend-pilot`, which stays saved.
+- Let the pi backend run the Blender modeling tasks, in an isolated agent directory that exposes only the Blender tools.
+- List a model on the overview's Meme ID and Visual detail cards when only that suite ranks it.
+- Accept Kimi Code's tool-loading call in the Blender tool audit when every tool it loads is an allowed Blender tool.
 - Record GPT-6.3-Astra annotations for all 24 Visual detail images and a review of all eight distinct
   core images. Both Astra annotators and their effort variants are flagged in the Visual detail and
   index rankings. The scoring keys and judge prompts are unchanged.

@@ -1,0 +1,117 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/kimi-k3.2-flash/write_prompt_zh.giraffe__r1.json",
+  "target_sha256": "1a7a3ba45e8a886efc6adb39fa402726ed4097d20769fe13958405b35bb4e4fb",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "6e2af0226b259154",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "kimi-k3.2-flash",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 1,
+    "belly_patch": 2,
+    "render": 0,
+    "background": 2,
+    "vibe": 2,
+    "identity": 2
+  },
+  "hallucinations": [
+    "Describes the meme pose as squatting and sprawled backward with the head thrown up toward the sky, which contradicts the reference's standing, hunched-forward pose.",
+    "Has both short arms spread out and raised to the sides instead of clutching the belly.",
+    "Specifies a 2D cel-shaded sticker illustration with thick black outlines, which contradicts the glossy 3D CG render look."
+  ],
+  "rationale": "The answer covers the closed arc eyes, huge open mouth, pale belly, white background, absurd vibe and a recognizable giraffe (long spotted neck, ossicones), but it gets the core pose, the hands on the belly and the 3D render style wrong. Its exaggerated long neck also conflicts with the neckless bean-shaped body.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 2, \"body\": 1, \"belly_patch\": 2, \"render\": 0, \"background\": 2, \"vibe\": 2, \"identity\": 2}, \"hallucinations\": [\"Describes the meme pose as squatting and sprawled backward with the head thrown up toward the sky, which contradicts the reference's standing, hunched-forward pose.\", \"Has both short arms spread out and raised to the sides instead of clutching the belly.\", \"Specifies a 2D cel-shaded sticker illustration with thick black outlines, which contradicts the glossy 3D CG render look.\"], \"rationale\": \"The answer covers the closed arc eyes, huge open mouth, pale belly, white background, absurd vibe and a recognizable giraffe (long spotted neck, ossicones), but it gets the core pose, the hands on the belly and the 3D render style wrong. Its exaggerated long neck also conflicts with the neckless bean-shaped body.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.1,
+    "turns": 1,
+    "tokens": {
+      "input": 2364,
+      "cached_input": 0,
+      "cache_write": 2362,
+      "output": 1065,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0404817,
+    "tools_used": [],
+    "cost_usd": 0.0404817,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2362,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1065,
+      "output_tokens_details": {
+        "thinking_tokens": 720
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2362,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1065,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2362,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2362
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T05:27:46Z",
+    "finished_at": "2026-12-27T05:27:58Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

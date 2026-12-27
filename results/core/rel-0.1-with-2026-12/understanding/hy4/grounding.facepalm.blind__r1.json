@@ -1,0 +1,81 @@
+{
+  "settings_id": "a2f0dc97cc229a47",
+  "track": "understanding",
+  "model": "hy4",
+  "vendor": "tencent",
+  "item": "grounding.facepalm.blind",
+  "modality": "text",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Look only at the attached image. Return a JSON object with two keys: pose (one of belly_clutch, raised_hands, facepalm, folded_arms) and eyes (open or closed). Use unknown for a field you cannot determine. Do not infer the answer from a meme's name or typical appearance.",
+  "images": [],
+  "answer": "{\"pose\":\"unknown\",\"eyes\":\"unknown\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "client": "pi 1.5.2",
+    "seconds": 192.8,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 155,
+      "output": 12406,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 12394,
+      "cost": 0.03114427
+    },
+    "tokens": {
+      "input": 155,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 12406,
+      "reasoning": 12394
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/hy4",
+    "cost_usd_reported": 0.03114427
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/hy4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T12:55:55Z",
+    "finished_at": "2026-12-05T12:59:08Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

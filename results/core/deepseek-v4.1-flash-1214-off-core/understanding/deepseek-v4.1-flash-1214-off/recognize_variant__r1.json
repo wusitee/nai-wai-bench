@@ -1,0 +1,79 @@
+{
+  "settings_id": "fba0fc925f58e554",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "vendor": "deepseek",
+  "item": "recognize_variant",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张熊猫图模仿了哪个中文网络梗或表情包？请说明你的判断依据。",
+  "images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "answer": "这张图模仿的是中国网络上非常经典的**“捂肚子大笑 / 捧腹大笑”表情包**，其中最典型、最广为人知的对应是**“笑到肚子疼 / 笑岔气”类的熊猫头表情包**，以及更直接的原型——**“姚明/金馆长/熊猫头”系表情包里“捂着肚子狂笑”的那一类**。\n\n不过如果只选一个最贴切的，我认为是：\n\n## 原型：**“笑到打鸣/笑到肚子疼”的熊猫头表情包（捂肚子狂笑）**\n\n（也高度吻合经典表情包 **“笑死我了”** 系列，以及 **“笑出鹅叫”** 的捂肚子造型。）\n\n### 判断依据\n\n1. **动作是核心特征：双手捂在肚子上、身体后仰**\n   这是“捧腹大笑 / 笑到肚子疼”的标志性肢体语言。熊猫双臂弯曲、双手按在肚皮两侧，非常刻意地还原了人“笑到直不起腰、捂着肚子”的姿势。\n\n2. **表情：闭眼＋张大嘴＋露齿**\n   眼睛眯成一条缝、嘴巴大张露出牙齿，是表情包里表示“爆笑、狂笑、笑到停不下来”的典型面部特征，而不是普通的微笑或可爱表情。\n\n3. **身体微胖、圆滚滚的腹部被突出**\n   表情包中“笑到肚子疼”常配一个圆鼓鼓的肚子来强化喜剧效果，这张图特意把大肚皮作为视觉中心，和“捧腹”的“腹”对应。\n\n4. **3D 卡通化、黑白熊猫形象**\n   这是把中文互联网经典的**熊猫头表情包**（黑白熊猫脸＋夸张人类情绪）做成了写实 3D 萌化版本，属于熊猫表情包的典型二创方向。\n\n5. **整体构图：单人、白底、动作夸张、可直接当聊天表情**\n   这种无背景、单主体、情绪饱满的构图，就是微信/QQ 表情包的通用样式，进一步说明它是在复刻表情包而不是做插画。\n\n### 补充\n如果要在几个常见候选里更精确地排个序：\n- **最匹配**：“笑到肚子疼 / 笑岔气”捂肚子系列表情包；\n- **次匹配**：熊猫头“笑死”表情包（夸张大笑脸＋熊猫符号）；\n- 动作也略像周星驰电影式的“捧腹大笑”表演，但起源仍是网络表情包文化，而非某一张单独的影视截图。\n\n简单说：它不是在画一只普通的可爱熊猫，而是把**“捂着肚子笑到不行”这个表情包梗**套在了熊猫身上。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 5.3,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "off"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 1372,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "off",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "off"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:32:21Z",
+    "finished_at": "2026-12-14T13:32:26Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

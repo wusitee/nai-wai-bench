@@ -1,0 +1,84 @@
+{
+  "settings_id": "9073985c8468193d",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "glm-5.4-medium",
+  "vendor": "zhipu",
+  "item": "recognize_variant",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张熊猫图模仿了哪个中文网络梗或表情包？请说明你的判断依据。",
+  "images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "answer": "这张图模仿的应该是中文互联网上流传极广的**“熊猫捧腹大笑”表情包**（常配文“哈哈哈哈哈哈”“笑死我了”“笑到肚子疼”）。\n\n**判断依据：**\n\n1. **标志性姿态**：图中熊猫双手捧着圆滚滚的肚子、身体后仰，这正是该表情包最经典的动作特征——双手按住肚子表示“笑到肚子疼”。\n\n2. **夸张的表情**：眯成缝的眼睛、张到极限露出牙齿和舌头的大嘴，是表情包中“狂笑到失控”的典型刻画方式，传达出一种毫无形象的爆笑状态。\n\n3. **圆胖体型**：熊猫被刻意画得又胖又圆润，肚子的存在感很强，这也是该系列表情包的萌点之一，让“捧腹”动作更有喜感。\n\n4. **使用场景对应**：这类表情包在微信群、QQ群中常用于回应段子、糗事，相当于一连串“哈哈哈哈哈”的文字，而图中姿态正是“笑到直不起腰、只能捂肚子”的具象化。\n\n可以说，这张图是用更精致的 3D 渲染风格，重新演绎了那个家喻户晓的“笑到捂肚子的熊猫”梗图。",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 17.4,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 940,
+      "output": 537,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 271,
+      "cost": 0.0036788
+    },
+    "tokens": {
+      "input": 940,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 537,
+      "reasoning": 271
+    },
+    "session_config": {
+      "thinkingLevel": "medium"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.0036788
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "medium",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "medium"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:41:59Z",
+    "finished_at": "2026-12-07T06:42:17Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

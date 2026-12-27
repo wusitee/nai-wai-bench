@@ -1,0 +1,76 @@
+{
+  "settings_id": "d5b16604d17f9e4b",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-low",
+  "vendor": "deepseek",
+  "item": "write_prompt.giraffe",
+  "modality": "text",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Write a single, self-contained prompt for a text-to-image model that has never heard of Chinese memes, so that it draws a giraffe version of the \"大笑奶龙\" (Laughing Nailong / 奶蛙) meme. Output only the prompt.",
+  "images": [],
+  "answer": "A single-panel cartoon reaction-image illustration of a chubby, anthropomorphic yellow giraffe with a long neck, rounded body, small ossicones, and orange-brown spots, drawn in a simple flat-color style with thick dark outlines. The giraffe is laughing hysterically in an exaggerated meme-like pose: head tilted back, huge wide-open mouth showing a pink tongue and small teeth, eyes squeezed into tiny curved squints, raised eyebrows, and tiny tears at the corners of the eyes. One hoof rests on its belly and the other is raised as if slapping its knee; its long neck curves from the laughing motion. Square composition, plain white background, bright yellow and orange palette, slightly soft low-resolution internet-reaction-image look, no text, no captions, no watermark.",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 4.0,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "low"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 819,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "low",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "low"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:32:52Z",
+    "finished_at": "2026-12-14T13:32:56Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

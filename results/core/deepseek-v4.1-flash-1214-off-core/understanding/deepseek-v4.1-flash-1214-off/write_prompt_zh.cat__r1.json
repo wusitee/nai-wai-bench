@@ -1,0 +1,76 @@
+{
+  "settings_id": "fba0fc925f58e554",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "vendor": "deepseek",
+  "item": "write_prompt_zh.cat",
+  "modality": "text",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "为一个从未听说过中文网络梗的文生图模型，写一条独立完整的提示词，让它画出猫版的「大笑奶龙」（Laughing Nailong / 奶蛙）表情包。只输出提示词。",
+  "images": [],
+  "answer": "一张中文网络表情包风格的数字插画：一只圆滚滚、胖乎乎的橘黄色卡通小猫，头大身子小，四肢短粗，正仰头张开大嘴哈哈大笑，露出两颗小尖牙和粉红色的舌头，眼睛眯成两条弯弯的月牙，脸颊鼓起，眉眼挤成一团，笑得前仰后合，一只前爪捂在肚子前，另一只前爪举到嘴边，尾巴翘起。小猫还戴着一顶小小的黄绿色奶龙式头套或帽子，让它看起来像一只“猫版奶龙”。整体采用粗黑描边、平涂色块、高饱和度的清新配色，背景为简单的白色或浅蓝色纯色，画面居中，表情夸张滑稽，带有低分辨率的梗图质感，类似微信表情包或贴纸，正方形构图，没有文字。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 2.7,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "off"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 447,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "off",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "off"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:32:16Z",
+    "finished_at": "2026-12-14T13:32:19Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

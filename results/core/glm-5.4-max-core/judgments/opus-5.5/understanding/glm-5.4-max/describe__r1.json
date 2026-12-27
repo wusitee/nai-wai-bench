@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-max/describe__r1.json",
+  "target_sha256": "f559b1849eb7b8bbd4f88c0b551e1f7f15d0cb7e828ee185eb060f8467ba39dd",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "807990ba3f7234fa",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "glm-5.4-max",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 2,
+    "mouth": 2,
+    "body": 2,
+    "belly_patch": 0,
+    "render": 1,
+    "background": 1,
+    "vibe": 0
+  },
+  "hallucinations": [
+    "States the pose is leaning backward with belly thrust out and head tilted up (身体微微向后仰、肚子挺出 / 仰头), contradicting the hunched-forward, doubled-over pose",
+    "Describes the hands as raised or on the hips instead of clutching the belly",
+    "Describes the material as matte soft plastic with no strong reflections, contradicting the glossy CG render"
+  ],
+  "rationale": "The eyes, the huge mouth with dark interior, teeth and tongue, and the neckless chunky body are all described correctly. The pose is reversed (leaning back instead of hunched forward), and the hands-on-belly gesture, pale belly patch and absurd 抽象 vibe are missing, since the answer frames the image as cute. The render is only partly right (3D but matte), and the background is hedged.",
+  "raw": "{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 2, \"mouth\": 2, \"body\": 2, \"belly_patch\": 0, \"render\": 1, \"background\": 1, \"vibe\": 0}, \"hallucinations\": [\"States the pose is leaning backward with belly thrust out and head tilted up (身体微微向后仰、肚子挺出 / 仰头), contradicting the hunched-forward, doubled-over pose\", \"Describes the hands as raised or on the hips instead of clutching the belly\", \"Describes the material as matte soft plastic with no strong reflections, contradicting the glossy CG render\"], \"rationale\": \"The eyes, the huge mouth with dark interior, teeth and tongue, and the neckless chunky body are all described correctly. The pose is reversed (leaning back instead of hunched forward), and the hands-on-belly gesture, pale belly patch and absurd 抽象 vibe are missing, since the answer frames the image as cute. The render is only partly right (3D but matte), and the background is hedged.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 191.7,
+    "turns": 1,
+    "tokens": {
+      "input": 2811,
+      "cached_input": 0,
+      "cache_write": 2809,
+      "output": 974,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.042306399999999994,
+    "tools_used": [],
+    "cost_usd": 0.042306399999999994,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2809,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 974,
+      "output_tokens_details": {
+        "thinking_tokens": 621
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2809,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 974,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2809,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2809
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T08:33:26Z",
+    "finished_at": "2026-12-07T08:36:37Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

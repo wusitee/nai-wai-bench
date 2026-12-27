@@ -150,7 +150,7 @@ The flags follow the effort argument and precede neutral image attachments, matc
 isolated collection commands. Generation relays retain their image-tool configuration in either profile.
 
 The profile is reflected in the command fingerprint. The retained Sol/Astra baseline uses `legacy-v1`;
-Terra, GPT-5.6-Sol, GPT-6.2-Astra, and GPT-6.2-Sol rows use `isolated-v1`. Reports identify these conditions per row and in collection
+Terra, GPT-5.6-Sol, GPT-6.2-Astra, GPT-6.2-Sol, and GPT-6.3-Astra rows use `isolated-v1`. Reports identify these conditions per row and in collection
 metadata. These historical rows do not constitute a uniform collection protocol; see
 [the selected comparison](releases.md#selected-comparison). To collect a controlled comparison, select
 the same profile for its subject configurations and use a new run name. Individual legacy executable
@@ -234,14 +234,30 @@ can = ["text", "vision"]
 
 pi still reads its global `settings.json`, which can set defaults such as the thinking level. For a clean,
 reproducible configuration, point `env = { PI_CODING_AGENT_DIR = "~/.pi-nwb" }` at a dedicated, logged-in
-pi directory.
+pi directory. For MCP agent tasks (such as Blender 3D modeling), pi runs with `--no-builtin-tools`,
+`--no-extensions --extension builtin:mcp`, and `--tools <allowed>` against an isolated temporary
+`PI_CODING_AGENT_DIR` containing only copied auth/model/settings files plus the per-sample `mcp.json`
+(`autoEnableCodemode: false`, `exposure: "direct"`). In MCP mode pi's in-session auto-retry stays enabled
+and the harness waits for `agent_settled`, enforcing `max_turns` via `turn_end` events and preserving work
+with `stop_reason = "max_turns"` when the cap is reached.
 
-### TokenRhythm (`egg-alpha`)
+### TokenRhythm (`egg-alpha`, `hy4`, `glm-5.4`)
 
-`egg-alpha` is an undisclosed preview model on the TokenRhythm router. Its Chat Completions endpoint
-accepts images and `reasoning_effort`; its Anthropic endpoint rejects the model. The entry uses
-`PI_CODING_AGENT_DIR=~/.pi-nwb`, whose `models.json` declares the provider. `apiKey` may be a literal,
-`$NAME`, or `!command`:
+TokenRhythm's Chat Completions endpoint (`https://tokenrhythm.studio/v1`) is declared in
+`~/.pi-nwb/models.json` under the `tokenrhythm` provider (`apiKey` may be a literal, `$NAME`, or `!command`):
+
+- `egg-alpha` is an undisclosed preview model (`thinkingFormat = "openai"`, `effort = "high"`).
+- `hy4` is Tencent Hy4 (`contextWindow: 1048576`, `maxTokens: 65536`, `thinkingFormat = "openai"`). Hy4 exposes
+  a binary thinking switch: graded `reasoning_effort` values (`low` through `max`) run deep thinking
+  (`effort = "high"`), while `reasoning_effort: "none"` disables thinking (`hy4-off`, requiring
+  `"thinkingLevelMap": { "off": "none", ... }` in `models.json` so `--thinking off` sends `"none"` rather than
+  omitting `reasoning_effort`).
+- `glm-5.4` is Zhipu GLM-5.4 (`contextWindow: 1048576`, `maxTokens: 131072`, `thinkingFormat = "openai"`).
+  Thinking is always on (`enable_thinking: false` fails with `REASONING_REQUIRED`), and `reasoning_effort`
+  scales across `low`, `medium`, `high`, `xhigh`, and `max` (`glm-5.4-low`, `glm-5.4-medium`, `glm-5.4`,
+  `glm-5.4-xhigh`, `glm-5.4-max`; declare `"thinkingLevelMap": {"off": null, "minimal": "minimal", "low": "low",
+  "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max"}` in `models.json` so pi exposes `xhigh`
+  and `max`).
 
 ```json
 {

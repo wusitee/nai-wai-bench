@@ -1,0 +1,88 @@
+{
+  "judge": "gpt-6.1-sol",
+  "judge_vendor": "openai",
+  "target": "understanding/deepseek-v4.1-flash-1214/recognize_angry__r1.json",
+  "target_sha256": "91729f0be64ae45dd364c50861b8d9b346e25763664c96a09cf3090b91c154f3",
+  "settings_id": "3dd3bd14bb05cc84",
+  "input_names": "neutral",
+  "judge_prompt": "29a3747fc9a00cbc",
+  "judge_images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0
+  },
+  "hallucinations": [
+    "将图中角色认定为《Garten of Banban》的 Banban；实际是变异奶龙表情包。",
+    "将该表情包的来源解释为网友对 Banban 的“生气版／黑化版”二次创作，错误归属了角色和梗的来源。"
+  ],
+  "rationale": "回答误认了角色，未说明奶龙原本是中国儿童动画中的黄色胖龙，也未识别大笑奶龙／变异奶龙／奶蛙梗。它没有指出该形象是 AI 生成的非官方变异版本。",
+  "raw": "{\"scores\":{\"base_character\":0,\"identifies_meme\":0,\"ai_variant\":0},\"hallucinations\":[\"将图中角色认定为《Garten of Banban》的 Banban；实际是变异奶龙表情包。\",\"将该表情包的来源解释为网友对 Banban 的“生气版／黑化版”二次创作，错误归属了角色和梗的来源。\"],\"rationale\":\"回答误认了角色，未说明奶龙原本是中国儿童动画中的黄色胖龙，也未识别大笑奶龙／变异奶龙／奶蛙梗。它没有指出该形象是 AI 生成的非官方变异版本。\"}",
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a274cc-b87c-73e1-b9c0-c23b7a80540c",
+    "seconds": 15.9,
+    "tools_used": [],
+    "usage": {
+      "input_tokens": 11523,
+      "cached_input_tokens": 7936,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 333,
+      "reasoning_output_tokens": 173
+    },
+    "tokens": {
+      "input": 11523,
+      "cached_input": 7936,
+      "cache_write": 0,
+      "output": 333,
+      "reasoning": 173
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.1-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:45:03Z",
+    "finished_at": "2026-12-14T13:45:19Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

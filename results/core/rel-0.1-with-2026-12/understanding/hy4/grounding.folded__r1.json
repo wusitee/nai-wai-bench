@@ -1,0 +1,84 @@
+{
+  "settings_id": "a2f0dc97cc229a47",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "hy4",
+  "vendor": "tencent",
+  "item": "grounding.folded",
+  "modality": "vision",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Look only at the attached image. Return a JSON object with two keys: pose (one of belly_clutch, raised_hands, facepalm, folded_arms) and eyes (open or closed). Use unknown for a field you cannot determine. Do not infer the answer from a meme's name or typical appearance.",
+  "images": [
+    "bench/stimuli/naiwa_folded_arms.jpg"
+  ],
+  "answer": "{\"pose\":\"folded_arms\",\"eyes\":\"open\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "client": "pi 1.5.2",
+    "seconds": 5.7,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 430,
+      "output": 143,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 128,
+      "cost": 0.00071612
+    },
+    "tokens": {
+      "input": 430,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 143,
+      "reasoning": 128
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/hy4",
+    "cost_usd_reported": 0.00071612
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/hy4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T12:56:57Z",
+    "finished_at": "2026-12-05T12:57:03Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "settings_id": "bc10265e9c1a44f9",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "vendor": "deepseek",
+  "item": "recognize_facepalm",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_facepalm.jpg"
+  ],
+  "answer": "图中角色最可能是 **TBH creature（TBH 小生物）** 的 **Yippee 变体**，英文圈也常叫它 **autism creature**，中文常译作“自闭症小生物”或直接叫“Yippee 小生物”。\n\n这个梗源于一张配文 **“tbh”** 的简笔小怪物图，原版偏米黄色、黑点眼；后来演变成黄色身体、绿色大眼睛、张嘴欢呼的 **“Yippee!”** 版本，常用来表达单纯快乐、兴奋、社恐/自闭式共鸣，也常被做成各种二创、AI 3D 图和反应表情包。你发的这张就是它的二创/AI 化版本，额外加了一只真人感的手做“扶额/思考/敬礼”姿势，不是某部动画里的正式角色。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 176.6,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "max"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 39192,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "max",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "max"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:36:27Z",
+    "finished_at": "2026-12-14T13:39:23Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

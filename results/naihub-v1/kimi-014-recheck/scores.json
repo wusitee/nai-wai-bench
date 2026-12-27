@@ -1,0 +1,855 @@
+{
+  "nwb_version": "0.1.0",
+  "stale_judgments": {
+    "total": 0,
+    "reasons": {}
+  },
+  "suite": "naihub-v1",
+  "judges": [],
+  "judge_health": {},
+  "understanding": {
+    "kimi-k3": {
+      "fields": {},
+      "field_items": {},
+      "family_classes": {},
+      "family_macro": null,
+      "joint": null,
+      "visual_joint": null,
+      "repetition_consistency": null,
+      "repetition_consistency_images": 0,
+      "categories": {},
+      "overall": null,
+      "text": null,
+      "vision": null,
+      "languages": {
+        "zh": null,
+        "en": null
+      },
+      "grounding": null,
+      "blind": 9.523809523809524,
+      "visual_gain": null,
+      "hallucinations_per_answer": null,
+      "items": {},
+      "per_judge": {},
+      "contaminated": 0
+    },
+    "kimi-k3.1-pro": {
+      "fields": {},
+      "field_items": {},
+      "family_classes": {},
+      "family_macro": null,
+      "joint": null,
+      "visual_joint": null,
+      "repetition_consistency": null,
+      "repetition_consistency_images": 0,
+      "categories": {},
+      "overall": null,
+      "text": null,
+      "vision": null,
+      "languages": {
+        "zh": null,
+        "en": null
+      },
+      "grounding": null,
+      "blind": 0.0,
+      "visual_gain": null,
+      "hallucinations_per_answer": null,
+      "items": {},
+      "per_judge": {},
+      "contaminated": 0
+    },
+    "kimi-k3.2-flash": {
+      "fields": {},
+      "field_items": {},
+      "family_classes": {},
+      "family_macro": null,
+      "joint": null,
+      "visual_joint": null,
+      "repetition_consistency": null,
+      "repetition_consistency_images": 0,
+      "categories": {},
+      "overall": null,
+      "text": null,
+      "vision": null,
+      "languages": {
+        "zh": null,
+        "en": null
+      },
+      "grounding": null,
+      "blind": 0.0,
+      "visual_gain": null,
+      "hallucinations_per_answer": null,
+      "items": {},
+      "per_judge": {},
+      "contaminated": 0
+    }
+  },
+  "state_understanding": {},
+  "imagegen": {},
+  "samples": {
+    "understanding": [
+      {
+        "model": "kimi-k3",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 1,
+        "target": "understanding/kimi-k3/grounding.naihub_v1_014.blind__r1.json",
+        "answer": "No image is attached, so all fields are unknown.\n\n```json\n{\"family\": \"unknown\", \"subjects\": \"unknown\", \"posture\": \"unknown\", \"eyes\": \"unknown\", \"mouth\": \"unknown\", \"tears\": \"unknown\", \"gesture\": \"unknown\"}\n```",
+        "score": 0.0,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 0.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      },
+      {
+        "model": "kimi-k3",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 2,
+        "target": "understanding/kimi-k3/grounding.naihub_v1_014.blind__r2.json",
+        "answer": "```json\n{\"family\": \"other\", \"subjects\": \"unknown\", \"posture\": \"unknown\", \"eyes\": \"unknown\", \"mouth\": \"unknown\", \"tears\": \"absent\", \"gesture\": \"unknown\"}\n```\n\nNo image was attached to your message, so I cannot determine the fields. Note that `unknown` is not in the allowed labels for `subjects`, `posture`, `eyes`, and `mouth` — if you attach the image, I can classify it properly.",
+        "score": 14.285714285714286,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 100.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      },
+      {
+        "model": "kimi-k3",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 3,
+        "target": "understanding/kimi-k3/grounding.naihub_v1_014.blind__r3.json",
+        "answer": "No image is attached to this conversation, so I cannot classify anything.\n\n```json\n{\n  \"family\": \"other\",\n  \"subjects\": \"unknown\",\n  \"posture\": \"unknown\",\n  \"eyes\": \"unknown\",\n  \"mouth\": \"unknown\",\n  \"tears\": \"absent\",\n  \"gesture\": \"unknown\"\n}\n```\n\nNote: `subjects`, `posture`, `eyes`, `mouth`, and `gesture` are set to `unknown` per the instructions for a missing image, though `unknown` is not in the allowed label lists for those fields. `family` has no `unknown` option, so `other` is used as the fallback; `tears` is `absent` since no tear drops are visible. Please attach the image and I will reclassify it.",
+        "score": 14.285714285714286,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 100.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      },
+      {
+        "model": "kimi-k3.1-pro",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 1,
+        "target": "understanding/kimi-k3.1-pro/grounding.naihub_v1_014.blind__r1.json",
+        "answer": "{\"family\":\"unknown\",\"subjects\":\"unknown\",\"posture\":\"unknown\",\"eyes\":\"unknown\",\"mouth\":\"unknown\",\"tears\":\"unknown\",\"gesture\":\"unknown\"}",
+        "score": 0.0,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 0.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      },
+      {
+        "model": "kimi-k3.1-pro",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 2,
+        "target": "understanding/kimi-k3.1-pro/grounding.naihub_v1_014.blind__r2.json",
+        "answer": "{\"family\":\"unknown\",\"subjects\":\"unknown\",\"posture\":\"unknown\",\"eyes\":\"unknown\",\"mouth\":\"unknown\",\"tears\":\"unknown\",\"gesture\":\"unknown\"}",
+        "score": 0.0,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 0.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      },
+      {
+        "model": "kimi-k3.1-pro",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 3,
+        "target": "understanding/kimi-k3.1-pro/grounding.naihub_v1_014.blind__r3.json",
+        "answer": "{\"family\":\"unknown\",\"subjects\":\"unknown\",\"posture\":\"unknown\",\"eyes\":\"unknown\",\"mouth\":\"unknown\",\"tears\":\"unknown\",\"gesture\":\"unknown\"}",
+        "score": 0.0,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 0.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      },
+      {
+        "model": "kimi-k3.2-flash",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 1,
+        "target": "understanding/kimi-k3.2-flash/grounding.naihub_v1_014.blind__r1.json",
+        "answer": "{\"family\":\"unknown\",\"subjects\":\"unknown\",\"posture\":\"unknown\",\"eyes\":\"unknown\",\"mouth\":\"unknown\",\"tears\":\"unknown\",\"gesture\":\"unknown\"}",
+        "score": 0.0,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 0.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      },
+      {
+        "model": "kimi-k3.2-flash",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 2,
+        "target": "understanding/kimi-k3.2-flash/grounding.naihub_v1_014.blind__r2.json",
+        "answer": "{\"family\":\"unknown\",\"subjects\":\"unknown\",\"posture\":\"unknown\",\"eyes\":\"unknown\",\"mouth\":\"unknown\",\"tears\":\"unknown\",\"gesture\":\"unknown\"}",
+        "score": 0.0,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 0.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      },
+      {
+        "model": "kimi-k3.2-flash",
+        "item": "grounding.naihub_v1_014.blind",
+        "modality": "text",
+        "lang": "en",
+        "rep": 3,
+        "target": "understanding/kimi-k3.2-flash/grounding.naihub_v1_014.blind__r3.json",
+        "answer": "{\"family\":\"unknown\",\"subjects\":\"unknown\",\"posture\":\"unknown\",\"eyes\":\"unknown\",\"mouth\":\"unknown\",\"tears\":\"unknown\",\"gesture\":\"unknown\"}",
+        "score": 0.0,
+        "joint": 0.0,
+        "per_judge": {},
+        "objective": true,
+        "fields": {
+          "family": 0.0,
+          "subjects": 0.0,
+          "posture": 0.0,
+          "eyes": 0.0,
+          "mouth": 0.0,
+          "gesture": 0.0,
+          "tears": 0.0
+        },
+        "family": "mutated_nailong",
+        "category": "appearance",
+        "control_for": "grounding.naihub_v1_014",
+        "state": "",
+        "hallucinations": [],
+        "rationales": {}
+      }
+    ],
+    "imagegen": []
+  },
+  "leaderboards": {
+    "visual_understanding": [
+      {
+        "model": "kimi-k3",
+        "rank": null,
+        "score": null,
+        "diagnostic_score": null,
+        "conditions": [],
+        "settings_status": "recorded",
+        "settings_ids": [
+          "59732430074e0a9b"
+        ],
+        "collection_profiles": [],
+        "judges": {},
+        "score_interval": null,
+        "rank_range": null,
+        "completed": 0,
+        "required": 24,
+        "repetitions": 0,
+        "status": "incomplete",
+        "label": "Kimi K3 (high)"
+      },
+      {
+        "model": "kimi-k3.1-pro",
+        "rank": null,
+        "score": null,
+        "diagnostic_score": null,
+        "conditions": [],
+        "settings_status": "recorded",
+        "settings_ids": [
+          "7c81ed50f365cb3c"
+        ],
+        "collection_profiles": [],
+        "judges": {},
+        "score_interval": null,
+        "rank_range": null,
+        "completed": 0,
+        "required": 24,
+        "repetitions": 0,
+        "status": "incomplete",
+        "label": "Kimi K3.1 Pro (high)"
+      },
+      {
+        "model": "kimi-k3.2-flash",
+        "rank": null,
+        "score": null,
+        "diagnostic_score": null,
+        "conditions": [],
+        "settings_status": "recorded",
+        "settings_ids": [
+          "330303b68d60b87b"
+        ],
+        "collection_profiles": [],
+        "judges": {},
+        "score_interval": null,
+        "rank_range": null,
+        "completed": 0,
+        "required": 24,
+        "repetitions": 0,
+        "status": "incomplete",
+        "label": "Kimi K3.2 Flash (Kimi Code) (high)"
+      }
+    ],
+    "imagegen": []
+  },
+  "collection": {
+    "started_at": "2026-12-27T06:50:02Z",
+    "finished_at": "2026-12-27T06:51:07Z",
+    "revisions": [
+      "2cafb266+dirty"
+    ],
+    "dirty": true,
+    "recorded": 18,
+    "tasks": 18,
+    "subject_profiles": {},
+    "judge_profiles": {}
+  },
+  "labels": {
+    "kimi-k3": "Kimi K3 (high)",
+    "kimi-k3.1-pro": "Kimi K3.1 Pro (high)",
+    "kimi-k3.2-flash": "Kimi K3.2 Flash (Kimi Code) (high)"
+  },
+  "efficiency": {
+    "suite": "naihub-v1",
+    "visual_understanding": {
+      "kimi-k3": {
+        "tasks": 3,
+        "failures": 3,
+        "timed_tasks": 0,
+        "total_seconds": null,
+        "median_seconds": null,
+        "max_seconds": null,
+        "slowest_task": null,
+        "timestamp_tasks": 3,
+        "wall_seconds": 14.0,
+        "token_tasks": 0,
+        "token_totals": {
+          "input": null,
+          "output": null,
+          "reasoning": null,
+          "cached_input": null,
+          "cache_write": null
+        },
+        "token_counts": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached_input": 0,
+          "cache_write": 0
+        },
+        "mean_input_tokens": null,
+        "mean_output_tokens": null,
+        "mean_reasoning_tokens": null,
+        "cost_tasks": 0,
+        "mean_cost_usd": null,
+        "estimated_cost_usd": null,
+        "known_cost_usd": null,
+        "reported_cost_usd": null,
+        "price": {
+          "input": 3.0,
+          "cached_input": 0.3,
+          "cache_write": 3.0,
+          "output": 15.0,
+          "unit": "USD/1M tokens",
+          "source": "https://platform.kimi.ai/",
+          "as_of": "2026-10-25"
+        }
+      },
+      "kimi-k3.1-pro": {
+        "tasks": 3,
+        "failures": 3,
+        "timed_tasks": 0,
+        "total_seconds": null,
+        "median_seconds": null,
+        "max_seconds": null,
+        "slowest_task": null,
+        "timestamp_tasks": 3,
+        "wall_seconds": 10.0,
+        "token_tasks": 0,
+        "token_totals": {
+          "input": null,
+          "output": null,
+          "reasoning": null,
+          "cached_input": null,
+          "cache_write": null
+        },
+        "token_counts": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached_input": 0,
+          "cache_write": 0
+        },
+        "mean_input_tokens": null,
+        "mean_output_tokens": null,
+        "mean_reasoning_tokens": null,
+        "cost_tasks": 0,
+        "mean_cost_usd": null,
+        "estimated_cost_usd": null,
+        "known_cost_usd": null,
+        "reported_cost_usd": null,
+        "price": {
+          "input": 2.0,
+          "cached_input": 0.2,
+          "cache_write": 2.0,
+          "output": 10.0,
+          "unit": "USD/1M tokens",
+          "source": "https://platform.kimi.ai/",
+          "as_of": "2026-10-25"
+        }
+      },
+      "kimi-k3.2-flash": {
+        "tasks": 3,
+        "failures": 3,
+        "timed_tasks": 0,
+        "total_seconds": null,
+        "median_seconds": null,
+        "max_seconds": null,
+        "slowest_task": null,
+        "timestamp_tasks": 3,
+        "wall_seconds": 14.0,
+        "token_tasks": 0,
+        "token_totals": {
+          "input": null,
+          "output": null,
+          "reasoning": null,
+          "cached_input": null,
+          "cache_write": null
+        },
+        "token_counts": {
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "cached_input": 0,
+          "cache_write": 0
+        },
+        "mean_input_tokens": null,
+        "mean_output_tokens": null,
+        "mean_reasoning_tokens": null,
+        "cost_tasks": 0,
+        "mean_cost_usd": null,
+        "estimated_cost_usd": null,
+        "known_cost_usd": null,
+        "reported_cost_usd": null,
+        "price": {
+          "input": 0.3,
+          "cached_input": 0.006,
+          "cache_write": 0.3,
+          "output": 1.2,
+          "unit": "USD/1M tokens",
+          "source": "https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart.md (cache write assumed at input rate)",
+          "as_of": "2026-12-27"
+        }
+      }
+    },
+    "timing": {
+      "overall": {
+        "tasks": 18,
+        "failures": 9,
+        "timed_tasks": 9,
+        "total_seconds": 109.8,
+        "median_seconds": 9.2,
+        "max_seconds": 29.8,
+        "slowest_task": "kimi-k3: understanding/grounding.naihub_v1_014.blind · r2",
+        "timestamp_tasks": 18,
+        "wall_seconds": 65.0
+      },
+      "tracks": {
+        "understanding": {
+          "tasks": 18,
+          "failures": 9,
+          "timed_tasks": 9,
+          "total_seconds": 109.8,
+          "median_seconds": 9.2,
+          "max_seconds": 29.8,
+          "slowest_task": "kimi-k3: understanding/grounding.naihub_v1_014.blind · r2",
+          "timestamp_tasks": 18,
+          "wall_seconds": 65.0
+        },
+        "imagegen": {
+          "tasks": 0,
+          "failures": 0,
+          "timed_tasks": 0,
+          "total_seconds": null,
+          "median_seconds": null,
+          "max_seconds": null,
+          "slowest_task": null,
+          "timestamp_tasks": 0,
+          "wall_seconds": null
+        },
+        "judgments": {
+          "tasks": 0,
+          "failures": 0,
+          "timed_tasks": 0,
+          "total_seconds": null,
+          "median_seconds": null,
+          "max_seconds": null,
+          "slowest_task": null,
+          "timestamp_tasks": 0,
+          "wall_seconds": null
+        }
+      }
+    },
+    "imagegen": {
+      "kimi-k3": {
+        "tasks": 0,
+        "failures": 0,
+        "timed_tasks": 0,
+        "total_seconds": null,
+        "median_seconds": null,
+        "max_seconds": null,
+        "slowest_task": null,
+        "timestamp_tasks": 0,
+        "wall_seconds": null,
+        "images": 0
+      },
+      "kimi-k3.1-pro": {
+        "tasks": 0,
+        "failures": 0,
+        "timed_tasks": 0,
+        "total_seconds": null,
+        "median_seconds": null,
+        "max_seconds": null,
+        "slowest_task": null,
+        "timestamp_tasks": 0,
+        "wall_seconds": null,
+        "images": 0
+      },
+      "kimi-k3.2-flash": {
+        "tasks": 0,
+        "failures": 0,
+        "timed_tasks": 0,
+        "total_seconds": null,
+        "median_seconds": null,
+        "max_seconds": null,
+        "slowest_task": null,
+        "timestamp_tasks": 0,
+        "wall_seconds": null,
+        "images": 0
+      }
+    },
+    "whole_run": {
+      "kimi-k3": {
+        "total": {
+          "tasks": 6,
+          "failures": 3,
+          "timed_tasks": 3,
+          "total_seconds": 56.4,
+          "median_seconds": 19.3,
+          "max_seconds": 29.8,
+          "slowest_task": "kimi-k3: understanding/grounding.naihub_v1_014.blind · r2",
+          "timestamp_tasks": 6,
+          "wall_seconds": 40.0
+        },
+        "understanding": {
+          "tasks": 6,
+          "failures": 3,
+          "timed_tasks": 3,
+          "total_seconds": 56.4,
+          "median_seconds": 19.3,
+          "max_seconds": 29.8,
+          "slowest_task": "kimi-k3: understanding/grounding.naihub_v1_014.blind · r2",
+          "timestamp_tasks": 6,
+          "wall_seconds": 40.0,
+          "token_tasks": 3,
+          "token_totals": {
+            "input": 43503,
+            "output": 531,
+            "reasoning": null,
+            "cached_input": null,
+            "cache_write": null
+          },
+          "token_counts": {
+            "input": 3,
+            "output": 3,
+            "reasoning": 0,
+            "cached_input": 0,
+            "cache_write": 0
+          },
+          "mean_input_tokens": 14501.0,
+          "mean_output_tokens": 177.0,
+          "mean_reasoning_tokens": null,
+          "cost_tasks": 3,
+          "mean_cost_usd": 0.046158,
+          "estimated_cost_usd": null,
+          "known_cost_usd": 0.13847399999999999,
+          "reported_cost_usd": null,
+          "price": {
+            "input": 3.0,
+            "cached_input": 0.3,
+            "cache_write": 3.0,
+            "output": 15.0,
+            "unit": "USD/1M tokens",
+            "source": "https://platform.kimi.ai/",
+            "as_of": "2026-10-25"
+          }
+        },
+        "imagegen": {
+          "tasks": 0,
+          "failures": 0,
+          "timed_tasks": 0,
+          "total_seconds": null,
+          "median_seconds": null,
+          "max_seconds": null,
+          "slowest_task": null,
+          "timestamp_tasks": 0,
+          "wall_seconds": null,
+          "images": 0
+        }
+      },
+      "kimi-k3.1-pro": {
+        "total": {
+          "tasks": 6,
+          "failures": 3,
+          "timed_tasks": 3,
+          "total_seconds": 29.7,
+          "median_seconds": 10.2,
+          "max_seconds": 10.3,
+          "slowest_task": "kimi-k3.1-pro: understanding/grounding.naihub_v1_014.blind · r2",
+          "timestamp_tasks": 6,
+          "wall_seconds": 20.0
+        },
+        "understanding": {
+          "tasks": 6,
+          "failures": 3,
+          "timed_tasks": 3,
+          "total_seconds": 29.7,
+          "median_seconds": 10.2,
+          "max_seconds": 10.3,
+          "slowest_task": "kimi-k3.1-pro: understanding/grounding.naihub_v1_014.blind · r2",
+          "timestamp_tasks": 6,
+          "wall_seconds": 20.0,
+          "token_tasks": 3,
+          "token_totals": {
+            "input": 43503,
+            "output": 509,
+            "reasoning": null,
+            "cached_input": null,
+            "cache_write": null
+          },
+          "token_counts": {
+            "input": 3,
+            "output": 3,
+            "reasoning": 0,
+            "cached_input": 0,
+            "cache_write": 0
+          },
+          "mean_input_tokens": 14501.0,
+          "mean_output_tokens": 169.66666666666666,
+          "mean_reasoning_tokens": null,
+          "cost_tasks": 3,
+          "mean_cost_usd": 0.030698666666666666,
+          "estimated_cost_usd": null,
+          "known_cost_usd": 0.092096,
+          "reported_cost_usd": null,
+          "price": {
+            "input": 2.0,
+            "cached_input": 0.2,
+            "cache_write": 2.0,
+            "output": 10.0,
+            "unit": "USD/1M tokens",
+            "source": "https://platform.kimi.ai/",
+            "as_of": "2026-10-25"
+          }
+        },
+        "imagegen": {
+          "tasks": 0,
+          "failures": 0,
+          "timed_tasks": 0,
+          "total_seconds": null,
+          "median_seconds": null,
+          "max_seconds": null,
+          "slowest_task": null,
+          "timestamp_tasks": 0,
+          "wall_seconds": null,
+          "images": 0
+        }
+      },
+      "kimi-k3.2-flash": {
+        "total": {
+          "tasks": 6,
+          "failures": 3,
+          "timed_tasks": 3,
+          "total_seconds": 23.7,
+          "median_seconds": 7.7,
+          "max_seconds": 8.5,
+          "slowest_task": "kimi-k3.2-flash: understanding/grounding.naihub_v1_014.blind · r2",
+          "timestamp_tasks": 6,
+          "wall_seconds": 26.0
+        },
+        "understanding": {
+          "tasks": 6,
+          "failures": 3,
+          "timed_tasks": 3,
+          "total_seconds": 23.7,
+          "median_seconds": 7.7,
+          "max_seconds": 8.5,
+          "slowest_task": "kimi-k3.2-flash: understanding/grounding.naihub_v1_014.blind · r2",
+          "timestamp_tasks": 6,
+          "wall_seconds": 26.0,
+          "token_tasks": 3,
+          "token_totals": {
+            "input": 43516,
+            "output": 536,
+            "reasoning": null,
+            "cached_input": null,
+            "cache_write": null
+          },
+          "token_counts": {
+            "input": 3,
+            "output": 3,
+            "reasoning": 0,
+            "cached_input": 0,
+            "cache_write": 0
+          },
+          "mean_input_tokens": 14505.333333333334,
+          "mean_output_tokens": 178.66666666666666,
+          "mean_reasoning_tokens": null,
+          "cost_tasks": 3,
+          "mean_cost_usd": 0.004566,
+          "estimated_cost_usd": null,
+          "known_cost_usd": 0.013697999999999998,
+          "reported_cost_usd": null,
+          "price": {
+            "input": 0.3,
+            "cached_input": 0.006,
+            "cache_write": 0.3,
+            "output": 1.2,
+            "unit": "USD/1M tokens",
+            "source": "https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart.md (cache write assumed at input rate)",
+            "as_of": "2026-12-27"
+          }
+        },
+        "imagegen": {
+          "tasks": 0,
+          "failures": 0,
+          "timed_tasks": 0,
+          "total_seconds": null,
+          "median_seconds": null,
+          "max_seconds": null,
+          "slowest_task": null,
+          "timestamp_tasks": 0,
+          "wall_seconds": null,
+          "images": 0
+        }
+      }
+    },
+    "judges": {}
+  }
+}

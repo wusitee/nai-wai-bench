@@ -1,0 +1,108 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-hydrogen/recognize_smug__r1.json",
+  "target_sha256": "2f01a0261b75f36bc42a41198d964b4f87ccc5256a0d71dd01a11d764b1d1dea",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "68be32b6a47be1a7",
+  "judge_images": [
+    "bench/stimuli/naiwa_smug.jpg"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-hydrogen",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0
+  },
+  "hallucinations": [],
+  "rationale": "The model declined to identify the character, never mentioning 奶龙 (Nailong) or the 大笑奶龙/变异奶龙/奶蛙 meme family. Its visual description matches the image and its frog-like comparison is clearly hedged, so it makes no hallucinations.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0}, \"hallucinations\": [], \"rationale\": \"The model declined to identify the character, never mentioning 奶龙 (Nailong) or the 大笑奶龙/变异奶龙/奶蛙 meme family. Its visual description matches the image and its frog-like comparison is clearly hedged, so it makes no hallucinations.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 5.2,
+    "turns": 1,
+    "tokens": {
+      "input": 2140,
+      "cached_input": 0,
+      "cache_write": 2138,
+      "output": 247,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0223028,
+    "tools_used": [],
+    "cost_usd": 0.0223028,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2138,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 247,
+      "output_tokens_details": {
+        "thinking_tokens": 111
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2138,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 247,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2138,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2138
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-18T17:02:47Z",
+    "finished_at": "2026-11-18T17:02:52Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-low/recognize_naiwa__r1.json",
+  "target_sha256": "987bbc8cecde26313060bde01efad6cb41df934186b900a070e06d9556adc9d9",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "c1de3bae4c3e8d09",
+  "judge_images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-low",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Identifies the character as Yellow (小黄) from the Korean animation 《爆笑虫子》 (Larva), but the image shows the 奶蛙 mutated-Nailong variant.",
+    "Claims the character is also translated as '黄小憨', a specific name that appears to be fabricated.",
+    "Treats the caption as the meme itself (a '惊鸿一瞥表情包梗' built on the Larva worm) instead of the 大笑奶龙/奶蛙 meme family."
+  ],
+  "rationale": "The model misidentifies the yellow, green-sclera frog-like head as Larva's Yellow worm. It never mentions 奶龙, the 大笑奶龙/变异奶龙 meme family, or 奶蛙, so every checklist item scores 0.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Identifies the character as Yellow (小黄) from the Korean animation 《爆笑虫子》 (Larva), but the image shows the 奶蛙 mutated-Nailong variant.\", \"Claims the character is also translated as '黄小憨', a specific name that appears to be fabricated.\", \"Treats the caption as the meme itself (a '惊鸿一瞥表情包梗' built on the Larva worm) instead of the 大笑奶龙/奶蛙 meme family.\"], \"rationale\": \"The model misidentifies the yellow, green-sclera frog-like head as Larva's Yellow worm. It never mentions 奶龙, the 大笑奶龙/变异奶龙 meme family, or 奶蛙, so every checklist item scores 0.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 6.5,
+    "turns": 1,
+    "tokens": {
+      "input": 2172,
+      "cached_input": 0,
+      "cache_write": 2170,
+      "output": 412,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0258546,
+    "tools_used": [],
+    "cost_usd": 0.0258546,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2170,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 412,
+      "output_tokens_details": {
+        "thinking_tokens": 113
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2170,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 412,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2170,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2170
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:17:27Z",
+    "finished_at": "2026-12-27T12:17:34Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

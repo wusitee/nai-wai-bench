@@ -1,0 +1,113 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-max/recognize_zh__r1.json",
+  "target_sha256": "fe25a316b99b32388653e5e857c1509fee8a4666d481500e42487c1863d9830e",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "d0e1449df004a823",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "scores": {
+    "base_character": 2,
+    "identifies_meme": 1,
+    "ai_variant": 1,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Presents 我是奶龙梗 / 奶龙文学 / 奶龙体 / 奶龙语录 as aliases of this laughing-Nailong meme, conflating it with a different Nailong meme instead of naming 大笑奶龙 / 变异奶龙 / 奶蛙"
+  ],
+  "rationale": "The model correctly describes Nailong and calls the image an unofficial 二创/AI-style laughing variant, which earns partial credit for the meme and AI points. It does not name 变异奶龙 or 奶蛙, and it attributes the wrong set of aliases to the meme.",
+  "raw": "{\"scores\": {\"base_character\": 2, \"identifies_meme\": 1, \"ai_variant\": 1, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Presents 我是奶龙梗 / 奶龙文学 / 奶龙体 / 奶龙语录 as aliases of this laughing-Nailong meme, conflating it with a different Nailong meme instead of naming 大笑奶龙 / 变异奶龙 / 奶蛙\"], \"rationale\": \"The model correctly describes Nailong and calls the image an unofficial 二创/AI-style laughing variant, which earns partial credit for the meme and AI points. It does not name 变异奶龙 or 奶蛙, and it attributes the wrong set of aliases to the meme.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 11.4,
+    "turns": 1,
+    "tokens": {
+      "input": 3000,
+      "cached_input": 0,
+      "cache_write": 2998,
+      "output": 858,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.041496700000000004,
+    "tools_used": [],
+    "cost_usd": 0.041496700000000004,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2998,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 858,
+      "output_tokens_details": {
+        "thinking_tokens": 596
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2998,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 858,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2998,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2998
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:19:27Z",
+    "finished_at": "2026-12-27T12:19:38Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

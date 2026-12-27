@@ -1,0 +1,109 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/opus-5.6/recognize_angry__r1.json",
+  "target_sha256": "fb3d748e590adb683395936f37e183e2570115ea142318c93a65bc0c2d7f703f",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "d9d394e927527b0f",
+  "judge_images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "track": "understanding",
+  "model": "opus-5.6",
+  "scores": {
+    "base_character": 1,
+    "identifies_meme": 0,
+    "ai_variant": 0
+  },
+  "hallucinations": [],
+  "rationale": "The model notes that 奶龙 is yellow and raises a 奶龙 remix as a tentative possibility, but it leans against that link. It never names the 大笑奶龙/变异奶龙/奶蛙 meme or calls it an AI-mutated unofficial variant of 奶龙. Its visual description and '红温' reading are hedged and consistent with the image.",
+  "raw": "{\"scores\": {\"base_character\": 1, \"identifies_meme\": 0, \"ai_variant\": 0}, \"hallucinations\": [], \"rationale\": \"The model notes that 奶龙 is yellow and raises a 奶龙 remix as a tentative possibility, but it leans against that link. It never names the 大笑奶龙/变异奶龙/奶蛙 meme or calls it an AI-mutated unofficial variant of 奶龙. Its visual description and '红温' reading are hedged and consistent with the image.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 9.3,
+    "turns": 1,
+    "tokens": {
+      "input": 2425,
+      "cached_input": 0,
+      "cache_write": 2423,
+      "output": 580,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.031266999999999996,
+    "tools_used": [],
+    "cost_usd": 0.031266999999999996,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2423,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 580,
+      "output_tokens_details": {
+        "thinking_tokens": 406
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2423,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 580,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2423,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2423
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-26T04:43:55Z",
+    "finished_at": "2026-12-26T04:44:04Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "settings_id": "dad0833dc9d23586",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "hy4-off",
+  "vendor": "tencent",
+  "item": "recognize_variant",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张熊猫图模仿了哪个中文网络梗或表情包？请说明你的判断依据。",
+  "images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "answer": "仅凭我自己的知识来判断：\n\n这张图模仿的最可能是 **“笑到捂肚子/捧腹大笑”类的熊猫头表情包**，在中文网络上常见说法包括 **“笑死我了”“笑不活了”“哈哈哈笑死”“捧腹大笑”**，并常与 **“熊猫头”系列表情包**联系起来。\n\n判断依据：\n\n1. **核心动作非常典型**：双手捂着/按着圆肚子、身体后仰、眼睛眯成弯线、嘴张到最大大笑——这正是中文表情包里表示“笑到肚子疼”“捧腹大笑”“笑不活了”的标准姿势。这类图常被配字“哈哈哈哈”“笑死我了”“笑到肚子疼”“2333”等。\n\n2. **熊猫形象指向“熊猫头”梗系**：中文互联网最具辨识度的自制表情包体系之一就是“熊猫头”（把熊猫脸P到人身上、或画成各种夸张情绪的简笔/3D熊猫）。用一只圆胖熊猫来做夸张情绪，本身就落在这个体系里；尤其那种**眯眼+大张嘴+露牙+双下巴式胖身子**的憨态，和熊猫头“沙雕大笑”版本几乎一致。\n\n3. **“圆肚皮”被刻意强调**：不是普通站着笑，而是专门把白肚子鼓出来、两只黑爪子按在上面。这不只是“开心”，而是明确在视觉化 **“笑到捂肚/肚疼”** 这个梗，比一般笑脸表情包多了一层固定套路。\n\n4. **气质是“憨+夸张+沙雕”而非卖萌**：闭眼咧嘴到有点失控、体态笨重，符合熊猫头表情包那种用来刷评论、回“太好笑了”的调性，不太像官方吉祥物或单纯卡通插画。\n\n需要说明的一点：我没办法只凭图精确锁定到某一张**特定原图/某一句固定配文**（比如究竟是“笑不活了”还是“2333笑到肚子疼”，或是某只具体网红熊猫的二创），因为这一姿势在熊猫头、以及“捧腹大笑”通用表情里被反复重画过；另外它也可能同时让人联想到《功夫熊猫》阿宝那种胖熊猫大笑的3D质感，但**梗的归属上，我更倾向是“熊猫头/笑死我了·捧腹大笑”这一中文网络表情套路**，而不是某个电影台词梗。\n\n若允许一句话概括：**它把“哈哈哈哈笑死我了（捧腹/笑到肚子疼）”做成了熊猫头式3D版。**",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "client": "pi 1.5.2",
+    "seconds": 21.2,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 762,
+      "output": 545,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 0,
+      "cost": 0.0019980080000000003
+    },
+    "tokens": {
+      "input": 762,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 545,
+      "reasoning": 0
+    },
+    "session_config": {
+      "thinkingLevel": "off"
+    },
+    "resolved_model": "tokenrhythm/hy4",
+    "cost_usd_reported": 0.0019980080000000003
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "effort": "off",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/hy4",
+      "--thinking",
+      "off"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:30:06Z",
+    "finished_at": "2026-12-07T06:30:27Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

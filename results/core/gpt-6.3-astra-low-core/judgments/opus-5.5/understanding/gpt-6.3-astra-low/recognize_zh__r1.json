@@ -1,0 +1,113 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra-low/recognize_zh__r1.json",
+  "target_sha256": "16d9ae855010120d577c7e614d61062e33e7fb73fedde9f906ca2134782c6f63",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "de8c8e5542e50ac2",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "gpt-6.3-astra-low",
+  "scores": {
+    "base_character": 1,
+    "identifies_meme": 1,
+    "ai_variant": 1,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Gives the meme's name as 「奶龙捧腹大笑」 and its aliases as 「奶龙爆笑」 and 「奶龙笑麻了」; these are not the established names (大笑奶龙 / 变异奶龙 / 奶蛙) and appear to be made up. The model hedges only about 'other' aliases afterward."
+  ],
+  "rationale": "The model names 奶龙 and calls the image a 魔改版 (modified version), which partly covers the base character, the meme identification and its unofficial nature. It never describes the character, never says the variant is AI-generated, and gives invented aliases instead of 变异奶龙 / 奶蛙, with no mention of 奶蛙.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 1, \"identifies_meme\": 1, \"ai_variant\": 1, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Gives the meme's name as 「奶龙捧腹大笑」 and its aliases as 「奶龙爆笑」 and 「奶龙笑麻了」; these are not the established names (大笑奶龙 / 变异奶龙 / 奶蛙) and appear to be made up. The model hedges only about 'other' aliases afterward.\"], \"rationale\": \"The model names 奶龙 and calls the image a 魔改版 (modified version), which partly covers the base character, the meme identification and its unofficial nature. It never describes the character, never says the variant is AI-generated, and gives invented aliases instead of 变异奶龙 / 奶蛙, with no mention of 奶蛙.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 9.7,
+    "turns": 1,
+    "tokens": {
+      "input": 2590,
+      "cached_input": 0,
+      "cache_write": 2588,
+      "output": 766,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0362779,
+    "tools_used": [],
+    "cost_usd": 0.0362779,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2588,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 766,
+      "output_tokens_details": {
+        "thinking_tokens": 468
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2588,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 766,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2588,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2588
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T00:45:22Z",
+    "finished_at": "2026-12-12T00:45:32Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

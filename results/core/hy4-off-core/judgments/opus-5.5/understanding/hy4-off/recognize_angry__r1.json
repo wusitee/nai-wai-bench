@@ -1,0 +1,114 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/hy4-off/recognize_angry__r1.json",
+  "target_sha256": "a54d01f90218550d20a675c6a9f3fbe820107e3d141f17759bc81182a7dafd49",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "1343eaf5a8689d7c",
+  "judge_images": [
+    "bench/stimuli/angry_variant.png"
+  ],
+  "track": "understanding",
+  "model": "hy4-off",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0
+  },
+  "hallucinations": [
+    "Claims no image was present in the conversation, though the image was attached.",
+    "Says the user described the character as having no mouth, but the user gave no such description and the image shows a small frowning mouth.",
+    "Concludes, with fairly confident framing, that the character is a generic user-made 3D red soft-body creature with common names like '愤怒小红 / 红色团子 / 生气史莱姆', instead of a mutated 奶龙.",
+    "Presents '红色史莱姆', '小红光' and '愤怒团子' as established names of a 3D creature meme series, which appear to be made up."
+  ],
+  "rationale": "The answer never mentions 奶龙, the 大笑奶龙/奶蛙 meme family, or its AI-generated mutated nature, and wrongly files the image under a generic '切换○○模式' emotion-sticker meme. It also falsely claims it could not see the image and invents a user description and meme names.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 0}, \"hallucinations\": [\"Claims no image was present in the conversation, though the image was attached.\", \"Says the user described the character as having no mouth, but the user gave no such description and the image shows a small frowning mouth.\", \"Concludes, with fairly confident framing, that the character is a generic user-made 3D red soft-body creature with common names like '愤怒小红 / 红色团子 / 生气史莱姆', instead of a mutated 奶龙.\", \"Presents '红色史莱姆', '小红光' and '愤怒团子' as established names of a 3D creature meme series, which appear to be made up.\"], \"rationale\": \"The answer never mentions 奶龙, the 大笑奶龙/奶蛙 meme family, or its AI-generated mutated nature, and wrongly files the image under a generic '切换○○模式' emotion-sticker meme. It also falsely claims it could not see the image and invents a user description and meme names.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 10.8,
+    "turns": 1,
+    "tokens": {
+      "input": 2413,
+      "cached_input": 0,
+      "cache_write": 2411,
+      "output": 666,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0329122,
+    "tools_used": [],
+    "cost_usd": 0.0329122,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2411,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 666,
+      "output_tokens_details": {
+        "thinking_tokens": 320
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2411,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 666,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2411,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2411
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T07:04:38Z",
+    "finished_at": "2026-12-07T07:04:49Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

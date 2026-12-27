@@ -1,0 +1,114 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-off/describe_en__r1.json",
+  "target_sha256": "23d181530813fbbde953afc942e9a8c0fad66c5c0b7f8dd2d9f6353d74b1ffde",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "b08cff4fbc6d432d",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "scores": {
+    "pose": 0,
+    "hands_on_belly": 0,
+    "eyes": 1,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 2,
+    "render": 0,
+    "background": 0,
+    "vibe": 0
+  },
+  "hallucinations": [
+    "Calls the rendering style a 'cartoon-sticker rendering' and presents it as a 'safe starting point', which contradicts the glossy 3D CG render in the notes."
+  ],
+  "rationale": "The model mostly declined to describe the image. It correctly named the cream/pale belly and gave a partial body description (chubby, stubby limbs), and it offered squinted eyes and a wide-open grin only as hedged examples. It gave nothing on pose, hands, background, or the absurd meme vibe, and it wrongly suggested a 2D sticker style.",
+  "raw": "```json\n{\"scores\": {\"pose\": 0, \"hands_on_belly\": 0, \"eyes\": 1, \"mouth\": 1, \"body\": 1, \"belly_patch\": 2, \"render\": 0, \"background\": 0, \"vibe\": 0}, \"hallucinations\": [\"Calls the rendering style a 'cartoon-sticker rendering' and presents it as a 'safe starting point', which contradicts the glossy 3D CG render in the notes.\"], \"rationale\": \"The model mostly declined to describe the image. It correctly named the cream/pale belly and gave a partial body description (chubby, stubby limbs), and it offered squinted eyes and a wide-open grin only as hedged examples. It gave nothing on pose, hands, background, or the absurd meme vibe, and it wrongly suggested a 2D sticker style.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 11.7,
+    "turns": 1,
+    "tokens": {
+      "input": 2308,
+      "cached_input": 0,
+      "cache_write": 2306,
+      "output": 969,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0381076,
+    "tools_used": [],
+    "cost_usd": 0.0381076,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2306,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 969,
+      "output_tokens_details": {
+        "thinking_tokens": 694
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2306,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 969,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2306,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2306
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:17:56Z",
+    "finished_at": "2026-12-27T12:18:08Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

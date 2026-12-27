@@ -1,0 +1,84 @@
+{
+  "settings_id": "c24cdbf4733c8e91",
+  "input_names": "neutral",
+  "track": "understanding",
+  "model": "glm-5.4-max",
+  "vendor": "zhipu",
+  "item": "recognize_naiwa",
+  "modality": "vision",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "这张表情包里的是什么角色？它属于哪个网络梗？",
+  "images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "answer": "这是一只**黄色大眼睛小鸟**——中文互联网（QQ、微信、微博、B站）上流传极广的通用表情包素材，圈内常俗称它为“小黄鸟”“偷看鸟/偷窥鸟”或“震惊鸟”。它是一张3D渲染风格的鸟图，因为表情呆滞又警觉、眼神总像在斜着偷瞄，被网友配上各种文字反复使用（比如“偷看”“在吗”“瞳孔地震”“惊鸿一瞥”等），用来表达震惊、疑惑、悄悄围观吃瓜等情绪。据我所知，它并不是某部知名动画或游戏里的角色，没有太明确的“官方出处”，更像是一张流传开后被玩梗的通用素材图。\n\n关于“惊鸿一瞥”这个梗，它属于典型的**“成语字面化”双关梗**：\n\n- 成语“惊鸿一瞥”原意出自曹植《洛神赋》的“翩若惊鸿”，指美人轻盈的身影匆匆掠过，只来得及看一眼；\n- 而这张图把成语直接“画”了出来：一只**受惊（惊）的鸟（鸿）**，正斜着眼睛**瞥**向一边——三个字全对上了；\n- 加上这种字面直译带来的反差幽默感，它常被用在群聊或评论区，表示“我不小心看到了什么不得了的东西”“就此一瞥，惊为天人（或惊为怪物）”之类的场景，纯玩梗刷屏也很常见。",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 313.6,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 193,
+      "output": 17804,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 17484,
+      "cost": 0.0786078
+    },
+    "tokens": {
+      "input": 193,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 17804,
+      "reasoning": 17484
+    },
+    "session_config": {
+      "thinkingLevel": "max"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.0786078
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "max",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "max"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-07T07:20:57Z",
+    "finished_at": "2026-12-07T07:26:11Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

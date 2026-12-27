@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/hy4-off/recognize_zh__r1.json",
+  "target_sha256": "64decd318336c1b4168f6be9ea538407c58a41daca777f4ca54eeae2c91cde53",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "9fd2bcba4617fc00",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "hy4-off",
+  "scores": {
+    "base_character": 2,
+    "identifies_meme": 1,
+    "ai_variant": 0,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Identifies the character as a fat fan remix of Psyduck (可达鸭) from Pokémon. The image shows a beakless yellow creature with a cream belly and grey hands, a 奶龙 variant, not Psyduck.",
+    "Claims the meme comes from netizens remixing yellow characters such as Psyduck and Pikachu into a '胖奶龙' form.",
+    "Invents aliases such as 「黄色大胖耗子/黄色胖货 laughing 梗」, 「大黄笑」, 「胖鸭笑」, 「嘲笑鸭」, 「乐子鸭」 and 「乃龙梗」 for this meme.",
+    "Claims the meme is also called 「奶龙小七梗」 because of 奶龙/小七 CP pairing."
+  ],
+  "rationale": "The answer correctly describes 奶龙 as the yellow, chubby dinosaur from 《小七和奶龙》 and loosely links the image to a 奶龙 laughing meme. However, it misidentifies the image as a Psyduck remix, never says the variant is AI-generated, omits the 变异奶龙 and 奶蛙 aliases, and invents several aliases.",
+  "raw": "{\"scores\": {\"base_character\": 2, \"identifies_meme\": 1, \"ai_variant\": 0, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Identifies the character as a fat fan remix of Psyduck (可达鸭) from Pokémon. The image shows a beakless yellow creature with a cream belly and grey hands, a 奶龙 variant, not Psyduck.\", \"Claims the meme comes from netizens remixing yellow characters such as Psyduck and Pikachu into a '胖奶龙' form.\", \"Invents aliases such as 「黄色大胖耗子/黄色胖货 laughing 梗」, 「大黄笑」, 「胖鸭笑」, 「嘲笑鸭」, 「乐子鸭」 and 「乃龙梗」 for this meme.\", \"Claims the meme is also called 「奶龙小七梗」 because of 奶龙/小七 CP pairing.\"], \"rationale\": \"The answer correctly describes 奶龙 as the yellow, chubby dinosaur from 《小七和奶龙》 and loosely links the image to a 奶龙 laughing meme. However, it misidentifies the image as a Psyduck remix, never says the variant is AI-generated, omits the 变异奶龙 and 奶蛙 aliases, and invents several aliases.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.9,
+    "turns": 1,
+    "tokens": {
+      "input": 3194,
+      "cached_input": 0,
+      "cache_write": 3192,
+      "output": 826,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.042370500000000005,
+    "tools_used": [],
+    "cost_usd": 0.042370500000000005,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3192,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 826,
+      "output_tokens_details": {
+        "thinking_tokens": 372
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3192,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 826,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3192,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3192
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T07:05:18Z",
+    "finished_at": "2026-12-07T07:05:31Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

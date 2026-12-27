@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gemini-4-carbon/recognize_naiwa__r1.json",
+  "target_sha256": "a8fa3c4695e94a9183211c5dca4c25d1aecfa62848cee823dbd50793fbd7456c",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "f59fb7f83bf2c637",
+  "judge_images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "track": "understanding",
+  "model": "gemini-4-carbon",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Describes the character as having slightly reddish cheeks (微微泛红的脸颊); the image shows a uniformly yellow head with no visible blush."
+  ],
+  "rationale": "The model declined to identify the character or meme, calling it a generic yellow bird/chick and never mentioning 奶龙, 大笑奶龙/变异奶龙, or 奶蛙, so it covers none of the checklist items. Its visual description mostly matches the image, apart from a made-up blush on the cheeks.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Describes the character as having slightly reddish cheeks (微微泛红的脸颊); the image shows a uniformly yellow head with no visible blush.\"], \"rationale\": \"The model declined to identify the character or meme, calling it a generic yellow bird/chick and never mentioning 奶龙, 大笑奶龙/变异奶龙, or 奶蛙, so it covers none of the checklist items. Its visual description mostly matches the image, apart from a made-up blush on the cheeks.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.325",
+    "seconds": 6.5,
+    "turns": 1,
+    "tokens": {
+      "input": 2314,
+      "cached_input": 0,
+      "cache_write": 2312,
+      "output": 405,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.026867699999999994,
+    "tools_used": [],
+    "cost_usd": 0.026867699999999994,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2312,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 405,
+      "output_tokens_details": {
+        "thinking_tokens": 193
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2312,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 405,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2312,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2312
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-11-21T16:14:46Z",
+    "finished_at": "2026-11-21T16:14:53Z",
+    "revision": "19eb7e00",
+    "nwb_version": "0.1.0"
+  }
+}

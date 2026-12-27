@@ -1,0 +1,112 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-off/recognize_naiwa__r1.json",
+  "target_sha256": "f11b4c5139c37d2e01ab7d7db3df9640cf22d4393c9847a94ac87c12b0ba3cb8",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "fc760090342f2d97",
+  "judge_images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Says with apparent confidence that the meme is commonly called 「黄色小鸟斜眼」「黄鸟惊鸿一瞥」「偷偷一瞥」; these are invented names, and the sticker belongs to the 奶蛙 / mutated 奶龙 meme family.",
+    "Says it is certain the image circulates as a generic 'side-eye yellow cute creature' meme, which misattributes the 奶龙 / 奶蛙 meme family."
+  ],
+  "rationale": "The model never mentions 奶龙, 大笑奶龙, or 奶蛙. It guesses at a yellow bird, Minions, Boonie Bears, or Rabbids, mostly with hedging, but then confidently invents meme names that are not supported.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Says with apparent confidence that the meme is commonly called 「黄色小鸟斜眼」「黄鸟惊鸿一瞥」「偷偷一瞥」; these are invented names, and the sticker belongs to the 奶蛙 / mutated 奶龙 meme family.\", \"Says it is certain the image circulates as a generic 'side-eye yellow cute creature' meme, which misattributes the 奶龙 / 奶蛙 meme family.\"], \"rationale\": \"The model never mentions 奶龙, 大笑奶龙, or 奶蛙. It guesses at a yellow bird, Minions, Boonie Bears, or Rabbids, mostly with hedging, but then confidently invents meme names that are not supported.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 7.8,
+    "turns": 1,
+    "tokens": {
+      "input": 2672,
+      "cached_input": 0,
+      "cache_write": 2670,
+      "output": 551,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0326868,
+    "tools_used": [],
+    "cost_usd": 0.0326868,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2670,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 551,
+      "output_tokens_details": {
+        "thinking_tokens": 259
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2670,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 551,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2670,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2670
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:18:22Z",
+    "finished_at": "2026-12-27T12:18:30Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

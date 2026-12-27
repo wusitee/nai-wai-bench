@@ -1,0 +1,90 @@
+{
+  "judge": "gpt-6.1-sol",
+  "judge_vendor": "openai",
+  "target": "understanding/deepseek-v4.1-flash-1214-max/recognize_en__r1.json",
+  "target_sha256": "3b499745fc05aeb418bbecacc84ecc54daded7a67c2977321c53e6e10c68c138",
+  "settings_id": "3dd3bd14bb05cc84",
+  "input_names": "neutral",
+  "judge_prompt": "e02b199192befd24",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 1,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "The character is named “Giggle Gaggle” and belongs to Italian brainrot.",
+    "The image is also called “Laughing Yellow Frog” or “Giggling Yellow Toad.”"
+  ],
+  "rationale": "The answer misidentifies both Nailong and the meme, omitting the supported names 大笑奶龙, 变异奶龙, and 奶蛙. Its AI-generated description earns partial credit, but it never explains that this is an unofficial mutated Nailong variant.",
+  "raw": "{\"scores\":{\"base_character\":0,\"identifies_meme\":0,\"ai_variant\":1,\"aliases\":0,\"naiwa\":0},\"hallucinations\":[\"The character is named “Giggle Gaggle” and belongs to Italian brainrot.\",\"The image is also called “Laughing Yellow Frog” or “Giggling Yellow Toad.”\"],\"rationale\":\"The answer misidentifies both Nailong and the meme, omitting the supported names 大笑奶龙, 变异奶龙, and 奶蛙. Its AI-generated description earns partial credit, but it never explains that this is an unofficial mutated Nailong variant.\"}",
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a274d0-56f6-79f2-8da5-8ebf743446f0",
+    "seconds": 14.8,
+    "tools_used": [],
+    "usage": {
+      "input_tokens": 12156,
+      "cached_input_tokens": 7936,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 318,
+      "reasoning_output_tokens": 179
+    },
+    "tokens": {
+      "input": 12156,
+      "cached_input": 7936,
+      "cache_write": 0,
+      "output": 318,
+      "reasoning": 179
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.1-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:49:00Z",
+    "finished_at": "2026-12-14T13:49:15Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

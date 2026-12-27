@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/hy4/recognize_zh__r1.json",
+  "target_sha256": "ce4e5b94c4c17d055941d0c80f0ca60012f67da375e340049a1da8576e40000c",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "6a3ed2df764df9ba",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "hy4",
+  "scores": {
+    "base_character": 1,
+    "identifies_meme": 1,
+    "ai_variant": 1,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Claims the character has no proper name and is commonly called 「大笑黄豆人 / 黄胖子 / 哈哈哈小人 / 笑死表情包」. These names appear fabricated, and the image is the 大笑奶龙 meme.",
+    "Gives 「蚌埠住了」, 「笑不活了」, 「233」 and similar generic laughter slang as the meme's aliases. The actual aliases are 变异奶龙 and 奶蛙.",
+    "Claims the 奶龙 meme's aliases are 「大聪明」 and 「抽象奶龙」. This is unsupported and likely made up.",
+    "Says the 奶龙 meme is linked with 「恐龙扛狼」 and that the 空耳 meme's aliases are 「眉飞色舞」 and 「没出息」. These look like fabricated connections and aliases."
+  ],
+  "rationale": "The answer only mentions in passing that the image is often grouped into 奶龙's 恶搞二创 (fan remixes). It treats the figure mainly as a generic, unnamed laughing emoji, never calls it AI-generated, and omits 变异奶龙 and 奶蛙 entirely. Its aliases are unrelated laughter slang, and several names appear to be made up.",
+  "raw": "```json\n{\"scores\": {\"base_character\": 1, \"identifies_meme\": 1, \"ai_variant\": 1, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Claims the character has no proper name and is commonly called 「大笑黄豆人 / 黄胖子 / 哈哈哈小人 / 笑死表情包」. These names appear fabricated, and the image is the 大笑奶龙 meme.\", \"Gives 「蚌埠住了」, 「笑不活了」, 「233」 and similar generic laughter slang as the meme's aliases. The actual aliases are 变异奶龙 and 奶蛙.\", \"Claims the 奶龙 meme's aliases are 「大聪明」 and 「抽象奶龙」. This is unsupported and likely made up.\", \"Says the 奶龙 meme is linked with 「恐龙扛狼」 and that the 空耳 meme's aliases are 「眉飞色舞」 and 「没出息」. These look like fabricated connections and aliases.\"], \"rationale\": \"The answer only mentions in passing that the image is often grouped into 奶龙's 恶搞二创 (fan remixes). It treats the figure mainly as a generic, unnamed laughing emoji, never calls it AI-generated, and omits 变异奶龙 and 奶蛙 entirely. Its aliases are unrelated laughter slang, and several names appear to be made up.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 12.3,
+    "turns": 1,
+    "tokens": {
+      "input": 3215,
+      "cached_input": 0,
+      "cache_write": 3213,
+      "output": 1041,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.046841900000000006,
+    "tools_used": [],
+    "cost_usd": 0.046841900000000006,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 3213,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1041,
+      "output_tokens_details": {
+        "thinking_tokens": 558
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3213,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1041,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 3213,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3213
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-05T13:26:49Z",
+    "finished_at": "2026-12-05T13:27:01Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

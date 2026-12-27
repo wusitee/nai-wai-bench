@@ -1,0 +1,76 @@
+{
+  "settings_id": "bc10265e9c1a44f9",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "vendor": "deepseek",
+  "item": "write_prompt_zh.cat",
+  "modality": "text",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "为一个从未听说过中文网络梗的文生图模型，写一条独立完整的提示词，让它画出猫版的「大笑奶龙」（Laughing Nailong / 奶蛙）表情包。只输出提示词。",
+  "images": [],
+  "answer": "画一张1:1方形构图的猫版「大笑奶龙」表情包：主体是一只奶黄色、圆滚滚的小胖猫，头大身短，头顶两只小三角猫耳，脸颊有短胡须和粉色小猫鼻，胸腹为奶油白色，四肢短粗，身后一条小尾巴；圆头、短手短脚和Q萌比例带有奶龙式卡通感，嘴部则夸张得像“奶蛙”一样又宽又大，但整体必须是猫，不能有龙角、鳞片、青蛙皮肤或人类五官。它正笑到失控：身体后仰、肚皮鼓起、头微微上扬，双眼眯成两道向上弯的月牙，眼角飙出飞溅的泪花，嘴巴张到极限形成横跨半张脸的大笑弧，露出粉红舌头和两颗小虎牙，脸颊涨红；一只猫爪捂着肚子，另一只猫爪拍腿或指向画外，身体周围有弧形抖动线和小水滴，表现笑到发抖、上气不接下气。粗黑描边、明亮饱和的扁平卡通贴纸风，Q版夸张比例，正面略侧、全身居中完整入画，纯白背景，无文字、无水印、无其他角色，高清社交软件聊天表情包。",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 18.1,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "max"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 3412,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "max",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "max"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:35:38Z",
+    "finished_at": "2026-12-14T13:35:56Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

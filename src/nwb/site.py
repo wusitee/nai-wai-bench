@@ -369,9 +369,11 @@ def _ranking(rows: list[dict], label, flags: dict[str, str], judge_label, judged
         if avatar:
             cell = f"<div class=who-cell>{avatar(row) if row['rank'] else ''}<div>{cell}</div></div>"
         hover = _hover_attrs(row, label, lead_lo) if vc else ""
+        # A panel with an unanswered cell has no repetition count that covers every cell.
+        reps = f" <span class=muted title='每格重复次数 · repetitions per cell'>×{row['repetitions']}</span>" \
+            if row["repetitions"] else ""
         out.append(f"<tr{tier}{hover}>{rank}<td>{cell}</td>"
-                   f"<td>{meter}</td><td>{rank_range(row)}</td><td class=n>{row['completed']}/{row['required']} "
-                   f"<span class=muted title='每格重复次数 · repetitions per cell'>×{row['repetitions']}</span></td></tr>")
+                   f"<td>{meter}</td><td>{rank_range(row)}</td><td class=n>{row['completed']}/{row['required']}{reps}</td></tr>")
     return "\n".join(out) + "</table></div>"
 
 
@@ -1620,7 +1622,8 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
                 for r, v, text in rows)
 
         def component(suite: str) -> list[tuple[dict, float, str]]:
-            rows = [r for r in ranked_rows if r["components"].get(suite, {}).get("score") is not None]
+            # A model ranked in one suite belongs on its card even when the other suite is incomplete.
+            rows = [r for r in index["rows"] if r["components"].get(suite, {}).get("rank") is not None]
             rows.sort(key=lambda r: -r["components"][suite]["score"])
             return [(r, r["components"][suite]["score"], fmt(r["components"][suite]["score"], 1)) for r in rows[:6]]
 

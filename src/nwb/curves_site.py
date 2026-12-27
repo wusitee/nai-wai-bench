@@ -102,7 +102,8 @@ def _strip_effort(label: str) -> tuple[str, str]:
 
 def _short_name(model_id: str, label: str) -> str:
     base, eff = _strip_effort(label)
-    for junk in (" (pi, Token Plan)", " (Antigravity)", " (Codex)", " (pi)", " (pi, TokenRhythm)"):
+    for junk in (" (pi, Token Plan)", " (Antigravity)", " (Codex)", " (Claude Code)", " (Kimi Code)", " (dsh)", " (pi)",
+                 " (pi, TokenRhythm)"):
         base = base.replace(junk, "")
     base = base.replace("egg-alpha · likely Qwen 4", "egg-alpha")
     base = base.replace("Gemini 4 ", "")

@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-xhigh/recognize_zh__r1.json",
+  "target_sha256": "0e76ded8034867ff6bbaea040671f3e866e1aba320199d880e4ef9b0929ee4f2",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "d5c0a3d7409ffbf0",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "glm-5.4-xhigh",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [],
+  "rationale": "The answer never mentions 奶龙 and labels the figure a generic '黄色大笑怪' laughing-monster meme, so it misses the 大笑奶龙 family, the AI-mutated origin and the 变异奶龙/奶蛙 aliases. Its invented names (大笑怪, 狂笑怪, Wheezing Monster) are wrong but hedged as '可能的别名' with an explicit uncertainty disclaimer, and its visual description matches the image.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 0, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [], \"rationale\": \"The answer never mentions 奶龙 and labels the figure a generic '黄色大笑怪' laughing-monster meme, so it misses the 大笑奶龙 family, the AI-mutated origin and the 变异奶龙/奶蛙 aliases. Its invented names (大笑怪, 狂笑怪, Wheezing Monster) are wrong but hedged as '可能的别名' with an explicit uncertainty disclaimer, and its visual description matches the image.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 8.5,
+    "turns": 1,
+    "tokens": {
+      "input": 2914,
+      "cached_input": 0,
+      "cache_write": 2912,
+      "output": 596,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0356425,
+    "tools_used": [],
+    "cost_usd": 0.0356425,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2912,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 596,
+      "output_tokens_details": {
+        "thinking_tokens": 368
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2912,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 596,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2912,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2912
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T07:09:14Z",
+    "finished_at": "2026-12-07T07:09:22Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

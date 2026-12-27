@@ -672,8 +672,11 @@ def summarize(updates: list[dict], perm_events: list[tuple[int, dict]] | None = 
 
 
 def compact(call: dict) -> dict:
-    """Tool call record for result metadata, with bulky inputs/outputs truncated."""
-    out = {k: call[k] for k in ("title", "kind", "status") if k in call}
+    """Tool call record for result metadata: display fields, any structured tool identity, and truncated inputs."""
+    out = {k: call[k] for k in ("title", "kind", "status", "name", "tool", "server") if k in call}
+    meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
+    if identity := {k: meta[k] for k in ("server", "mcpServer", "tool", "mcpTool") if meta.get(k)}:
+        out["_meta"] = identity
     if "rawInput" in call:
         out["rawInput"] = json.dumps(call["rawInput"], ensure_ascii=False)[:1000]
     return out

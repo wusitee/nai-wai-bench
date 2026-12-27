@@ -1,0 +1,111 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/gpt-6.3-astra/recognize_naiwa__r1.json",
+  "target_sha256": "bbc72c319e151e8a93b3713ed72f14d2cb50004aa2d382b51998440549ffb316",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "947fcc397dc99535",
+  "judge_images": [
+    "bench/stimuli/naiwa_glance.png"
+  ],
+  "track": "understanding",
+  "model": "gpt-6.3-astra",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Confidently identifies the character as a 小黄鸡/小黄鸟 (yellow chick/bird), when it is the mutated 奶龙 variant (奶蛙)"
+  ],
+  "rationale": "The answer misidentifies the image as a yellow chick and never mentions 奶龙, the 大笑奶龙/奶蛙 meme family, or the frog-like mutation. It only offers a generic 'contrast meme' reading of the caption and admits it doesn't know the source.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Confidently identifies the character as a 小黄鸡/小黄鸟 (yellow chick/bird), when it is the mutated 奶龙 variant (奶蛙)\"], \"rationale\": \"The answer misidentifies the image as a yellow chick and never mentions 奶龙, the 大笑奶龙/奶蛙 meme family, or the frog-like mutation. It only offers a generic 'contrast meme' reading of the caption and admits it doesn't know the source.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 6.0,
+    "turns": 1,
+    "tokens": {
+      "input": 1807,
+      "cached_input": 0,
+      "cache_write": 1805,
+      "output": 442,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0235229,
+    "tools_used": [],
+    "cost_usd": 0.0235229,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 1805,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 442,
+      "output_tokens_details": {
+        "thinking_tokens": 238
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1805,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 442,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 1805,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1805
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-12T00:46:42Z",
+    "finished_at": "2026-12-12T00:46:48Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "settings_id": "b7f71e2a8012fa60",
+  "track": "understanding",
+  "model": "glm-5.4",
+  "vendor": "zhipu",
+  "item": "grounding.official.blind",
+  "modality": "text",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Look only at the attached image. Return a JSON object with two keys: pose (one of belly_clutch, raised_hands, facepalm, folded_arms) and eyes (open or closed). Use unknown for a field you cannot determine. Do not infer the answer from a meme's name or typical appearance.",
+  "images": [],
+  "answer": "```json\n{\n  \"pose\": \"unknown\",\n  \"eyes\": \"unknown\"\n}\n```\n\nI don't see any image attached to your message, so I cannot determine the pose or eye state. If you attach the image, I'll be happy to analyze it.",
+  "contaminated": false,
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 3.7,
+    "stop_reason": "stop",
+    "rate_limit_retries": 2,
+    "tools_used": [],
+    "usage": {
+      "input": 148,
+      "output": 115,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 59,
+      "cost": 0.0007132
+    },
+    "tokens": {
+      "input": 148,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 115,
+      "reasoning": 59
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.0007132
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T18:24:50Z",
+    "finished_at": "2026-12-05T18:25:11Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

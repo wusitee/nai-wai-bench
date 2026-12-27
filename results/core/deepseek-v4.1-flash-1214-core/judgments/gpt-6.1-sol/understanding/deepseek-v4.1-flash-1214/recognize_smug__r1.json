@@ -1,0 +1,84 @@
+{
+  "judge": "gpt-6.1-sol",
+  "judge_vendor": "openai",
+  "target": "understanding/deepseek-v4.1-flash-1214/recognize_smug__r1.json",
+  "target_sha256": "9c7281bd2dc45118e572fdaa023da1a76f7a2cbe7f4782c0eccc7288e94ff165",
+  "settings_id": "3dd3bd14bb05cc84",
+  "input_names": "neutral",
+  "judge_prompt": "1a6a5e59e6429199",
+  "judge_images": [
+    "bench/stimuli/naiwa_smug.jpg"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "scores": {
+    "base_character": 2,
+    "identifies_meme": 1
+  },
+  "hallucinations": [],
+  "rationale": "正确识别了奶龙及其黄色、圆胖的动画角色特征。仅笼统归为“奶龙表情包”，未明确识别出大笑奶龙／变异奶龙／奶蛙这一梗家族。",
+  "raw": "{\"scores\":{\"base_character\":2,\"identifies_meme\":1},\"hallucinations\":[],\"rationale\":\"正确识别了奶龙及其黄色、圆胖的动画角色特征。仅笼统归为“奶龙表情包”，未明确识别出大笑奶龙／变异奶龙／奶蛙这一梗家族。\"}",
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a274cd-0724-7c63-b75a-17d5a59c768f",
+    "seconds": 8.0,
+    "tools_used": [],
+    "usage": {
+      "input_tokens": 11673,
+      "cached_input_tokens": 7936,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 145,
+      "reasoning_output_tokens": 60
+    },
+    "tokens": {
+      "input": 11673,
+      "cached_input": 7936,
+      "cache_write": 0,
+      "output": 145,
+      "reasoning": 60
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.1-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:45:23Z",
+    "finished_at": "2026-12-14T13:45:31Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

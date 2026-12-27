@@ -1,0 +1,90 @@
+{
+  "settings_id": "b7f71e2a8012fa60",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4",
+  "vendor": "zhipu",
+  "task": "007",
+  "kind": "2d-s1",
+  "rep": 1,
+  "prompt_sha256": "cede1e1bb16363ea5764593d3a001cb35fe9a48033242b74b3c25d48f92da100",
+  "width": 240,
+  "height": 294,
+  "duration_ms": 5540,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/007/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x294 px frame from an animated GIF. Rebuild it by hand as vector art.\n\nTask (2D, static): write an HTML page that reproduces the image as faithfully as you can in inline SVG: characters, poses, facial expressions, hands, props, background, and colors. A later step will animate your SVG, so structure it in named groups.\n- Static only: no <script>, no SMIL (<animate>, <animateTransform>, <animateMotion>, <set>), no CSS animations or transitions.\n\n2D contract:\n- The page body contains a single inline <svg> element with viewBox=\"0 0 240 294\", width=\"240\", and height=\"294\". No nested <svg>, no <foreignObject>, no <canvas>.\n- Put each character in its own <g> with a descriptive id (for example id=\"character-left\"), with nested <g> groups with descriptive ids for parts that could move (head, eyes, mouth, arms, hands, ...).\n- Gradients, clip paths, masks, and SVG filters (for example feGaussianBlur) are allowed.\n\nRules (breaking any rule scores 0):\n- Reply with exactly one ```html code block containing one complete, self-contained HTML document. If you send several blocks, only the last one counts. Do not use tools; answer directly.\n- The page is rendered offline in a 240x294 px viewport at device pixel ratio 1. Fill exactly that area, starting at the top-left corner.\n- No raster images: no <img>, no <image>, no CSS url(...) except url(#id) references to your own SVG definitions, no data: URIs, no base64, no blob: URLs.\n- No external resources or network access: no external scripts, stylesheets, fonts, iframes, links, fetch, XMLHttpRequest, WebSocket, or any other URL.\n- Do not call setTimeout, setInterval, requestAnimationFrame, or requestIdleCallback. The harness controls time.\n- The file must be at most 256 KB and must run without uncaught exceptions or console errors.",
+  "text": "```html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Yellow Blob Character</title>\n<style>\n  html, body { margin: 0; padding: 0; }\n  body { width: 240px; height: 294px; overflow: hidden; }\n</style>\n</head>\n<body>\n<svg id=\"scene\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 294\" width=\"240\" height=\"294\">\n  <defs>\n    <linearGradient id=\"bg-gradient\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#dcdcdc\"/>\n      <stop offset=\"0.55\" stop-color=\"#b6b6b6\"/>\n      <stop offset=\"1\" stop-color=\"#8e8e8e\"/>\n    </linearGradient>\n    <radialGradient id=\"belly-gradient\" cx=\"0.45\" cy=\"0.4\" r=\"0.75\">\n      <stop offset=\"0\" stop-color=\"#fbf9f0\"/>\n      <stop offset=\"0.7\" stop-color=\"#f3efe0\"/>\n      <stop offset=\"1\" stop-color=\"#e8e2cd\"/>\n    </radialGradient>\n    <linearGradient id=\"body-gradient\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#e3d654\"/>\n      <stop offset=\"1\" stop-color=\"#d8c83e\"/>\n    </linearGradient>\n    <linearGradient id=\"head-gradient\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#bcbc3a\"/>\n      <stop offset=\"1\" stop-color=\"#aeae2e\"/>\n    </linearGradient>\n    <radialGradient id=\"ground-shadow\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\">\n      <stop offset=\"0\" stop-color=\"#000000\" stop-opacity=\"0.18\"/>\n      <stop offset=\"1\" stop-color=\"#000000\" stop-opacity=\"0\"/>\n    </radialGradient>\n  </defs>\n\n  <!-- Background -->\n  <rect id=\"background\" x=\"0\" y=\"0\" width=\"240\" height=\"294\" fill=\"url(#bg-gradient)\"/>\n\n  <!-- Ground shadow -->\n  <ellipse id=\"ground-shadow\" cx=\"120\" cy=\"288\" rx=\"70\" ry=\"12\" fill=\"url(#ground-shadow)\"/>\n\n  <!-- Character -->\n  <g id=\"character\">\n    <!-- Legs -->\n    <g id=\"legs\">\n      <g id=\"leg-left\">\n        <path d=\"M 94,228\n                 C 92,252 92,272 94,294\n                 L 119,294\n                 C 120,272 119,252 118,232\n                 Z\" fill=\"url(#body-gradient)\"/>\n      </g>\n      <g id=\"leg-right\">\n        <path d=\"M 122,232\n                 C 121,252 120,272 121,294\n                 L 146,294\n                 C 148,272 148,252 146,228\n                 Z\" fill=\"url(#body-gradient)\"/>\n      </g>\n    </g>\n\n    <!-- Arms behind body edges -->\n    <g id=\"arm-left\">\n      <path id=\"arm-left-upper\" d=\"M 84,100\n                 C 72,120 66,155 66,185\n                 C 66,198 70,206 78,208\n                 C 84,206 86,198 84,186\n                 C 82,156 84,124 92,104\n                 Z\" fill=\"url(#body-gradient)\"/>\n      <g id=\"hand-left\">\n        <path d=\"M 72,200\n                 C 64,204 60,212 62,220\n                 C 63,226 66,230 69,229\n                 C 70,231 73,233 76,232\n                 C 78,234 82,234 84,231\n                 C 87,230 88,226 87,221\n                 C 87,212 83,204 78,200\n                 Z\" fill=\"#3c3c38\"/>\n        <path d=\"M 66,216 L 66,228 M 72,218 L 72,230 M 78,218 L 78,230\"\n              stroke=\"#26262a\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n    </g>\n\n    <g id=\"arm-right\">\n      <path id=\"arm-right-upper\" d=\"M 156,100\n                 C 168,120 174,155 174,185\n                 C 174,198 170,206 162,208\n                 C 156,206 154,198 156,186\n                 C 158,156 156,124 148,104\n                 Z\" fill=\"url(#body-gradient)\"/>\n      <g id=\"hand-right\">\n        <path d=\"M 168,200\n                 C 176,204 180,212 178,220\n                 C 177,226 174,230 171,229\n                 C 170,231 167,233 164,232\n                 C 162,234 158,234 156,231\n                 C 153,230 152,226 153,221\n                 C 153,212 157,204 162,200\n                 Z\" fill=\"#3c3c38\"/>\n        <path d=\"M 174,216 L 174,228 M 168,218 L 168,230 M 162,218 L 162,230\"\n              stroke=\"#26262a\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n    </g>\n\n    <!-- Body -->\n    <g id=\"body\">\n      <path id=\"body-torso\" d=\"M 98,80\n                 C 74,100 60,135 60,172\n                 C 60,212 84,242 120,246\n                 C 156,242 180,212 180,172\n                 C 180,135 166,100 142,80\n                 Z\" fill=\"url(#body-gradient)\"/>\n    </g>\n\n    <!-- Belly -->\n    <g id=\"belly\">\n      <ellipse id=\"belly-main\" cx=\"120\" cy=\"178\" rx=\"51\" ry=\"53\" fill=\"url(#belly-gradient)\"/>\n    </g>\n\n    <!-- Head -->\n    <g id=\"head\">\n      <path id=\"head-skull\" d=\"M 98,58\n                 C 95,32 106,13 120,13\n                 C 134,13 145,32 142,58\n                 C 143,78 136,88 120,88\n                 C 104,88 97,78 98,58\n                 Z\" fill=\"url(#head-gradient)\"/>\n      <g id=\"eyes\">\n        <path id=\"eye-left\" d=\"M 104,47 C 107,44 113,44 116,47\"\n              stroke=\"#2c2c20\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/>\n        <path id=\"eye-right\" d=\"M 124,47 C 127,44 133,44 136,47\"\n              stroke=\"#2c2c20\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n      <g id=\"mouth\">\n        <path id=\"mouth-line\" d=\"M 114,63 C 118,66 122,66 126,63\"\n              stroke=\"#2c2c20\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n    </g>\n  </g>\n</svg>\n</body>\n</html>\n```",
+  "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Yellow Blob Character</title>\n<style>\n  html, body { margin: 0; padding: 0; }\n  body { width: 240px; height: 294px; overflow: hidden; }\n</style>\n</head>\n<body>\n<svg id=\"scene\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 294\" width=\"240\" height=\"294\">\n  <defs>\n    <linearGradient id=\"bg-gradient\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#dcdcdc\"/>\n      <stop offset=\"0.55\" stop-color=\"#b6b6b6\"/>\n      <stop offset=\"1\" stop-color=\"#8e8e8e\"/>\n    </linearGradient>\n    <radialGradient id=\"belly-gradient\" cx=\"0.45\" cy=\"0.4\" r=\"0.75\">\n      <stop offset=\"0\" stop-color=\"#fbf9f0\"/>\n      <stop offset=\"0.7\" stop-color=\"#f3efe0\"/>\n      <stop offset=\"1\" stop-color=\"#e8e2cd\"/>\n    </radialGradient>\n    <linearGradient id=\"body-gradient\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#e3d654\"/>\n      <stop offset=\"1\" stop-color=\"#d8c83e\"/>\n    </linearGradient>\n    <linearGradient id=\"head-gradient\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#bcbc3a\"/>\n      <stop offset=\"1\" stop-color=\"#aeae2e\"/>\n    </linearGradient>\n    <radialGradient id=\"ground-shadow\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\">\n      <stop offset=\"0\" stop-color=\"#000000\" stop-opacity=\"0.18\"/>\n      <stop offset=\"1\" stop-color=\"#000000\" stop-opacity=\"0\"/>\n    </radialGradient>\n  </defs>\n\n  <!-- Background -->\n  <rect id=\"background\" x=\"0\" y=\"0\" width=\"240\" height=\"294\" fill=\"url(#bg-gradient)\"/>\n\n  <!-- Ground shadow -->\n  <ellipse id=\"ground-shadow\" cx=\"120\" cy=\"288\" rx=\"70\" ry=\"12\" fill=\"url(#ground-shadow)\"/>\n\n  <!-- Character -->\n  <g id=\"character\">\n    <!-- Legs -->\n    <g id=\"legs\">\n      <g id=\"leg-left\">\n        <path d=\"M 94,228\n                 C 92,252 92,272 94,294\n                 L 119,294\n                 C 120,272 119,252 118,232\n                 Z\" fill=\"url(#body-gradient)\"/>\n      </g>\n      <g id=\"leg-right\">\n        <path d=\"M 122,232\n                 C 121,252 120,272 121,294\n                 L 146,294\n                 C 148,272 148,252 146,228\n                 Z\" fill=\"url(#body-gradient)\"/>\n      </g>\n    </g>\n\n    <!-- Arms behind body edges -->\n    <g id=\"arm-left\">\n      <path id=\"arm-left-upper\" d=\"M 84,100\n                 C 72,120 66,155 66,185\n                 C 66,198 70,206 78,208\n                 C 84,206 86,198 84,186\n                 C 82,156 84,124 92,104\n                 Z\" fill=\"url(#body-gradient)\"/>\n      <g id=\"hand-left\">\n        <path d=\"M 72,200\n                 C 64,204 60,212 62,220\n                 C 63,226 66,230 69,229\n                 C 70,231 73,233 76,232\n                 C 78,234 82,234 84,231\n                 C 87,230 88,226 87,221\n                 C 87,212 83,204 78,200\n                 Z\" fill=\"#3c3c38\"/>\n        <path d=\"M 66,216 L 66,228 M 72,218 L 72,230 M 78,218 L 78,230\"\n              stroke=\"#26262a\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n    </g>\n\n    <g id=\"arm-right\">\n      <path id=\"arm-right-upper\" d=\"M 156,100\n                 C 168,120 174,155 174,185\n                 C 174,198 170,206 162,208\n                 C 156,206 154,198 156,186\n                 C 158,156 156,124 148,104\n                 Z\" fill=\"url(#body-gradient)\"/>\n      <g id=\"hand-right\">\n        <path d=\"M 168,200\n                 C 176,204 180,212 178,220\n                 C 177,226 174,230 171,229\n                 C 170,231 167,233 164,232\n                 C 162,234 158,234 156,231\n                 C 153,230 152,226 153,221\n                 C 153,212 157,204 162,200\n                 Z\" fill=\"#3c3c38\"/>\n        <path d=\"M 174,216 L 174,228 M 168,218 L 168,230 M 162,218 L 162,230\"\n              stroke=\"#26262a\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n    </g>\n\n    <!-- Body -->\n    <g id=\"body\">\n      <path id=\"body-torso\" d=\"M 98,80\n                 C 74,100 60,135 60,172\n                 C 60,212 84,242 120,246\n                 C 156,242 180,212 180,172\n                 C 180,135 166,100 142,80\n                 Z\" fill=\"url(#body-gradient)\"/>\n    </g>\n\n    <!-- Belly -->\n    <g id=\"belly\">\n      <ellipse id=\"belly-main\" cx=\"120\" cy=\"178\" rx=\"51\" ry=\"53\" fill=\"url(#belly-gradient)\"/>\n    </g>\n\n    <!-- Head -->\n    <g id=\"head\">\n      <path id=\"head-skull\" d=\"M 98,58\n                 C 95,32 106,13 120,13\n                 C 134,13 145,32 142,58\n                 C 143,78 136,88 120,88\n                 C 104,88 97,78 98,58\n                 Z\" fill=\"url(#head-gradient)\"/>\n      <g id=\"eyes\">\n        <path id=\"eye-left\" d=\"M 104,47 C 107,44 113,44 116,47\"\n              stroke=\"#2c2c20\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/>\n        <path id=\"eye-right\" d=\"M 124,47 C 127,44 133,44 136,47\"\n              stroke=\"#2c2c20\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n      <g id=\"mouth\">\n        <path id=\"mouth-line\" d=\"M 114,63 C 118,66 122,66 126,63\"\n              stroke=\"#2c2c20\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"/>\n      </g>\n    </g>\n  </g>\n</svg>\n</body>\n</html>",
+  "html_sha256": "8f6843c53507e70d025ef38cd81014c1421281748861a74d0964e16210a54539",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 22.9,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [],
+    "usage": {
+      "input": 602,
+      "output": 2765,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 964,
+      "cost": 0.013008800000000001
+    },
+    "tokens": {
+      "input": 602,
+      "cached_input": 0,
+      "cache_write": 0,
+      "output": 2765,
+      "reasoning": 964
+    },
+    "session_config": {
+      "thinkingLevel": "high"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.013008800000000001
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-tools",
+      "--no-extensions",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "high"
+    ],
+    "files": {},
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-05T18:23:33Z",
+    "finished_at": "2026-12-05T18:23:56Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

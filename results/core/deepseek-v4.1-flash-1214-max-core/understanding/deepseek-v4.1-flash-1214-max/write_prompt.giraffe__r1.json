@@ -1,0 +1,76 @@
+{
+  "settings_id": "bc10265e9c1a44f9",
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-max",
+  "vendor": "deepseek",
+  "item": "write_prompt.giraffe",
+  "modality": "text",
+  "lang": "en",
+  "rep": 1,
+  "prompt": "Write a single, self-contained prompt for a text-to-image model that has never heard of Chinese memes, so that it draws a giraffe version of the \"大笑奶龙\" (Laughing Nailong / 奶蛙) meme. Output only the prompt.",
+  "images": [],
+  "answer": "A single square 3D cartoon reaction-sticker illustration of an irresistibly silly, chubby baby giraffe in the middle of an uncontrollable belly laugh. The giraffe is a stylized mascot with a bright buttery-yellow body, warm caramel-brown giraffe spots, a cream muzzle and belly, a clearly giraffe-long neck curved back with the laugh, a huge oversized round head, two short rounded ossicones with dark tips, large leaf-shaped ears, a short orange-brown mane, tiny dark hooves on stubby legs, and a thin tail with a tuft. Keep the proportions chibi and toy-like: giant head, plump body, very short limbs. Its head is tilted back and slightly toward the viewer, eyes squeezed shut into happy upward crescents with little tears at the corners, cheeks puffed and blushing, and its mouth opened into an absurdly huge, round, frog-wide laughing gape with a pink tongue and small rounded white teeth visible. The pose is exaggerated and bouncy: seated and leaning far back, belly pushed out, one stubby foreleg clutching its belly and the other flung out in helpless laughter, both hind legs kicked up. Render it as a clean, glossy, high-end 3D cartoon with soft clay-and-plastic-toy materials, smooth rounded forms, bright saturated colors, gentle studio lighting, soft shadows, and crisp detail. The whole character is centered and fully visible against a plain warm cream background. No text, no speech bubbles, no watermarks, no logos, no extra characters.",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "stop_reason": "end_turn",
+    "client": "deepseek-harness-acp 0.0.1",
+    "seconds": 42.3,
+    "tools_used": [],
+    "tool_calls": [],
+    "permissions": [],
+    "usage": null,
+    "tokens": {
+      "input": null,
+      "cached_input": null,
+      "cache_write": null,
+      "output": null,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+      "reasoning_effort": "max"
+    },
+    "resolved_model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 8706,
+        "size": 1048576
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "[\"deepseek-official\",\"deepseek-flash\"]",
+    "effort": "max",
+    "effort_source": "session-config",
+    "config": {
+      "reasoning_effort": "max"
+    },
+    "command": [
+      "dsh",
+      "--profile",
+      "acp",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-no-tools.patch.yml",
+      "--patch",
+      "${NWB_ROOT}/config/dsh-flash-default.patch.yml"
+    ],
+    "files": {
+      "config/dsh-no-tools.patch.yml": "6c12230b1ee9857d",
+      "config/dsh-flash-default.patch.yml": "e681660b1857478d"
+    },
+    "env_keys": [
+      "NWB_ROOT"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:34:58Z",
+    "finished_at": "2026-12-14T13:35:40Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

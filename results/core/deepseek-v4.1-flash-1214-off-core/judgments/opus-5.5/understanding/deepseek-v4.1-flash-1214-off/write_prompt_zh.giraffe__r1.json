@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/deepseek-v4.1-flash-1214-off/write_prompt_zh.giraffe__r1.json",
+  "target_sha256": "0d99f2c9a46bf36c6b6d01a0ea4a5174e03a32d798b5301aad9590c85bf2564a",
+  "settings_id": "1e77488ebc8a6fba",
+  "judge_prompt": "6fc5c79e200273ee",
+  "judge_images": [],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214-off",
+  "scores": {
+    "pose": 1,
+    "hands_on_belly": 2,
+    "eyes": 2,
+    "mouth": 1,
+    "body": 1,
+    "belly_patch": 2,
+    "render": 0,
+    "background": 2,
+    "vibe": 0,
+    "identity": 1
+  },
+  "hallucinations": [
+    "A fluffy white milk-foam collar around the neck, framed as imitating Nailong's look. Nailong has no such collar.",
+    "Asks for thick black outlines and flat vector 2D cartoon style, which contradicts the meme's glossy 3D CG render look."
+  ],
+  "rationale": "The answer covers the eyes, holding the belly, the white background and a pale belly. It loses points for a flat 2D vector style instead of a glossy 3D render, a cute/kawaii vibe instead of an unhinged meme feel, a mouth without a dark dominating cavity, and no forward hunch. The giraffe identity is only partial: a yellow Nailong base with ossicones and spots, and the long neck explicitly shortened away.",
+  "raw": "```json\n{\"scores\": {\"pose\": 1, \"hands_on_belly\": 2, \"eyes\": 2, \"mouth\": 1, \"body\": 1, \"belly_patch\": 2, \"render\": 0, \"background\": 2, \"vibe\": 0, \"identity\": 1},\n\"hallucinations\": [\"A fluffy white milk-foam collar around the neck, framed as imitating Nailong's look. Nailong has no such collar.\", \"Asks for thick black outlines and flat vector 2D cartoon style, which contradicts the meme's glossy 3D CG render look.\"],\n\"rationale\": \"The answer covers the eyes, holding the belly, the white background and a pale belly. It loses points for a flat 2D vector style instead of a glossy 3D render, a cute/kawaii vibe instead of an unhinged meme feel, a mouth without a dark dominating cavity, and no forward hunch. The giraffe identity is only partial: a yellow Nailong base with ossicones and spots, and the long neck explicitly shortened away.\"}\n```",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 14.2,
+    "turns": 1,
+    "tokens": {
+      "input": 2359,
+      "cached_input": 0,
+      "cache_write": 2357,
+      "output": 1173,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.0426014,
+    "tools_used": [],
+    "cost_usd": 0.0426014,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2357,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1173,
+      "output_tokens_details": {
+        "thinking_tokens": 833
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2357,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1173,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2357,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2357
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-27T12:18:40Z",
+    "finished_at": "2026-12-27T12:18:54Z",
+    "revision": "0bc980e8+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

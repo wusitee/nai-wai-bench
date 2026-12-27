@@ -1,0 +1,163 @@
+{
+  "settings_id": "83ff8a03842899d9",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "glm-5.4-max",
+  "vendor": "zhipu",
+  "task": "009",
+  "kind": "blender-s1",
+  "rep": 1,
+  "prompt_sha256": "df8dbaeb752620c9ff8315814c9d993b5f92b5d117164dd2f454b12a726556f1",
+  "width": 240,
+  "height": 240,
+  "duration_ms": 4390,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/009/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x240 px frame from an animated GIF. Rebuild the scene in 3D in Blender using Python (`scene.py`).\n\nTask (Blender 3D, static): iteratively write and preview `scene.py` so that the Cycles render from your reference camera reproduces the image as faithfully as you can: characters, proportions, poses, facial expressions, hands, props, lighting, background, and colors — while forming solid, well-proportioned 3D characters from the side, back, three-quarter, and top angles. A later step will animate your `scene.py`, so keep the scene well structured.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x240 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x240 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "The scene now closely matches the reference frame, and all automated gates pass. The final result:\n\n**Reference view match:**\n- ✅ Big rounded yellow-green blob head, widest at eye level, dome reaching near the top of frame\n- ✅ Two large green eyes with darker rims, big black pupils, and white specular highlights at the upper-left of each pupil\n- ✅ Soft pink blush circles on the cheeks (done procedurally in the skin shader for soft edges)\n- ✅ Small dark frown hugging the face\n- ✅ White ribbed tank top (procedural wave bump) with a dark gray trim scoop neckline whose wings rise toward the shoulders\n- ✅ Bare rounded yellow shoulders framing the bottom corners\n- ✅ Dark teal radial-gradient backdrop with a lighter halo behind the head\n\n**3D character quality (side / back / three-quarter / top):**\n- Solid, well-proportioned volumes: single smooth lathed head+torso blob (~49k triangles total), tilted ellipsoid shoulders/upper arms, double-walled tank shell, tube trim and mouth, layered eye discs — depth/width ratio 0.50, everything in front of the camera\n- Reads clearly from every angle with the 5-light setup (key, fill, top, back rim, side) plus teal ambient\n\n**Structure (animation-ready):**\n- `Characters` → `creature` child collection with all 14 named meshes (`creature_body`, `creature_shoulder_L/R`, `creature_tank`, `creature_tank_trim`, `creature_mouth`, `creature_eye_ring/iris/pupil/hl_L+R`)\n- All character parts parented to a `creature_root` empty for easy rigging/animation later\n- Reference camera (`ref_camera`, 98 mm, frontal) set as `scene.camera`; render/timing settings left untouched (Cycles, Standard view transform, look None, exposure 0, gamma 1, fps 1000)",
+  "script": "import bpy\nimport bmesh\nimport math\nfrom mathutils import Vector, Matrix\n\nPI = math.pi\nYSCALE = 0.85  # front-back flattening of the body\n\n# =================================================================== reset\nfor ob in list(bpy.data.objects):\n    bpy.data.objects.remove(ob, do_unlink=True)\nfor coll in list(bpy.data.collections):\n    bpy.data.collections.remove(coll)\n\nscene = bpy.context.scene\nscene.render.engine = 'CYCLES'\nscene.cycles.samples = 200\nscene.cycles.use_denoising = True\nscene.view_settings.view_transform = 'Standard'\nscene.view_settings.look = 'None'\nscene.view_settings.exposure = 0.0\nscene.view_settings.gamma = 1.0\nscene.render.resolution_x = 240\nscene.render.resolution_y = 240\nscene.render.resolution_percentage = 100\n\n# world (dark teal ambient)\nif scene.world is None:\n    scene.world = bpy.data.worlds.new(\"World\")\nworld = scene.world\nworld.use_nodes = True\nwbg = world.node_tree.nodes.get(\"Background\")\nif wbg is None:\n    wbg = world.node_tree.nodes.new(\"ShaderNodeBackground\")\n    outw = world.node_tree.nodes.get(\"World Output\")\n    if outw is None:\n        outw = world.node_tree.nodes.new(\"ShaderNodeOutputWorld\")\n    world.node_tree.links.new(wbg.outputs[0], outw.inputs[0])\nwbg.inputs[0].default_value = (0.010, 0.020, 0.020, 1.0)\nwbg.inputs[1].default_value = 1.0\n\n# collections\nchars_col = bpy.data.collections.new(\"Characters\")\nscene.collection.children.link(chars_col)\ncreature_col = bpy.data.collections.new(\"creature\")\nchars_col.children.link(creature_col)\n\n# =================================================================== helpers\ndef cr_open(pts, t):\n    n = len(pts) - 1\n    x = t * n\n    i = min(int(x), n - 1)\n    u = x - i\n    p0 = pts[max(i - 1, 0)]\n    p1 = pts[i]\n    p2 = pts[i + 1]\n    p3 = pts[min(i + 2, n)]\n    u2 = u * u\n    u3 = u2 * u\n    return [0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * u +\n                   (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 +\n                   (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3)\n            for k in range(len(p1))]\n\n\ndef cr_periodic(pts, t):\n    n = len(pts)\n    x = (t % 1.0) * n\n    i = int(x) % n\n    u = x - int(x)\n    p0 = pts[(i - 1) % n]\n    p1 = pts[i]\n    p2 = pts[(i + 1) % n]\n    p3 = pts[(i + 2) % n]\n    u2 = u * u\n    u3 = u2 * u\n    return [0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * u +\n                   (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 +\n                   (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3)\n            for k in range(len(p1))]\n\n\ndef finish_mesh(bm, name, col, mat):\n    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])\n    me = bpy.data.meshes.new(name)\n    bm.to_mesh(me)\n    bm.free()\n    ob = bpy.data.objects.new(name, me)\n    col.objects.link(ob)\n    for p in me.polygons:\n        p.use_smooth = True\n    if mat is not None:\n        me.materials.append(mat)\n    return ob\n\n\ndef make_lathe(name, profile, yscale, col, mat, seg=96, rings=64):\n    bm = bmesh.new()\n    ring_verts = []\n    for j in range(rings + 1):\n        z, r = cr_open(profile, j / rings)\n        r = max(r, 0.0)\n        if r < 1e-4:\n            ring_verts.append([bm.verts.new((0.0, 0.0, z))])\n        else:\n            row = []\n            for i in range(seg):\n                a = 2.0 * PI * i / seg\n                row.append(bm.verts.new((r * math.cos(a), r * yscale * math.sin(a), z)))\n            ring_verts.append(row)\n    for j in range(rings):\n        A, B = ring_verts[j], ring_verts[j + 1]\n        if len(A) == 1 and len(B) == 1:\n            continue\n        if len(A) == 1:\n            for i in range(seg):\n                bm.faces.new((A[0], B[i], B[(i + 1) % seg]))\n        elif len(B) == 1:\n            for i in range(seg):\n                bm.faces.new((A[i], A[(i + 1) % seg], B[0]))\n        else:\n            for i in range(seg):\n                bm.faces.new((A[i], A[(i + 1) % seg], B[(i + 1) % seg], B[i]))\n    return finish_mesh(bm, name, col, mat)\n\n\ndef add_ellipsoid(name, loc, radii, col, mat, rot=(0.0, 0.0, 0.0), seg=48, rings=24):\n    bm = bmesh.new()\n    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=1.0)\n    M = Matrix.Translation(Vector(loc))\n    if rot[2]:\n        M = M @ Matrix.Rotation(rot[2], 4, 'Z')\n    if rot[1]:\n        M = M @ Matrix.Rotation(rot[1], 4, 'Y')\n    if rot[0]:\n        M = M @ Matrix.Rotation(rot[0], 4, 'X')\n    M = M @ Matrix.Diagonal((radii[0], radii[1], radii[2], 1.0))\n    bmesh.ops.transform(bm, matrix=M, verts=bm.verts)\n    return finish_mesh(bm, name, col, mat)\n\n\ndef make_tube(name, pts, radius, col, mat, seg=12, closed=True, cap=False):\n    bm = bmesh.new()\n    n = len(pts)\n    tans = []\n    for i in range(n):\n        if closed:\n            t = pts[(i + 1) % n] - pts[(i - 1) % n]\n        else:\n            if i == 0:\n                t = pts[1] - pts[0]\n            elif i == n - 1:\n                t = pts[-1] - pts[-2]\n            else:\n                t = pts[i + 1] - pts[i - 1]\n        tans.append(t.normalized())\n    up = Vector((0.0, 0.0, 1.0))\n    if abs(tans[0].dot(up)) > 0.9:\n        up = Vector((1.0, 0.0, 0.0))\n    nrm = (up - tans[0] * up.dot(tans[0])).normalized()\n    rings = []\n    for i in range(n):\n        t = tans[i]\n        nrm = nrm - t * nrm.dot(t)\n        if nrm.length < 1e-6:\n            nrm = t.orthogonal()\n        nrm.normalize()\n        bi = t.cross(nrm)\n        ring = []\n        for k in range(seg):\n            a = 2.0 * PI * k / seg\n            ring.append(bm.verts.new(pts[i] + nrm * (math.cos(a) * radius) + bi * (math.sin(a) * radius)))\n        rings.append(ring)\n    m = n if closed else n - 1\n    for i in range(m):\n        A, B = rings[i], rings[(i + 1) % n]\n        for k in range(seg):\n            bm.faces.new((A[k], A[(k + 1) % seg], B[(k + 1) % seg], B[k]))\n    if cap and not closed:\n        c0 = bm.verts.new(pts[0] - tans[0] * radius * 0.5)\n        for k in range(seg):\n            bm.faces.new((c0, rings[0][(k + 1) % seg], rings[0][k]))\n        c1 = bm.verts.new(pts[-1] + tans[-1] * radius * 0.5)\n        for k in range(seg):\n            bm.faces.new((c1, rings[-1][k], rings[-1][(k + 1) % seg]))\n    return finish_mesh(bm, name, col, mat)\n\n\n# =================================================================== body profile\nBODY_PROFILE = [\n    (0.560, 0.000), (0.550, 0.145), (0.510, 0.285), (0.445, 0.405),\n    (0.350, 0.478), (0.210, 0.522), (0.050, 0.540), (-0.100, 0.530),\n    (-0.230, 0.500), (-0.330, 0.476), (-0.460, 0.462), (-0.620, 0.462),\n    (-0.800, 0.472), (-0.960, 0.445), (-1.080, 0.360), (-1.180, 0.200),\n    (-1.240, 0.000),\n]\n\n\ndef body_r(z):\n    prof = BODY_PROFILE\n    if z >= prof[0][0] or z <= prof[-1][0]:\n        return 0.0\n    for i in range(len(prof) - 1):\n        z0, r0 = prof[i]\n        z1, r1 = prof[i + 1]\n        if z1 <= z <= z0:\n            t = (z0 - z) / (z0 - z1)\n            return r0 + (r1 - r0) * t\n    return 0.0\n\n\ndef surface_pt(x, z, out=0.0):\n    r = body_r(z)\n    ct = max(-1.0, min(1.0, x / max(r, 1e-6)))\n    st = math.sqrt(max(0.0, 1.0 - ct * ct))\n    return Vector((x, -YSCALE * r * st - out, z))\n\n\n# tank top boundary height as a function of angle around Z (deg, 270 = front)\nBCP = [\n    (0, -0.360), (30, -0.420), (60, -0.440), (90, -0.420), (120, -0.440),\n    (150, -0.420), (180, -0.360), (196, -0.320), (218, -0.280), (234, -0.360),\n    (252, -0.450), (270, -0.530), (288, -0.450), (306, -0.360), (322, -0.280),\n    (344, -0.320), (356, -0.350),\n]\n\n\ndef boundary_z(deg):\n    return cr_periodic(BCP, (deg % 360.0) / 360.0)[1]\n\n\n# =================================================================== materials\ndef new_mat(name):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    return m\n\n\ndef set_in(node, name, val):\n    if name in node.inputs:\n        node.inputs[name].default_value = val\n\n\n# ---- skin (yellow-green with soft pink cheeks)\nskin_mat = new_mat(\"skin\")\nnt = skin_mat.node_tree\nb = nt.nodes.get(\"Principled BSDF\")\ntc = nt.nodes.new(\"ShaderNodeTexCoord\")\n\n\ndef cheek_factor(cx, cy, cz):\n    d = nt.nodes.new(\"ShaderNodeVectorMath\")\n    d.operation = 'DISTANCE'\n    nt.links.new(tc.outputs[\"Object\"], d.inputs[0])\n    d.inputs[1].default_value = (cx, cy, cz)\n    mr = nt.nodes.new(\"ShaderNodeMapRange\")\n    mr.interpolation_type = 'SMOOTHSTEP'\n    mr.inputs[\"From Min\"].default_value = 0.050\n    mr.inputs[\"From Max\"].default_value = 0.190\n    mr.inputs[\"To Min\"].default_value = 1.0\n    mr.inputs[\"To Max\"].default_value = 0.0\n    nt.links.new(d.outputs[\"Value\"], mr.inputs[\"Value\"])\n    return mr.outputs[\"Result\"]\n\n\nc1 = cheek_factor(0.36, -0.31, -0.13)\nc2 = cheek_factor(-0.36, -0.31, -0.13)\nmxn = nt.nodes.new(\"ShaderNodeMath\")\nmxn.operation = 'MAXIMUM'\nnt.links.new(c1, mxn.inputs[0])\nnt.links.new(c2, mxn.inputs[1])\nfc = nt.nodes.new(\"ShaderNodeMath\")\nfc.operation = 'MULTIPLY'\nfc.inputs[1].default_value = 1.0\nnt.links.new(mxn.outputs[0], fc.inputs[0])\nmixc = nt.nodes.new(\"ShaderNodeMix\")\nmixc.data_type = 'RGBA'\nnt.links.new(fc.outputs[0], mixc.inputs[0])\nmixc.inputs[6].default_value = (0.560, 0.535, 0.115, 1.0)\nmixc.inputs[7].default_value = (0.800, 0.300, 0.280, 1.0)\nnt.links.new(mixc.outputs[2], b.inputs[\"Base Color\"])\nset_in(b, \"Roughness\", 0.58)\nset_in(b, \"Specular IOR Level\", 0.25)\n\n# ---- iris (green, darker rim)\niris_mat = new_mat(\"iris\")\nnt = iris_mat.node_tree\nb = nt.nodes.get(\"Principled BSDF\")\nlw = nt.nodes.new(\"ShaderNodeLayerWeight\")\nlw.inputs[\"Blend\"].default_value = 0.4\nmixi = nt.nodes.new(\"ShaderNodeMix\")\nmixi.data_type = 'RGBA'\nnt.links.new(lw.outputs[\"Facing\"], mixi.inputs[0])\nmixi.inputs[6].default_value = (0.115, 0.360, 0.075, 1.0)\nmixi.inputs[7].default_value = (0.030, 0.085, 0.015, 1.0)\nnt.links.new(mixi.outputs[2], b.inputs[\"Base Color\"])\nset_in(b, \"Roughness\", 0.38)\nset_in(b, \"Specular IOR Level\", 0.5)\n\nring_mat = new_mat(\"iris_ring\")\nb = ring_mat.node_tree.nodes.get(\"Principled BSDF\")\nb.inputs[\"Base Color\"].default_value = (0.030, 0.085, 0.015, 1.0)\nset_in(b, \"Roughness\", 0.45)\n\npupil_mat = new_mat(\"pupil\")\nb = pupil_mat.node_tree.nodes.get(\"Principled BSDF\")\nb.inputs[\"Base Color\"].default_value = (0.012, 0.012, 0.014, 1.0)\nset_in(b, \"Roughness\", 0.22)\n\nhl_mat = new_mat(\"eye_highlight\")\nnt = hl_mat.node_tree\nfor n_ in list(nt.nodes):\n    if n_.type != 'OUTPUT_MATERIAL':\n        nt.nodes.remove(n_)\nemn = nt.nodes.new(\"ShaderNodeEmission\")\nemn.inputs[\"Color\"].default_value = (1.0, 1.0, 1.0, 1.0)\nemn.inputs[\"Strength\"].default_value = 1.3\nnt.links.new(emn.outputs[0], nt.nodes[\"Material Output\"].inputs[\"Surface\"])\n\nmouth_mat = new_mat(\"mouth\")\nb = mouth_mat.node_tree.nodes.get(\"Principled BSDF\")\nb.inputs[\"Base Color\"].default_value = (0.070, 0.030, 0.025, 1.0)\nset_in(b, \"Roughness\", 0.5)\n\n# ---- tank fabric (white, vertical ribs)\ntank_mat = new_mat(\"tank\")\nnt = tank_mat.node_tree\nb = nt.nodes.get(\"Principled BSDF\")\nb.inputs[\"Base Color\"].default_value = (0.745, 0.745, 0.720, 1.0)\nset_in(b, \"Roughness\", 0.8)\nset_in(b, \"Specular IOR Level\", 0.3)\ntct = nt.nodes.new(\"ShaderNodeTexCoord\")\nwv = nt.nodes.new(\"ShaderNodeTexWave\")\nwv.wave_type = 'BANDS'\nwv.bands_direction = 'X'\nwv.inputs[\"Scale\"].default_value = 30.0\nwv.inputs[\"Distortion\"].default_value = 0.4\nwv.inputs[\"Detail\"].default_value = 1.0\nnt.links.new(tct.outputs[\"Object\"], wv.inputs[\"Vector\"])\nbp = nt.nodes.new(\"ShaderNodeBump\")\nbp.inputs[\"Strength\"].default_value = 0.45\nbp.inputs[\"Distance\"].default_value = 0.012\nnt.links.new(wv.outputs[\"Fac\"], bp.inputs[\"Height\"])\nnt.links.new(bp.outputs[\"Normal\"], b.inputs[\"Normal\"])\n\ntrim_mat = new_mat(\"tank_trim\")\nb = trim_mat.node_tree.nodes.get(\"Principled BSDF\")\nb.inputs[\"Base Color\"].default_value = (0.130, 0.125, 0.115, 1.0)\nset_in(b, \"Roughness\", 0.65)\n\n# ---- backdrop (radial teal gradient, emission)\nbg_mat = new_mat(\"backdrop\")\nnt = bg_mat.node_tree\nfor n_ in list(nt.nodes):\n    nt.nodes.remove(n_)\noutn = nt.nodes.new(\"ShaderNodeOutputMaterial\")\nem = nt.nodes.new(\"ShaderNodeEmission\")\ntcb = nt.nodes.new(\"ShaderNodeTexCoord\")\nsepb = nt.nodes.new(\"ShaderNodeSeparateXYZ\")\ncmb = nt.nodes.new(\"ShaderNodeCombineXYZ\")\nlnb = nt.nodes.new(\"ShaderNodeVectorMath\")\nlnb.operation = 'LENGTH'\ndvb = nt.nodes.new(\"ShaderNodeMath\")\ndvb.operation = 'DIVIDE'\ndvb.inputs[1].default_value = 1.65\nramp = nt.nodes.new(\"ShaderNodeValToRGB\")\nramp.color_ramp.elements[0].position = 0.0\nramp.color_ramp.elements[0].color = (0.048, 0.110, 0.100, 1.0)\nramp.color_ramp.elements[1].position = 0.62\nramp.color_ramp.elements[1].color = (0.006, 0.016, 0.016, 1.0)\ne3 = ramp.color_ramp.elements.new(1.0)\ne3.color = (0.004, 0.011, 0.012, 1.0)\nnt.links.new(tcb.outputs[\"Object\"], sepb.inputs[0])\nnt.links.new(sepb.outputs[\"X\"], cmb.inputs[\"X\"])\nnt.links.new(sepb.outputs[\"Y\"], cmb.inputs[\"Y\"])\nnt.links.new(cmb.outputs[0], lnb.inputs[0])\nnt.links.new(lnb.outputs[\"Value\"], dvb.inputs[0])\nnt.links.new(dvb.outputs[0], ramp.inputs[\"Fac\"])\nnt.links.new(ramp.outputs[\"Color\"], em.inputs[\"Color\"])\nem.inputs[\"Strength\"].default_value = 1.0\nnt.links.new(em.outputs[0], outn.inputs[\"Surface\"])\n\n# =================================================================== character\nroot = bpy.data.objects.new(\"creature_root\", None)\nroot.empty_display_type = 'PLAIN_AXES'\ncreature_col.objects.link(root)\n\nparts = []\n\n# head + torso (single smooth lathe blob)\nbody = make_lathe(\"creature_body\", BODY_PROFILE, YSCALE, creature_col, skin_mat, seg=96, rings=64)\nparts.append(body)\n\n# shoulders / upper arms (tilted ellipsoids)\nsh_r = add_ellipsoid(\"creature_shoulder_R\", (0.64, 0.0, -0.70), (0.28, 0.36, 0.48),\n                     creature_col, skin_mat, rot=(0.0, math.radians(-18.0), 0.0))\nsh_l = add_ellipsoid(\"creature_shoulder_L\", (-0.64, 0.0, -0.70), (0.28, 0.36, 0.48),\n                     creature_col, skin_mat, rot=(0.0, math.radians(18.0), 0.0))\nparts += [sh_r, sh_l]\n\n# ---- tank top shell (double-walled tube following the torso)\ndef make_tank(name, col, mat, seg=128, rows=20, z_bot=-1.03):\n    bm = bmesh.new()\n    outer, inner = [], []\n    for i in range(seg):\n        th = 2.0 * PI * i / seg\n        zb = boundary_z(math.degrees(th))\n        ro, ri = [], []\n        c, s = math.cos(th), math.sin(th)\n        for j in range(rows + 1):\n            t = j / rows\n            z = zb + (z_bot - zb) * t\n            r = body_r(z) + 0.035\n            ro.append(bm.verts.new((r * c, r * YSCALE * s, z)))\n            r2 = r - 0.020\n            ri.append(bm.verts.new((r2 * c, r2 * YSCALE * s, z)))\n        outer.append(ro)\n        inner.append(ri)\n    for i in range(seg):\n        A, B = outer[i], outer[(i + 1) % seg]\n        A2, B2 = inner[i], inner[(i + 1) % seg]\n        for j in range(rows):\n            bm.faces.new((A[j], B[j], B[j + 1], A[j + 1]))\n            bm.faces.new((A2[j], A2[j + 1], B2[j + 1], B2[j]))\n        bm.faces.new((A[0], A2[0], B2[0], B[0]))\n        bm.faces.new((A[rows], B[rows], B2[rows], A2[rows]))\n    return finish_mesh(bm, name, col, mat)\n\n\ntank = make_tank(\"creature_tank\", creature_col, tank_mat)\nparts.append(tank)\n\n# trim tube along the whole top edge of the tank\ntrim_pts = []\nfor i in range(160):\n    th = 2.0 * PI * i / 160\n    zb = boundary_z(math.degrees(th))\n    r = body_r(zb) + 0.035\n    trim_pts.append(Vector((r * math.cos(th), r * YSCALE * math.sin(th), zb)))\ntrim = make_tube(\"creature_tank_trim\", trim_pts, 0.024, creature_col, trim_mat,\n                 seg=10, closed=True)\nparts.append(trim)\n\n# ---- mouth (small frown hugging the face)\nmouth_pts = []\nRm = 0.125\nfor adeg in range(38, 143, 4):\n    a = math.radians(adeg)\n    x = Rm * math.cos(a)\n    z = -0.335 + Rm * math.sin(a)\n    mouth_pts.append(surface_pt(x, z, out=0.012))\nmouth = make_tube(\"creature_mouth\", mouth_pts, 0.0115, creature_col, mouth_mat,\n                  seg=10, closed=False, cap=True)\nparts.append(mouth)\n\n# ---- eyes\ndef build_eye(side, tag):\n    x = 0.25 * side\n    z = 0.05\n    p = surface_pt(x, z)\n    n = (p - Vector((0.0, 0.0, 0.02))).normalized()\n    rotz = math.atan2(n.x, -n.y)\n    rotx = -math.asin(max(-1.0, min(1.0, n.z)))\n    base = p - n * 0.020\n    out = []\n    out.append(add_ellipsoid(\"creature_eye_ring_\" + tag, base - n * 0.005,\n                             (0.152, 0.076, 0.160), creature_col, ring_mat,\n                             rot=(rotx, 0.0, rotz)))\n    out.append(add_ellipsoid(\"creature_eye_iris_\" + tag, base + n * 0.008,\n                             (0.136, 0.068, 0.143), creature_col, iris_mat,\n                             rot=(rotx, 0.0, rotz)))\n    out.append(add_ellipsoid(\"creature_eye_pupil_\" + tag, base + n * 0.050,\n                             (0.066, 0.0277, 0.066), creature_col, pupil_mat,\n                             rot=(rotx, 0.0, rotz)))\n    out.append(add_ellipsoid(\"creature_eye_hl_\" + tag,\n                             base + n * 0.075 + Vector((-0.017, 0.0, 0.026)),\n                             (0.017, 0.011, 0.017), creature_col, hl_mat,\n                             rot=(rotx, 0.0, rotz)))\n    return out\n\n\nparts += build_eye(1.0, \"R\")\nparts += build_eye(-1.0, \"L\")\n\nfor p in parts:\n    p.parent = root\n\n# =================================================================== backdrop\nbm = bmesh.new()\nvs = [bm.verts.new(p) for p in [(-4.0, -4.0, 0.0), (4.0, -4.0, 0.0), (4.0, 4.0, 0.0), (-4.0, 4.0, 0.0)]]\nbm.faces.new(vs)\nme = bpy.data.meshes.new(\"backdrop\")\nbm.to_mesh(me)\nbm.free()\nbd = bpy.data.objects.new(\"backdrop\", me)\nscene.collection.objects.link(bd)\nbd.location = (0.0, 2.2, 0.0)\nbd.rotation_euler = (PI / 2.0, 0.0, 0.0)\nme.materials.append(bg_mat)\n\n# =================================================================== lights\ndef add_area(name, loc, target, energy, size, color=(1.0, 1.0, 1.0)):\n    ld = bpy.data.lights.new(name, 'AREA')\n    ld.energy = energy\n    ld.size = size\n    ld.color = color\n    ob = bpy.data.objects.new(name, ld)\n    scene.collection.objects.link(ob)\n    ob.location = loc\n    d = Vector(target) - Vector(loc)\n    ob.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()\n    return ob\n\n\nadd_area(\"key_light\", (-1.3, -2.6, 1.9), (0.0, 0.0, 0.05), 420.0, 2.0)\nadd_area(\"fill_light\", (2.3, -2.4, 0.3), (0.0, 0.0, -0.1), 110.0, 2.5)\nadd_area(\"top_light\", (0.0, -0.4, 3.2), (0.0, 0.0, 0.0), 100.0, 2.2)\nadd_area(\"rim_light\", (0.6, 2.8, 1.4), (0.0, 0.0, 0.0), 160.0, 2.0)\nadd_area(\"side_light\", (-3.2, 0.6, 0.6), (0.0, 0.0, 0.0), 110.0, 2.0)\n\n# =================================================================== camera\ncamd = bpy.data.cameras.new(\"ref_camera\")\ncamd.lens = 98.0\ncamd.sensor_width = 36.0\ncam = bpy.data.objects.new(\"ref_camera\", camd)\nscene.collection.objects.link(cam)\ncam.location = (0.0, -4.0, -0.10)\ncam.rotation_euler = (PI / 2.0, 0.0, 0.0)\nscene.camera = cam\n\nbpy.context.view_layer.update()\n",
+  "script_sha256": "d924689e329a136ecb1fb5ea523389dc2eecdceda6828d86ac4b51436e9eb910",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "client": "pi 1.5.2",
+    "seconds": 1426.7,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "usage": {
+      "input": 106901,
+      "output": 97983,
+      "cacheRead": 826176,
+      "cacheWrite": 0,
+      "reasoning": 86979,
+      "cost": 0.79559236
+    },
+    "tokens": {
+      "input": 933077,
+      "cached_input": 826176,
+      "cache_write": 0,
+      "output": 97983,
+      "reasoning": 86979
+    },
+    "session_config": {
+      "thinkingLevel": "max"
+    },
+    "resolved_model": "tokenrhythm/glm-5.4",
+    "cost_usd_reported": 0.79559236,
+    "turns": 11,
+    "blender_agent": {
+      "tool_calls": 30,
+      "previews": 5,
+      "blender_seconds": 15.92,
+      "budget_exhausted": false,
+      "tools": {
+        "write_scene": 1,
+        "render_preview": 5,
+        "edit_scene": 24
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/glm-5.4",
+    "effort": "max",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-builtin-tools",
+      "--tools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--no-extensions",
+      "--extension",
+      "builtin:mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/glm-5.4",
+      "--thinking",
+      "max"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-09T08:32:30Z",
+    "finished_at": "2026-12-09T08:56:17Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

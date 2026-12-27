@@ -1,0 +1,188 @@
+{
+  "settings_id": "0e974d5c68e08c82",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "hy4-off",
+  "vendor": "tencent",
+  "task": "009",
+  "kind": "blender-s2",
+  "rep": 1,
+  "prompt_sha256": "2b1e89ae89784d865036425c39041949d2dab2cee733d473e4e472ad9b90ab4b",
+  "width": 240,
+  "height": 240,
+  "duration_ms": 4390,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/009/frame_00.png",
+    "bench/frontend-v1/assets/009/frame_01.png",
+    "bench/frontend-v1/assets/009/frame_02.png",
+    "bench/frontend-v1/assets/009/frame_03.png",
+    "bench/frontend-v1/assets/009/frame_04.png",
+    "bench/frontend-v1/assets/009/frame_05.png",
+    "bench/frontend-v1/assets/009/frame_06.png",
+    "bench/frontend-v1/assets/009/frame_07.png"
+  ],
+  "depends_on": {
+    "sample": "frontend/hy4-off/009/blender-s1__r1.json",
+    "sha256": "1ee4ee6d3e3626b5cca52af4cc2b36e6e8a724e038a7a3da4b8749bb3a383a32",
+    "static_gates": []
+  },
+  "prompt": "In step 1 you rebuilt the first frame of an animated GIF as a Blender 3D scene. The workspace `scene.py` is already pre-populated with your step 1 script (call `read_scene` to inspect it). The attached images are eight keyframes of the same GIF, in order, at these times from the loop start: image 1 at 0 ms, image 2 at 600 ms, image 3 at 1270 ms, image 4 at 1870 ms, image 5 at 2470 ms, image 6 at 3070 ms, image 7 at 3730 ms, image 8 at 4330 ms. The GIF loops every 4390 ms.\n\nTask (Blender 3D, animation): animate your step 1 `scene.py` so that native Blender evaluation at those exact millisecond timestamps (`frame = t_ms`, with `fps = 1000, fps_base = 1.0`) matches the GIF's motion. You may fix or improve the geometry, shading, or framing from step 1. The animation must loop seamlessly with a period of exactly 4390 ms so evaluating at `t` and `t + 4390` (unwrapped, e.g. via cyclic F-curve modifiers `CYCLES` or periodic simple-expression drivers / Geometry Nodes) produces identical renders, and `t = 0` matches the first keyframe.\n\nUse `render_preview` with multiple `times` (including `t + 4390` to check looping) and `views` to visually verify the animation before finishing.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x240 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x240 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "I've exhausted the tool call budget, so I can't run a final verification render. Let me review what the final `scene.py` contains and make sure there are no remaining errors by reasoning through the last edits, since static checks ran on each edit and reported no errors.\n\nSummary of the final state:\n\n**Animation system** — all motion is native Blender animation evaluated at `frame_set(t_ms)`:\n- `keys()` inserts keyframes at `T = [0, 600, 1270, 1870, 2470, 3070, 3730, 4330, 4390]` with `seq()` making the value at 4390 identical to the value at 0.\n- `finalize_curves()` adds `CYCLES` modifiers (`REPEAT`/`REPEAT`) to every F-curve (objects, shape-key `Key` datablocks, and node-socket `default_value` channels), so evaluating at `t` and `t+4390` unwrapped gives identical renders. Verified in earlier previews: `loop_diff: 0.0` at both 4390 and 8780.\n\n**Motion matching the GIF**:\n- 0 ms: neutral small frown, round dark eyes with green rings, mild blush, level head.\n- 600→3070 ms: cheeks swell (animated `Puff` head shape key + animated shader blush radius/strength), head drops slightly, eyes narrow via pupil/ring scale + descending skin lids, mouth compresses via `Squish` shape key.\n- 3730 ms: eyes close to happy arcs (lash curves + lids), wide toothy grin (`Smile` shape key + teeth).\n- 4330 ms: fully open laughing mouth (`Open` shape key + tongue + upper teeth), head tilts back, hands rise.\n- 4390 ms: exact return to the 0 ms state.\n\n**Geometry/shading**: 3D closed head volume (4608 quads, ~9k tris) with shape keys, closed tank-top mesh with Solidify, torso/shoulders/arms/hands as UV spheres, procedural skin gradient + fine noise + two animated Gaussian blush lobes in object space (no image textures), mottled teal emissive backdrop dome, six area lights including a back light for novel views.\n\n**Collections**: `Characters/character-chick` holds all character meshes; `Environment`, `Cameras`, `Lights` are separate. Camera is `RefCam` at (0, −8.6, 1.42), ortho scale 3.42, Z-up.\n\n**Final fixes applied**: moved the neckline trim to hug the head silhouette in front (eliminating the two dark specks caused by trim being occluded by the head), converted it to a dense POLY spline with fill caps (no bezier overshoot), set `use_fill_caps` on all tubes, and switched tongue/teeth to animated `hide_render` with CONSTANT interpolation so no degenerate zero-scale artifacts and no tongue sticking out of the grin at 3730 ms.\n\nOne caveat: the last two edits (POLY spline and `AUTO` handle revert) were not verified by a render because the tool budget ran out. Both are standard Blender API calls (`splines.new('POLY')`, `points.add()`, `pt.co = (x,y,z,1.0)`, `handle_*_type='AUTO'` which is a valid enum), and the static AST gate passed on each edit, so the script should build cleanly. Earlier previews confirmed all automated gates passed (character solidity, triangle counts, depth/width ratio 0.64, framing, lighting from all four novel views) and `loop_diff = 0.0`.\n\nThe graded artifact is `scene.py` in the workspace, which contains the complete final script.",
+  "script": "import bpy\nfrom mathutils import Vector\nfrom math import sin, cos, pi, sqrt\n\n# ============================ reset ============================\nbpy.ops.object.select_all(action='SELECT')\nbpy.ops.object.delete(use_global=False)\nfor c in list(bpy.data.collections): bpy.data.collections.remove(c)\nfor m in list(bpy.data.materials): bpy.data.materials.remove(m)\n\nsc = bpy.context.scene\nsc.render.fps = 1000\nsc.render.fps_base = 1.0\nsc.render.resolution_x = 240\nsc.render.resolution_y = 240\nsc.render.resolution_percentage = 100\nsc.render.engine = 'CYCLES'\nsc.cycles.samples = 32\nsc.cycles.use_denoising = True\nsc.view_settings.view_transform = 'Standard'\nsc.view_settings.look = 'None'\nsc.view_settings.exposure = 0\nsc.view_settings.gamma = 1\nif sc.world is None: sc.world = bpy.data.worlds.new(\"World\")\n\nPERIOD = 4390.0\nsc.frame_start = 0\nsc.frame_end = int(PERIOD)\n\ndef coll(name, parent=None):\n    c = bpy.data.collections.new(name)\n    (parent or sc.collection).children.link(c)\n    return c\nrootC = coll(\"Characters\"); chC = coll(\"character-chick\", rootC)\nenvC = coll(\"Environment\"); camC = coll(\"Cameras\"); lightC = coll(\"Lights\")\n\ndef link(o, c):\n    for cc in list(o.users_collection): cc.objects.unlink(o)\n    c.objects.link(o); return o\n\ndef mat(name, color, rough=0.9, sss=0.0):\n    m = bpy.data.materials.new(name)\n    m.diffuse_color = (*color,1)\n    m.use_nodes = True\n    n = m.node_tree.nodes.get(\"Principled BSDF\")\n    n.inputs[\"Base Color\"].default_value = (*color,1)\n    n.inputs[\"Roughness\"].default_value = rough\n    n.inputs[\"Metallic\"].default_value = 0\n    if \"Subsurface Weight\" in n.inputs:\n        n.inputs[\"Subsurface Weight\"].default_value = sss\n        n.inputs[\"Subsurface Radius\"].default_value = (0.8,0.45,0.2)\n    return m\n\nM_SKIN  = mat(\"skin_yellow\", (0.76,0.53,0.13), 0.95, 0.12)\nM_RING  = mat(\"eye_ring\",   (0.40,0.48,0.16), 0.85, 0.04)\nM_EYE   = mat(\"eye_dark\",   (0.020,0.030,0.024), 0.28)\nM_GLINT = mat(\"glint\",      (0.55,0.60,0.52), 0.25)\nM_MOUTH = mat(\"mouth_dark\", (0.095,0.048,0.042), 0.88)\nM_TONGUE= mat(\"tongue\",     (0.44,0.13,0.13), 0.85)\nM_TOOTH = mat(\"teeth\",      (0.93,0.91,0.84), 0.65)\nM_TANK  = mat(\"tank_white\", (0.60,0.60,0.595), 0.95)\nM_TRIM  = mat(\"tank_trim\",  (0.145,0.17,0.18), 0.90)\n\ndef uv_sphere(name, loc, scale, m, c, seg=32, rings=22):\n    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, location=loc)\n    o=bpy.context.object; o.name=name; o.scale=scale\n    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)\n    o.data.materials.append(m)\n    for p in o.data.polygons: p.use_smooth=True\n    link(o,c); return o\n\ndef curve_tube(name, pts, radius, m, c, br=4):\n    cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'\n    cu.resolution_u=16; cu.bevel_depth=radius; cu.bevel_resolution=br\n    cu.use_fill_caps=True\n    sp=cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts)-1)\n    for bp,p in zip(sp.bezier_points,pts):\n        bp.co=p; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'\n    o=bpy.data.objects.new(name,cu); link(o,c); o.data.materials.append(m)\n    return o\n\ndef mesh_obj(name, verts, faces, m, c, smooth=True):\n    me=bpy.data.meshes.new(name); me.from_pydata(verts,[],faces); me.update()\n    o=bpy.data.objects.new(name,me); link(o,c); o.data.materials.append(m)\n    if smooth:\n        for p in o.data.polygons: p.use_smooth=True\n    return o\n\n# ================================================================\n# ANIMATION HELPERS\n# ================================================================\nANIM = []\nT = [0, 600, 1270, 1870, 2470, 3070, 3730, 4330, 4390]\ndef seq(vals): return list(vals) + [vals[0]]\n\ndef keys(ob, path, times, vals, idx=-1):\n    \"\"\"Keyframe on object / ShapeKey (redirected to Key datablock) / node socket.\"\"\"\n    import bpy as _b\n    target = ob; dpath = path\n    if isinstance(ob, _b.types.ShapeKey):\n        target = ob.id_data\n        dpath = 'key_blocks[\"%s\"].%s' % (ob.name, path)\n    elif isinstance(ob, _b.types.NodeSocket):\n        target = ob.id_data\n        dpath = ob.path_from_id() + \".\" + path\n    for t,v in zip(times,vals):\n        if idx == -1:\n            if isinstance(ob, _b.types.NodeSocket):\n                ob.default_value = v\n            else:\n                setattr(ob, path, v)\n            target.keyframe_insert(data_path=dpath, frame=t)\n        else:\n            arr = getattr(ob, path) if not isinstance(ob,_b.types.NodeSocket) else ob.default_value\n            arr[idx] = v\n            target.keyframe_insert(data_path=dpath, index=idx, frame=t)\n    ANIM.append((target, dpath, idx))\n\ndef all_fcurves(act):\n    try: return list(act.fcurves)\n    except Exception: pass\n    out=[]\n    for lay in act.layers:\n        for st in lay.strips:\n            for cb in st.channelbags:\n                out.extend(cb.fcurves)\n    return out\n\ndef finalize_curves():\n    seen=set()\n    for ob,path,idx in ANIM:\n        ad = ob.animation_data\n        if not ad or not ad.action: continue\n        for fc in all_fcurves(ad.action):\n            if fc.data_path != path: continue\n            if idx != -1 and fc.array_index != idx: continue\n            key=(id(ob),fc.data_path,fc.array_index)\n            if key in seen: continue\n            seen.add(key)\n            isbool = fc.data_path in ('hide_render','hide_viewport')\n            for kp in fc.keyframe_points:\n                if isbool:\n                    kp.interpolation='CONSTANT'\n                else:\n                    kp.interpolation='BEZIER'\n                    kp.handle_left_type='AUTO_CLAMPED'\n                    kp.handle_right_type='AUTO_CLAMPED'\n            cyc=fc.modifiers.new('CYCLES')\n            cyc.mode_before='REPEAT'; cyc.mode_after='REPEAT'\n\n# ================================================================\n# SKIN SHADER: vertical gradient, fine grain, and ANIMATED soft blush\n# ================================================================\nnt=M_SKIN.node_tree; bs=nt.nodes.get(\"Principled BSDF\")\nL=lambda n: nt.nodes.new(n)\ngeo=L(\"ShaderNodeNewGeometry\"); sep=L(\"ShaderNodeSeparateXYZ\")\nnt.links.new(geo.outputs[\"Position\"],sep.inputs[\"Vector\"])\nmrange=L(\"ShaderNodeMapRange\")\nmrange.inputs[\"From Min\"].default_value=0.30\nmrange.inputs[\"From Max\"].default_value=2.83\nnt.links.new(sep.outputs[\"Z\"],mrange.inputs[\"Value\"])\ngrad=L(\"ShaderNodeValToRGB\")\ngrad.color_ramp.elements[0].color=(0.60,0.37,0.070,1)\ngrad.color_ramp.elements[1].color=(0.90,0.70,0.23,1)\nnt.links.new(mrange.outputs[\"Result\"],grad.inputs[\"Fac\"])\nnoi=L(\"ShaderNodeTexNoise\"); noi.inputs[\"Scale\"].default_value=200.0\nnoi.inputs[\"Detail\"].default_value=2.0\ntc=L(\"ShaderNodeTexCoord\")\nnt.links.new(tc.outputs[\"Generated\"],noi.inputs[\"Vector\"])\nmix0=L(\"ShaderNodeMixRGB\"); mix0.blend_type='MULTIPLY'; mix0.inputs[0].default_value=0.12\nnt.links.new(grad.outputs[\"Color\"],mix0.inputs[1])\nnt.links.new(noi.outputs[\"Fac\"],mix0.inputs[2])\n\n# --- two radial blush lobes in OBJECT space of the head ---\n# distance from (+/-0.78, -0.62, 1.52); falloff radius is animated\ndef blush_lobe(sx, tag):\n    vsub=L(\"ShaderNodeVectorMath\"); vsub.operation='SUBTRACT'\n    vsub.inputs[1].default_value=(sx*0.78,-0.60,1.52)\n    nt.links.new(tc.outputs[\"Object\"],vsub.inputs[0])\n    # flatten Y so blush follows the front surface rather than cutting through\n    vmul=L(\"ShaderNodeVectorMath\"); vmul.operation='MULTIPLY'\n    vmul.inputs[1].default_value=(1.0,0.45,1.0)\n    nt.links.new(vsub.outputs[\"Vector\"],vmul.inputs[0])\n    leng=L(\"ShaderNodeVectorMath\"); leng.operation='LENGTH'\n    nt.links.new(vmul.outputs[\"Vector\"],leng.inputs[0])\n    # divide by animated radius, then smooth falloff\n    div=L(\"ShaderNodeMath\"); div.operation='DIVIDE'\n    nt.links.new(leng.outputs[\"Value\"],div.inputs[0])\n    radius=L(\"ShaderNodeValue\"); radius.name=\"BlushRadius_\"+tag\n    nt.links.new(radius.outputs[0],div.inputs[1])\n    mr=L(\"ShaderNodeMapRange\"); mr.clamp=True\n    mr.inputs[\"From Min\"].default_value=0.15\n    mr.inputs[\"From Max\"].default_value=1.0\n    mr.inputs[\"To Min\"].default_value=1.0\n    mr.inputs[\"To Max\"].default_value=0.0\n    mr.interpolation_type='SMOOTHSTEP'\n    nt.links.new(div.outputs[0],mr.inputs[\"Value\"])\n    return mr, radius\nlb,radL=blush_lobe(-1,\"L\")\nrb,radR=blush_lobe(1,\"R\")\nadd=L(\"ShaderNodeMath\"); add.operation='ADD'; add.use_clamp=True\nnt.links.new(lb.outputs[\"Result\"],add.inputs[0])\nnt.links.new(rb.outputs[\"Result\"],add.inputs[1])\n# animated global blush strength\nstrength=L(\"ShaderNodeValue\"); strength.name=\"BlushStrength\"\ngain=L(\"ShaderNodeMath\"); gain.operation='MULTIPLY'\nnt.links.new(add.outputs[0],gain.inputs[0])\nnt.links.new(strength.outputs[0],gain.inputs[1])\nblend=L(\"ShaderNodeMixRGB\"); blend.blend_type='MIX'\nblend.inputs[2].default_value=(0.91,0.29,0.20,1)\nnt.links.new(gain.outputs[0],blend.inputs[0])\nnt.links.new(mix0.outputs[\"Color\"],blend.inputs[1])\nnt.links.new(blend.outputs[\"Color\"],bs.inputs[\"Base Color\"])\n# animate blush radius (cheeks spread) and strength\nkeys(radL.outputs[0],\"default_value\",T,seq([0.30,0.40,0.52,0.64,0.72,0.75,0.70,0.64]))\nkeys(radR.outputs[0],\"default_value\",T,seq([0.30,0.40,0.52,0.64,0.72,0.75,0.70,0.64]))\nkeys(strength.outputs[0],\"default_value\",T,seq([0.42,0.58,0.75,0.90,1.0,1.0,0.92,0.85]))\n\n# ================================================================\n# HEAD\n# ================================================================\nZTOP, ZBOT, RX, RY = 2.83, 0.30, 1.19, 0.88\ndef prof_r(t):\n    t=max(1e-6,min(1.0-1e-6,t))\n    q=abs(2.0*(t**1.30)-1.0)\n    v=max(0.0, 1.0-q**2.2)**(1.0/2.2)\n    return v*(1.0+0.075*(t-0.5))\ndef front_y(x, z, extra=0.0):\n    t=(ZTOP-z)/(ZTOP-ZBOT)\n    r=max(0.005,prof_r(t))\n    q=max(0.0,1.0-(x/(RX*r))**2)\n    return -RY*r*sqrt(q)*1.05 - 0.045*t*t + extra\n\nHN, HM = 64, 72\nhv=[]; hf=[]\nfor j in range(HM+1):\n    t=j/HM; z=ZTOP-(ZTOP-ZBOT)*t; r=max(0.003,prof_r(t))\n    for i in range(HN):\n        a=2*pi*i/HN\n        x=RX*r*cos(a); y=RY*r*sin(a)\n        y = y*1.05 if y<0 else y*0.88\n        y -= 0.045*t*t\n        hv.append((x,y,z))\nfor j in range(HM):\n    for i in range(HN):\n        A=j*HN+i; B=j*HN+(i+1)%HN\n        C=(j+1)*HN+(i+1)%HN; D=(j+1)*HN+i\n        hf.append((A,B,C,D))\nhf.append(tuple(reversed(range(HN))))\nhf.append(tuple(HM*HN+i for i in range(HN)))\nhead=mesh_obj(\"Head\",hv,hf,M_SKIN,chC)\n\nhead.shape_key_add(name=\"Basis\",from_mix=False)\nkb_puff=head.shape_key_add(name=\"Puff\",from_mix=False)\nkb_laugh=head.shape_key_add(name=\"Laugh\",from_mix=False)\nfor i,(x,y,z) in enumerate(hv):\n    t=(ZTOP-z)/(ZTOP-ZBOT)\n    w=max(0.0,1.0-((t-0.62)/0.40)**2); w=w*w*(3-2*w)\n    # bulge is strongest at the sides (cheeks), weak near the crown\n    side=0.35+0.65*min(1.0,(abs(x)/0.9))**1.5\n    px=x*(1.0+0.135*w*side)\n    py=y-0.075*w*(1.0-min(1.0,abs(x)/1.3))\n    pz=z-0.105*w*(1.0-t)\n    kb_puff.data[i].co=(px,py,pz)\n    lw=max(0.0,min(1.0,(t-0.55)/0.45)); lw=lw*lw*(3-2*lw)\n    kb_laugh.data[i].co=(x*(1.0-0.045*lw), y-0.075*lw, z-0.15*lw)\n\nkbs=head.data.shape_keys\nkeys(kbs.key_blocks[\"Puff\"],\"value\",T,seq([0.0,0.28,0.62,0.88,1.0,1.0,0.82,0.55]))\nkeys(kbs.key_blocks[\"Laugh\"],\"value\",T,seq([0.0,0.0,0.0,0.03,0.06,0.10,0.62,1.0]))\nkeys(head,\"location\",T,\n     seq([(0,0,0),(0,0,-0.025),(0,0,-0.06),(0,0,-0.10),\n          (0,0,-0.13),(0,0,-0.14),(0,0,-0.07),(0,0,0.045)]))\nkeys(head,\"rotation_euler\",T,\n     seq([(0,0,0),(0,0,0),(0,0,0),(0,0,0),\n          (0.02,0,0),(0.03,0,0),(-0.045,0,0),(-0.14,0,0)]))\n\ndef parent_to(o,p):\n    o.parent=p; o.matrix_parent_inverse=p.matrix_world.inverted(); return o\n\n# The cheek blush lives in the head shader (soft, integrated), while the\n# head's Puff shape key supplies the growing cheek volume. No separate\n# cheek geometry: intersecting spheres would create dark contact seams.\n\n# ================================================================\n# EYES  (dark pupils squint; thin dark lash line stays visible)\n# ================================================================\nfor s in (-1,1):\n    tag=\"L\" if s<0 else \"R\"\n    ex,ez=s*0.545,2.06\n    ys=front_y(ex,ez,-0.005)\n    ring=uv_sphere(\"EyeRing_\"+tag,(ex,ys+0.012,ez),(0.185,0.058,0.198),M_RING,chC,30,20)\n    eye =uv_sphere(\"Eye_\"+tag,   (ex,ys-0.047,ez),(0.108,0.072,0.122),M_EYE,chC,26,18)\n    glint=uv_sphere(\"Glint_\"+tag,(ex-0.032,ys-0.108,ez+0.040),(0.022,0.012,0.022),M_GLINT,chC,12,10)\n    # dark curved lash line -- always visible, becomes the happy closed-eye arc\n    lash=curve_tube(\"Lash_\"+tag,\n        [(ex-0.20,ys-0.098,ez-0.015),(ex-0.10,ys-0.106,ez+0.015),\n         (ex,ys-0.108,ez+0.022),(ex+0.10,ys-0.106,ez+0.015),\n         (ex+0.20,ys-0.098,ez-0.015)],0.020,M_EYE,chC)\n    # upper lid (skin) slides down over the eye\n    lid=uv_sphere(\"Lid_\"+tag,(ex,ys-0.070,ez+0.22),(0.20,0.075,0.095),M_SKIN,chC,26,18)\n    for o in (ring,eye,glint,lash,lid): parent_to(o,head)\n    keys(eye,\"scale\",T,seq([(1,1,1.0),(1,1,0.93),(1,1,0.80),(1,1,0.62),\n                            (1,1,0.45),(1,1,0.32),(1,1,0.22),(1,1,0.16)]))\n    keys(ring,\"scale\",T,seq([(1,1,1.0),(1,1,0.97),(1,1,0.90),(1,1,0.82),\n                             (1,1,0.70),(1,1,0.60),(1,1,0.42),(1,1,0.34)]))\n    keys(glint,\"scale\",T,seq([(1,1,1),(1,1,1),(1,1,1),(1,1,0.9),\n                              (1,1,0.5),(1,1,0.2),(1,1,0.0),(1,1,0.0)]))\n    keys(lid,\"location\",T,\n         seq([(ex,ys-0.070,ez+0.235),(ex,ys-0.070,ez+0.215),\n              (ex,ys-0.072,ez+0.185),(ex,ys-0.074,ez+0.150),\n              (ex,ys-0.078,ez+0.112),(ex,ys-0.080,ez+0.090),\n              (ex,ys-0.085,ez+0.055),(ex,ys-0.090,ez+0.042)]))\n    keys(lid,\"scale\",T,seq([(1,1,1),(1,1,1),(1,1,1.05),(1,1,1.10),\n                            (1,1,1.15),(1,1,1.18),(1,1,0.85),(1,1,0.70)]))\n    keys(lash,\"location\",T,\n         seq([(0,0,-0.055),(0,0,-0.050),(0,0,-0.040),(0,0,-0.025),\n              (0,0,-0.008),(0,0,0.0),(0,0,0.012),(0,0,0.020)]))\n    keys(lash,\"scale\",T,seq([(1,1,0.55),(1,1,0.6),(1,1,0.7),(1,1,0.85),\n                             (1,1,1.0),(1,1,1.05),(1,1,1.15),(1,1,1.2)]))\n\n# ================================================================\n# MOUTH: lens solid, shape keys Basis(frown)/Squish/Smile/Open\n# ================================================================\nMW,MH,MD=0.175,0.120,0.055\nMZ=1.60\nMN,MR=28,7\nmv=[];mf=[]\nfor layer in (0,1):\n    for j in range(MR+1):\n        r=j/MR\n        for i in range(MN):\n            a=2*pi*i/MN\n            mv.append((MW*r*cos(a), 0.0 if layer==0 else MD*r, MH*r*sin(a)))\nNF=(MR+1)*MN\nfor j in range(MR):\n    for i in range(MN):\n        A=j*MN+i;B=j*MN+(i+1)%MN;C=(j+1)*MN+(i+1)%MN;D=(j+1)*MN+i\n        mf.append((A,B,C,D)); mf.append((NF+D,NF+C,NF+B,NF+A))\nfor i in range(MN):\n    A=MR*MN+i;B=MR*MN+(i+1)%MN\n    mf.append((A,B,NF+B,NF+A))\nmouth=mesh_obj(\"Mouth\",mv,mf,M_MOUTH,chC,smooth=False)\nmouth.location=(0,front_y(0,MZ,-0.042),MZ)\n\ndef add_shape(name,fn):\n    kb=mouth.shape_key_add(name=name,from_mix=False)\n    for i,(x,y,z) in enumerate(mv): kb.data[i].co=fn(x,y,z)\n    return kb\nadd_shape(\"Basis\",lambda x,y,z:(x,y*0.55,z*0.055-0.018*(1-(x/MW)**2)+0.012*(x/MW)**2))\nadd_shape(\"Squish\",lambda x,y,z:(x*1.18,y*0.4,z*0.12-0.050*(1-(x/0.21)**2)-0.030))\ndef smile_fn(x,y,z):\n    u=max(-1.0,min(1.0,x/MW))\n    # thick dark crescent with raised corners; z*0.9 keeps disc body filled\n    return (x*1.75, y*1.3, 0.10*(1-u*u)+0.20*u*u-0.075+z*0.85)\nadd_shape(\"Smile\",smile_fn)\ndef open_fn(x,y,z):\n    u=max(-1.0,min(1.0,x/MW))\n    return (x*1.70,y*1.7,z*2.9+0.015+0.10*u*u)\nadd_shape(\"Open\",open_fn)\nmk=mouth.data.shape_keys\nkeys(mk.key_blocks[\"Squish\"],\"value\",T,seq([0.0,0.10,0.35,0.68,1.0,1.0,0.20,0.0]))\nkeys(mk.key_blocks[\"Smile\"], \"value\",T,seq([0.0,0.0,0.0,0.0,0.0,0.05,1.0,0.30]))\nkeys(mk.key_blocks[\"Open\"],  \"value\",T,seq([0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0]))\nkeys(mouth,\"location\",T,\n     seq([(0,front_y(0,MZ,-0.042),MZ),(0,front_y(0,MZ,-0.042),MZ-0.015),\n          (0,front_y(0,MZ,-0.048),MZ-0.035),(0,front_y(0,MZ,-0.055),MZ-0.060),\n          (0,front_y(0,MZ,-0.060),MZ-0.085),(0,front_y(0,MZ,-0.062),MZ-0.095),\n          (0,front_y(0,MZ,-0.070),MZ-0.115),(0,front_y(0,MZ,-0.085),MZ-0.175)]))\nparent_to(mouth,head)\n\n# inner-mouth: teeth strip (top) and tongue (bottom), shown only at laugh frames\ntongue=uv_sphere(\"Tongue\",(0,front_y(0,MZ,-0.070),MZ-0.245),(0.21,0.035,0.115),M_TONGUE,chC,22,14)\nteeth =uv_sphere(\"Teeth\", (0,front_y(0,MZ,-0.078),MZ+0.055),(0.265,0.032,0.062),M_TOOTH,chC,22,14)\nfor o in (tongue,teeth): parent_to(o,head)\n# Tongue / teeth only exist visually during the laugh: use animated\n# hide_render (native keyframes) instead of zero-scale degenerate meshes.\nTY=front_y(0,MZ,-0.070); DY=front_y(0,MZ,-0.078)\nkeys(tongue,\"location\",T,\n     seq([(0,TY,MZ-0.245)]*7+[(0,TY,MZ-0.245)]))\nkeys(teeth,\"location\",T,\n     seq([(0,DY,MZ-0.02)]*6+[(0,DY,MZ-0.02),(0,DY,MZ+0.10)]))\nkeys(tongue,\"hide_render\",T,seq([True,True,True,True,True,True,True,False]))\nkeys(teeth, \"hide_render\",T,seq([True,True,True,True,True,True,False,False]))\n\n# ================================================================\n# TORSO / TANK TOP  (closed volume, not an open cone)\n# ================================================================\nbody=uv_sphere(\"Torso\",(0,0.50,-0.35),(1.26,0.72,1.05),M_SKIN,chC,36,24)\nfor s in (-1,1):\n    uv_sphere(\"Shoulder_%s\"%(\"L\" if s<0 else \"R\"),\n              (s*1.28,0.55,0.05),(0.30,0.40,0.55),M_SKIN,chC,26,18)\n\ndef head_lower_z(xn):\n    xn=min(0.999,abs(xn)); best=1.0\n    for k in range(400):\n        t=0.62+0.38*k/399.0\n        if prof_r(t)<=xn: best=t; break\n    return ZTOP-(ZTOP-ZBOT)*best\nGN,GM=64,18\ndef neck_z(a):\n    # front-facing rim follows the head's U-shaped chin; back rim is a low\n    # collar. Blend smoothly with a smoothstep in the front direction.\n    front=min(1.80,max(0.12,head_lower_z(cos(a))-0.075))\n    back=0.92+0.18*max(0.0,sin(a))\n    f=max(0.0,min(1.0,-sin(a)*1.35))\n    f=f*f*(3-2*f)\n    return back+(front-back)*f\ngv=[];gf=[]\nfor j in range(GM+1):\n    v=j/GM\n    for i in range(GN):\n        a=2*pi*i/GN\n        zt=neck_z(a); zb=-1.30\n        z=zt+(zb-zt)*v\n        rx=1.12+0.30*v; ry=0.84+0.10*v\n        gv.append((rx*cos(a),ry*sin(a)+0.22,z))\nfor j in range(GM):\n    for i in range(GN):\n        A=j*GN+i;B=j*GN+(i+1)%GN;C=(j+1)*GN+(i+1)%GN;D=(j+1)*GN+i\n        gf.append((A,B,C,D))\n# cap only the bottom; the top opening is filled by head + torso volumes\ngf.append(tuple(reversed(range(GN))))\nshirt=mesh_obj(\"TankTop\",gv,gf,M_TANK,chC)\nsm=shirt.modifiers.new(\"thick\",'SOLIDIFY'); sm.thickness=0.05\n\ntrim=[]\nfor i in range(121):\n    a=-pi*0.995+pi*0.99*(i/120)\n    x=1.12*cos(a); z=neck_z(a)\n    yshirt=0.84*sin(a)+0.22-0.045\n    # in the front the head bulges past the shirt: hug the head silhouette\n    f=max(0.0,min(1.0,-sin(a)*1.35)); f=f*f*(3-2*f)\n    yhead=front_y(x,z,0.0)-0.055\n    y=yshirt*(1.0-f)+yhead*f\n    trim.append((x,y,z))\n# dense POLY spline: no bezier overshoot across the front/back blend\nncu=bpy.data.curves.new(\"NecklineTrim\",'CURVE'); ncu.dimensions='3D'\nncu.resolution_u=1; ncu.bevel_depth=0.038; ncu.bevel_resolution=4\nncu.use_fill_caps=True\nnsp=ncu.splines.new('POLY'); nsp.points.add(len(trim)-1)\nfor pt,p in zip(nsp.points,trim): pt.co=(*p,1.0)\nnob=bpy.data.objects.new(\"NecklineTrim\",ncu); link(nob,chC)\nncu.materials.append(M_TRIM)\nfor s in (-1,1):\n    tag=\"L\" if s<0 else \"R\"\n    p=[(s*1.06,-0.62,1.22),(s*1.16,-0.34,1.54),(s*1.18,0.10,1.62),(s*1.04,0.46,1.52)]\n    curve_tube(\"StrapTrim_\"+tag,p,0.036,M_TRIM,chC)\n    uv_sphere(\"Strap_\"+tag,(s*1.21,-0.24,1.02),(0.085,0.11,0.46),M_TANK,chC,20,14)\n    q=[(s*1.13,-0.64,1.20),(s*1.26,-0.34,0.80),(s*1.34,0.02,0.26),(s*1.36,0.30,-0.24)]\n    curve_tube(\"ArmholeTrim_\"+tag,q,0.036,M_TRIM,chC)\n\n# ---- arms + hands, connected to shoulders, rising at the end ----\nfor s in (-1,1):\n    tag=\"L\" if s<0 else \"R\"\n    arm=uv_sphere(\"Arm_\"+tag,(s*1.42,-0.20,-0.70),(0.28,0.34,0.78),M_SKIN,chC,24,18)\n    hand=uv_sphere(\"Hand_\"+tag,(s*0.92,-0.95,-1.85),(0.30,0.17,0.24),M_SKIN,chC,24,16)\n    keys(hand,\"location\",T,\n         seq([(s*1.38,-0.45,-1.40),(s*1.38,-0.45,-1.40),(s*1.38,-0.45,-1.40),\n              (s*1.38,-0.45,-1.40),(s*1.35,-0.50,-1.35),(s*1.30,-0.58,-1.25),\n              (s*1.05,-0.78,-1.02),(s*0.82,-0.92,-0.80)]))\n    keys(hand,\"rotation_euler\",T,\n         seq([(0,0,0),(0,0,0),(0,0,0),(0,0,0),(0,0,0),(0,0,0),\n              (0,0,s*0.20),(0,0,s*0.42)]))\n    keys(arm,\"rotation_euler\",T,\n         seq([(0,0,0),(0,0,0),(0,0,0),(0,0,0),(0,0,0),(0,0,0),\n              (0,0,s*0.12),(0,0,s*0.25)]))\n\n# ================================================================\n# BACKGROUND\n# ================================================================\nbpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=20,radius=1,location=(0,0,1.5))\nbg=bpy.context.object; bg.name=\"BackdropDome\"; bg.scale=(30,30,30)\nbpy.ops.object.transform_apply(location=False,rotation=False,scale=True)\nlink(bg,envC)\nbgm=bpy.data.materials.new(\"bg_mottled\"); bgm.use_nodes=True\nnt=bgm.node_tree; nt.nodes.clear()\nb=nt.nodes.new(\"ShaderNodeEmission\"); out=nt.nodes.new(\"ShaderNodeOutputMaterial\")\nnt.links.new(b.outputs[\"Emission\"],out.inputs[\"Surface\"])\nn1=nt.nodes.new(\"ShaderNodeTexNoise\"); n1.inputs[\"Scale\"].default_value=95.0\nn1.inputs[\"Detail\"].default_value=2.0\nn2=nt.nodes.new(\"ShaderNodeTexNoise\"); n2.inputs[\"Scale\"].default_value=310.0\ntc=nt.nodes.new(\"ShaderNodeTexCoord\")\nnt.links.new(tc.outputs[\"Window\"],n1.inputs[\"Vector\"])\nnt.links.new(tc.outputs[\"Window\"],n2.inputs[\"Vector\"])\nmx=nt.nodes.new(\"ShaderNodeMixRGB\"); mx.inputs[0].default_value=0.35\nnt.links.new(n1.outputs[\"Fac\"],mx.inputs[1]); nt.links.new(n2.outputs[\"Fac\"],mx.inputs[2])\nramp=nt.nodes.new(\"ShaderNodeValToRGB\")\nramp.color_ramp.elements[0].position=0.30\nramp.color_ramp.elements[0].color=(0.045,0.105,0.085,1)\nramp.color_ramp.elements[1].position=0.70\nramp.color_ramp.elements[1].color=(0.090,0.175,0.145,1)\nnt.links.new(mx.outputs[\"Color\"],ramp.inputs[\"Fac\"])\nnt.links.new(ramp.outputs[\"Color\"],b.inputs[\"Color\"])\nb.inputs[\"Strength\"].default_value=1.0\nbg.data.materials.append(bgm)\n\n# ================================================================\n# LIGHTING\n# ================================================================\ndef area(name,loc,energy,size,target=(0,0,1.5),color=(1,1,1)):\n    ld=bpy.data.lights.new(name,'AREA'); ld.energy=energy\n    ld.shape='DISK'; ld.size=size; ld.color=color\n    o=bpy.data.objects.new(name,ld); link(o,lightC); o.location=loc\n    o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler()\n    return o\narea(\"Key\",(-3.0,-4.2,4.8),118,5.0,(0,0,1.5),(1.00,0.94,0.80))\narea(\"Fill\",(3.2,-3.0,2.2),68,5.0,(0,0,1.3),(0.82,0.90,1.00))\narea(\"Rim\",(1.0,3.6,3.6),115,4.0,(0,0,1.5),(1.00,0.95,0.85))\narea(\"Top\",(0,-0.5,6.0),55,4.0,(0,0,1.4),(1,1,1))\narea(\"FrontLow\",(0,-4.0,0.4),50,5.0,(0,0,1.2),(1,1,1))\narea(\"Back\",(0,4.0,1.6),45,5.0,(0,0,1.3),(1,1,1))\nsc.world.use_nodes=True\nwn=sc.world.node_tree.nodes.get(\"Background\")\nwn.inputs[\"Color\"].default_value=(0.045,0.070,0.062,1)\nwn.inputs[\"Strength\"].default_value=0.45\n\n# ================================================================\n# REFERENCE CAMERA\n# ================================================================\ncd=bpy.data.cameras.new(\"RefCam\")\ncam=bpy.data.objects.new(\"RefCam\",cd); link(cam,camC)\ncam.location=(0,-8.6,1.42)\ncam.rotation_euler=(Vector((0,0,1.42))-cam.location).to_track_quat('-Z','Y').to_euler()\ncd.type='ORTHO'; cd.ortho_scale=3.42\nsc.camera=cam\n\nfinalize_curves()\nsc.frame_set(0)\n",
+  "script_sha256": "95c61d44ec26e87208bf69944bc89bae2d59d67d680315ab4ee27e659425a25f",
+  "static_gates": [],
+  "meta": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "client": "pi 1.5.2",
+    "seconds": 1045.3,
+    "stop_reason": "stop",
+    "rate_limit_retries": 0,
+    "tools_used": [
+      "mcp__nwb_blender__read_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__read_scene",
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "usage": {
+      "input": 69682,
+      "output": 38095,
+      "cacheRead": 1917312,
+      "cacheWrite": 0,
+      "reasoning": 0,
+      "cost": 0.23387939200000002
+    },
+    "tokens": {
+      "input": 1986994,
+      "cached_input": 1917312,
+      "cache_write": 0,
+      "output": 38095,
+      "reasoning": 0
+    },
+    "session_config": {
+      "thinkingLevel": "off"
+    },
+    "resolved_model": "tokenrhythm/hy4",
+    "cost_usd_reported": 0.23387939200000002,
+    "turns": 43,
+    "blender_agent": {
+      "tool_calls": 42,
+      "previews": 10,
+      "blender_seconds": 34.48,
+      "budget_exhausted": true,
+      "tools": {
+        "read_scene": 2,
+        "render_preview": 12,
+        "write_scene": 2,
+        "edit_scene": 26
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": false,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "pi",
+    "model": "tokenrhythm/hy4",
+    "effort": "off",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "pi",
+      "--mode",
+      "rpc",
+      "--no-session",
+      "--offline",
+      "--no-builtin-tools",
+      "--tools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--no-extensions",
+      "--extension",
+      "builtin:mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-context-files",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--append-system-prompt",
+      "",
+      "--model",
+      "tokenrhythm/hy4",
+      "--thinking",
+      "off"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    },
+    "env_keys": [
+      "PI_CODING_AGENT_DIR"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-07T08:03:25Z",
+    "finished_at": "2026-12-07T08:20:50Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

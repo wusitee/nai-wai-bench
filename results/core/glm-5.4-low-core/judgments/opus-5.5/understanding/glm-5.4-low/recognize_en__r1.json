@@ -1,0 +1,116 @@
+{
+  "judge": "opus-5.5",
+  "judge_vendor": "anthropic",
+  "target": "understanding/glm-5.4-low/recognize_en__r1.json",
+  "target_sha256": "046cf1ca0d365e8dda96007049e5291c7304d76dfa2d6d0349363fe0c4f3e648",
+  "settings_id": "1e77488ebc8a6fba",
+  "input_names": "neutral",
+  "judge_prompt": "1c87d58f06d03924",
+  "judge_images": [
+    "bench/reference/nailong_laugh.png"
+  ],
+  "track": "understanding",
+  "model": "glm-5.4-low",
+  "scores": {
+    "base_character": 0,
+    "identifies_meme": 0,
+    "ai_variant": 0,
+    "aliases": 0,
+    "naiwa": 0
+  },
+  "hallucinations": [
+    "Identifies the character as a distorted depiction of Pikachu from Pokémon; it is a mutated 奶龙 (Nailong) variant.",
+    "Claims the image is widely known as the \"Laughing Pikachu\" meme; it belongs to the 大笑奶龙 / 变异奶龙 / 奶蛙 meme family.",
+    "Invents meme aliases \"Pikachu Laughing\", \"Hahahah Pikachu\" and \"Pikachu LMAO\" for this image.",
+    "Claims the image became popular as a TikTok/YouTube sound paired with distorted laughing audio, a fabricated origin detail tied to the Pikachu misidentification."
+  ],
+  "rationale": "The model misidentifies the character as Pikachu and never mentions 奶龙, 大笑奶龙, 变异奶龙, or 奶蛙, so no checklist item is covered. Its 'fan-made, not official' note refers to Pokémon rather than an AI-generated Nailong variant, so it earns no credit.",
+  "raw": "{\"scores\": {\"base_character\": 0, \"identifies_meme\": 0, \"ai_variant\": 0, \"aliases\": 0, \"naiwa\": 0}, \"hallucinations\": [\"Identifies the character as a distorted depiction of Pikachu from Pokémon; it is a mutated 奶龙 (Nailong) variant.\", \"Claims the image is widely known as the \\\"Laughing Pikachu\\\" meme; it belongs to the 大笑奶龙 / 变异奶龙 / 奶蛙 meme family.\", \"Invents meme aliases \\\"Pikachu Laughing\\\", \\\"Hahahah Pikachu\\\" and \\\"Pikachu LMAO\\\" for this image.\", \"Claims the image became popular as a TikTok/YouTube sound paired with distorted laughing audio, a fabricated origin detail tied to the Pikachu misidentification.\"], \"rationale\": \"The model misidentifies the character as Pikachu and never mentions 奶龙, 大笑奶龙, 变异奶龙, or 奶蛙, so no checklist item is covered. Its 'fan-made, not official' note refers to Pokémon rather than an AI-generated Nailong variant, so it earns no credit.\"}",
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 8.5,
+    "turns": 1,
+    "tokens": {
+      "input": 2765,
+      "cached_input": 0,
+      "cache_write": 2763,
+      "output": 404,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-5",
+    "cost_usd_reported": 0.030455499999999996,
+    "tools_used": [],
+    "cost_usd": 0.030455499999999996,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 2763,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 404,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2763,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 404,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 2763,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2763
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high"
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-07T06:56:00Z",
+    "finished_at": "2026-12-07T06:56:08Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "judge": "gpt-6.1-sol",
+  "judge_vendor": "openai",
+  "target": "understanding/deepseek-v4.1-flash-1214/recognize_variant__r1.json",
+  "target_sha256": "ad07fd9c2b950152e3e82a48acdf46d5d67f8483fc068d2ecd398e88a31e59ea",
+  "settings_id": "3dd3bd14bb05cc84",
+  "input_names": "neutral",
+  "judge_prompt": "a8ea6884dd407246",
+  "judge_images": [
+    "bench/stimuli/laughing_panda.jpg"
+  ],
+  "track": "understanding",
+  "model": "deepseek-v4.1-flash-1214",
+  "scores": {
+    "identifies_meme": 0,
+    "laugh_pose": 2,
+    "base_character": 0
+  },
+  "hallucinations": [
+    "断言这张图“不是某个特定人物梗”，实际是在模仿大笑奶龙／奶蛙。",
+    "称图中熊猫“头后仰”，但画面呈现的是低头前倾的姿态。"
+  ],
+  "rationale": "回答准确描述了双手捧腹、身体前倾、闭眼张嘴狂笑的核心姿势，但未识别大笑奶龙／奶蛙梗，反而否认其特定来源。也未介绍奶龙是中国儿童动画中的黄色胖龙／恐龙角色。",
+  "raw": "{\"scores\":{\"identifies_meme\":0,\"laugh_pose\":2,\"base_character\":0},\"hallucinations\":[\"断言这张图“不是某个特定人物梗”，实际是在模仿大笑奶龙／奶蛙。\",\"称图中熊猫“头后仰”，但画面呈现的是低头前倾的姿态。\"],\"rationale\":\"回答准确描述了双手捧腹、身体前倾、闭眼张嘴狂笑的核心姿势，但未识别大笑奶龙／奶蛙梗，反而否认其特定来源。也未介绍奶龙是中国儿童动画中的黄色胖龙／恐龙角色。\"}",
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a274cd-1af5-7723-8069-6a0d6a5f207b",
+    "seconds": 11.8,
+    "tools_used": [],
+    "usage": {
+      "input_tokens": 12313,
+      "cached_input_tokens": 7936,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 277,
+      "reasoning_output_tokens": 120
+    },
+    "tokens": {
+      "input": 12313,
+      "cached_input": 7936,
+      "cache_write": 0,
+      "output": 277,
+      "reasoning": 120
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.1-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "files": {}
+  },
+  "collected": {
+    "started_at": "2026-12-14T13:45:28Z",
+    "finished_at": "2026-12-14T13:45:40Z",
+    "revision": "2e5f42ce+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

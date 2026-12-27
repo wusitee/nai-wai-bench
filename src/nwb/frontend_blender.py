@@ -91,7 +91,7 @@ DEFAULT_BUDGET = {
     "max_blender_seconds": 300,
 }
 DEFAULT_MAX_TURNS = 50
-SUPPORTED_AGENT_BACKENDS = ("claude", "codex", "acp")
+SUPPORTED_AGENT_BACKENDS = ("claude", "codex", "acp", "pi")
 
 # Stable agent settings dict included in `model_settings` (never temp paths, interpreter paths, or Blender version).
 BLENDER_AGENT_SETTINGS = {

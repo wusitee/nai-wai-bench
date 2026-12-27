@@ -1,0 +1,185 @@
+{
+  "settings_id": "8d3ddb8758c11df5",
+  "track": "frontend",
+  "corpus": "frontend-v1",
+  "model": "opus-5.6",
+  "vendor": "anthropic",
+  "task": "009",
+  "kind": "blender-s1",
+  "rep": 1,
+  "prompt_sha256": "df8dbaeb752620c9ff8315814c9d993b5f92b5d117164dd2f454b12a726556f1",
+  "width": 240,
+  "height": 240,
+  "duration_ms": 4390,
+  "input_names": "neutral",
+  "images": [
+    "bench/frontend-v1/assets/009/frame_00.png"
+  ],
+  "prompt": "The attached image is a 240x240 px frame from an animated GIF. Rebuild the scene in 3D in Blender using Python (`scene.py`).\n\nTask (Blender 3D, static): iteratively write and preview `scene.py` so that the Cycles render from your reference camera reproduces the image as faithfully as you can: characters, proportions, poses, facial expressions, hands, props, lighting, background, and colors — while forming solid, well-proportioned 3D characters from the side, back, three-quarter, and top angles. A later step will animate your `scene.py`, so keep the scene well structured.\n\nBlender contract:\n- Blender 5.3, Z is up, Cycles rendering with `Standard` view transform (`look = 'None'`, `exposure = 0`, `gamma = 1`).\n- The harness starts from an empty scene with `scene.render.fps = 1000` and `scene.render.fps_base = 1.0` (1 frame = 1 millisecond exact). Keep those timing settings unchanged.\n- Set `bpy.context.scene.camera` to your reference camera for the 240x240 px main view.\n- Create a `Characters` collection linked to the active scene containing at least one named child collection per character (for example `Characters/character-left`). Organize character meshes cleanly inside their character collection. Characters must be solid 3D volumes (minimum triangle count, camera-space depth/width >= 0.3, and true 3D thickness); unified single-mesh sculpts and multi-part rigs are both allowed.\n- Light the scene so the characters read clearly from every angle: the harness also renders them at t = 0 from `side`, `back`, `three_quarter`, and `top` cameras fitted to the characters (occluding scenery is hidden for those cameras).\n- For animated tasks, use native Blender animation evaluated at `scene.frame_set(t_ms)` (keyframes/F-curves with cyclic extrapolation or exact periodic keyframes, armatures, shape keys, simple-expression drivers, or Geometry Nodes Scene Time). Do not rely on `bpy.app.handlers` or custom render callbacks; Phase 2 renders the saved `.blend` file with `--disable-autoexec`.\n- Recommended workflow: call `render_preview` to visually inspect both your reference camera view and the four harness novel views (`side`, `back`, `three_quarter`, `top`), and iterate until every automated gate passes and the visual result is faithful.\n\nRules (breaking any rule scores 0):\n- Use ONLY the provided `nwb_blender` MCP tools (`read_scene`, `write_scene`, `edit_scene`, `render_preview`) to build and inspect `scene.py`. Do not call any other tool. The workspace `scene.py` file is the sole graded artifact; markdown code blocks in your final message are ignored.\n- The scene is built and rendered offline in a sandboxed Blender 5.3 environment at 240x240 px (Cycles, Standard view transform, look None, exposure 0, gamma 1, no compositing, no sequencer, no motion blur).\n- Build all geometry and shading procedurally in Python (`bpy`, `bmesh`, `mathutils`, `numpy`, standard math libraries): no external files, no network access, no image textures from disk, no packed images, no linked `.blend` libraries, no movieclips, no sounds, no cache files, no external fonts, no camera background images, no image Empties, no Grease Pencil, no OSL (`ShaderNodeScript`), no external IES files, no Geometry Nodes file-import/simulation/bake nodes, no physics/fluid/cloth/particle simulations, and no non-simple Python drivers.\n- `scene.py` must be at most 256 KB and run cleanly to completion without errors.",
+  "text": "`scene.py` is finished. It builds cleanly, and the last preview passed every automated gate.\n\n**Reference view:** I judged the match by eye from the previews.\n- **Head:** it has the pear-shaped head that widens into a thick neck, with sloped shoulders. The eyes have green lids and dark pupils, the mouth is a thin frown, and the cheeks are pink.\n- **Clothing and background:** the off-white tank top has grey-brown trim. The backdrop is dark olive with the teal glow at upper right.\n- **Differences:** the shirt has only faint surface texture, not real folds. I left out the GIF's dither pattern.\n\n**Other angles:** the body is one solid sculpt with a rounded back, full arms and simple hands. The tank top wraps all the way round, with a back neckline, armholes and a hem. The GIF doesn't show anything below the chest, so the hands and dark shorts are my invention. The figure ends at the hips and has no legs.\n\n**For the animation step:**\n- **Hierarchy:** everything sits in `Characters/character-main` under one `character_root` empty.\n- **Eyes:** `eye_L` and `eye_R` are separate controls, so gaze and eye position can be keyed directly. The eyelids are fixed rings, so a blink would need extra work.\n- **Head:** the body has a smooth `head` vertex group for bending or tilting. The eyes, mouth and shirt are separate objects, so they'd need to be attached to whatever moves the head.\n- **Mouth:** it is an editable curve, but the crease beneath it is part of the body sculpt. Large mouth movements would need a matching shape key on the body.",
+  "script": "\"\"\"Yellow big-necked character in a tank top - procedural Blender scene.\n\nLayout helpers work in reference-image pixels (240x240): px(u, v, y) gives the world\nposition that projects on pixel (u, v) at depth y.\nHierarchy: character_root > body / tank_top / trims / pants / mouth / eye_L / eye_R\n\"\"\"\nimport bpy\nimport math\nimport numpy as np\nfrom mathutils import Vector\nfrom mathutils.bvhtree import BVHTree\n\nscene = bpy.context.scene\nCAM_D = 14.0      # camera distance to the y = 0 plane\nPPU = 50.0        # pixels per world unit at y = 0\n\n\n# ------------------------------------------------------------------ helpers\ndef lin(r, g, b):\n    def f(c):\n        c /= 255.0\n        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n    return np.array([f(r), f(g), f(b)])\n\n\ndef px(u, v, y=0.0):\n    s = (CAM_D + y) / CAM_D / PPU\n    return Vector(((u - 120) * s, y, (120 - v) * s))\n\n\ndef to_px(co):\n    s = CAM_D / (CAM_D + co[:, 1]) * PPU\n    return 120 + co[:, 0] * s, 120 - co[:, 2] * s\n\n\ndef sstep(a, b, x):\n    t = np.clip((x - a) / (b - a), 0, 1)\n    return t * t * (3 - 2 * t)\n\n\ndef new_collection(name, parent):\n    c = bpy.data.collections.new(name)\n    parent.children.link(c)\n    return c\n\n\nCHARS = new_collection(\"Characters\", scene.collection)\nCHAR = new_collection(\"character-main\", CHARS)\nSCENERY = new_collection(\"Scenery\", scene.collection)\nLIGHTS = new_collection(\"Lights\", scene.collection)\n\nroot = bpy.data.objects.new(\"character_root\", None)\nCHAR.objects.link(root)\n\n\ndef add_mesh(name, verts, faces, mat=None, coll=CHAR, parent=root, smooth=True):\n    me = bpy.data.meshes.new(name)\n    me.from_pydata([tuple(map(float, v)) for v in verts], [],\n                   [tuple(map(int, f)) for f in faces])\n    me.update()\n    if smooth:\n        me.polygons.foreach_set(\"use_smooth\", [True] * len(me.polygons))\n    if mat:\n        me.materials.append(mat)\n    ob = bpy.data.objects.new(name, me)\n    coll.objects.link(ob)\n    if parent:\n        ob.parent = parent\n    return ob\n\n\ndef set_colors(me, rgb):\n    at = me.color_attributes.new(\"Col\", 'FLOAT_COLOR', 'POINT')\n    buf = np.ones((len(rgb), 4), dtype=np.float32)\n    buf[:, :3] = rgb\n    at.data.foreach_set(\"color\", buf.ravel())\n\n\ndef principled(name, color=(1, 1, 1), rough=0.5, sss=0.0, vcol=False, spec=0.4,\n               bump=0.0, bump_scale=20.0, coat=0.0):\n    m = bpy.data.materials.new(name)\n    m.use_nodes = True\n    nt = m.node_tree\n    b = nt.nodes[\"Principled BSDF\"]\n    b.inputs[\"Base Color\"].default_value = (*[float(c) for c in color], 1)\n    b.inputs[\"Roughness\"].default_value = rough\n    b.inputs[\"Specular IOR Level\"].default_value = spec\n    b.inputs[\"Coat Weight\"].default_value = coat\n    if sss:\n        b.inputs[\"Subsurface Weight\"].default_value = sss\n        b.inputs[\"Subsurface Radius\"].default_value = (1.0, 0.5, 0.15)\n        b.inputs[\"Subsurface Scale\"].default_value = 0.12\n    if vcol:\n        a = nt.nodes.new(\"ShaderNodeAttribute\")\n        a.attribute_name = \"Col\"\n        nt.links.new(a.outputs[\"Color\"], b.inputs[\"Base Color\"])\n    if bump:\n        tc = nt.nodes.new(\"ShaderNodeTexCoord\")\n        n = nt.nodes.new(\"ShaderNodeTexNoise\")\n        n.inputs[\"Scale\"].default_value = bump_scale\n        bp = nt.nodes.new(\"ShaderNodeBump\")\n        bp.inputs[\"Strength\"].default_value = bump\n        bp.inputs[\"Distance\"].default_value = 0.03\n        nt.links.new(tc.outputs[\"Object\"], n.inputs[\"Vector\"])\n        nt.links.new(n.outputs[\"Fac\"], bp.inputs[\"Height\"])\n        nt.links.new(bp.outputs[\"Normal\"], b.inputs[\"Normal\"])\n    return m\n\n\n# ------------------------------------------------------------------ materials\nM_SKIN = principled(\"skin\", rough=0.48, sss=0.15, vcol=True, spec=0.35, bump=0.08, bump_scale=9)\nM_SHIRT = principled(\"shirt\", lin(226, 220, 206), rough=0.9, spec=0.1, bump=0.25, bump_scale=5)\nM_TRIM = principled(\"trim\", lin(130, 121, 98), rough=0.85, spec=0.1)\nM_PANTS = principled(\"pants\", lin(88, 92, 70), rough=0.9, spec=0.1)\nM_LID = principled(\"eyelid\", lin(158, 186, 116), rough=0.6, sss=0.1, spec=0.4)\nM_EYE = principled(\"eye_white\", lin(158, 172, 112), rough=0.15, spec=0.5, coat=0.4)\nM_IRIS = principled(\"eye_iris\", lin(84, 92, 52), rough=0.15, spec=0.5, coat=0.4)\nM_PUPIL = principled(\"eye_pupil\", lin(20, 18, 14), rough=0.1, spec=0.5, coat=0.5)\nM_MOUTH = principled(\"mouth\", lin(58, 34, 22), rough=0.7, spec=0.2)\n\n\n# ------------------------------------------------------------------ body sculpt\nSEG = 72\nparts_v, parts_f = [], []\n\n\ndef add_part(rings):\n    \"\"\"Closed loft from a list of (SEG,3) rings, capped at both ends.\"\"\"\n    base = sum(len(p) for p in parts_v)\n    parts_v.append(np.concatenate(rings + [rings[0].mean(0)[None], rings[-1].mean(0)[None]]))\n    n = len(rings)\n    for i in range(n - 1):\n        for j in range(SEG):\n            k = (j + 1) % SEG\n            parts_f.append((base + i * SEG + j, base + i * SEG + k,\n                            base + (i + 1) * SEG + k, base + (i + 1) * SEG + j))\n    a, b = base + n * SEG, base + n * SEG + 1\n    for j in range(SEG):\n        k = (j + 1) % SEG\n        parts_f.append((a, base + k, base + j))\n        parts_f.append((b, base + (n - 1) * SEG + j, base + (n - 1) * SEG + k))\n\n\nANG = np.linspace(0, 2 * np.pi, SEG, endpoint=False)\n\n\ndef hring(cx, z, hw, yf, yb, e=2.2):\n    \"\"\"Horizontal superellipse ring; yf / yb = front and back y extents.\"\"\"\n    c, s = np.cos(ANG), np.sin(ANG)\n    cy = 0.5 * (yf + yb)\n    hd = 0.5 * (yb - yf)\n    x = np.sign(c) * np.abs(c) ** (2 / e) * hw + cx\n    y = np.sign(s) * np.abs(s) ** (2 / e) * hd + cy\n    return np.stack([x, y, np.full(SEG, z)], 1)\n\n\ndef dense(table, n):\n    t = np.array(table, float)\n    s = np.linspace(0, len(t) - 1, n)\n    out = np.stack([np.interp(s, np.arange(len(t)), t[:, i]) for i in range(t.shape[1])], 1)\n    for _ in range(3):\n        out[1:-1] = 0.25 * out[:-2] + 0.5 * out[1:-1] + 0.25 * out[2:]\n    return out\n\n\n# head: (v, u_left, u_right, y_front, y_back)\nHEAD = [\n    (17.0, 105, 117, -0.42, -0.18), (18.5, 97, 126, -0.62, 0.02), (23, 86, 137, -0.86, 0.26),\n    (30, 78, 146, -1.03, 0.42), (40, 71, 157, -1.16, 0.55), (50, 66, 168, -1.24, 0.64),\n    (62, 63, 175, -1.31, 0.72), (75, 60, 179, -1.38, 0.80), (88, 56, 184, -1.43, 0.86),\n    (100, 53, 187, -1.44, 0.90), (112, 53, 187, -1.42, 0.92), (124, 57, 184, -1.36, 0.92),\n    (140, 65, 176, -1.26, 0.85), (156, 77, 163, -1.10, 0.70), (168, 95, 145, -0.8, 0.4)]\nrings = []\nfor v, ul, ur, yf, yb in dense(HEAD, 90):\n    ym = 0.5 * (yf + yb)\n    a, b = px(ul, v, ym), px(ur, v, ym)\n    rings.append(hring(0.5 * (a.x + b.x), a.z, 0.5 * (b.x - a.x), yf, yb))\nadd_part(rings)\n\n# torso: (z, half_width, y_front, y_back)\nTORSO = [\n    (0.50, 1.00, -0.55, 0.75), (0.36, 1.45, -0.72, 0.92), (0.16, 1.80, -0.88, 1.05),\n    (-0.12, 2.10, -1.02, 1.15), (-0.5, 2.28, -1.16, 1.22), (-1.0, 2.28, -1.28, 1.24),\n    (-1.6, 2.16, -1.38, 1.20), (-2.2, 2.12, -1.46, 1.14), (-2.9, 2.16, -1.52, 1.10),\n    (-3.6, 2.20, -1.50, 1.12), (-4.2, 2.12, -1.38, 1.12), (-4.6, 1.92, -1.15, 1.00),\n    (-4.85, 1.45, -0.80, 0.70)]\nadd_part([hring(0.03, z, hw, yf, yb, 2.35) for z, hw, yf, yb in dense(TORSO, 90)])\n\n\ndef limb(points):\n    \"\"\"Tapered tube with rounded ends through (x, y, z, r) points.\"\"\"\n    t = dense(points, 48)\n    P, R = t[:, :3], t[:, 3]\n    d = np.gradient(P, axis=0)\n    d /= np.linalg.norm(d, axis=1)[:, None]\n    ref = np.array([0.0, 1.0, 0.0]) if abs(d[0][1]) < 0.8 else np.array([1.0, 0, 0])\n    out = []\n\n    def ring(c, dd, r):\n        a = np.cross(dd, ref)\n        a /= np.linalg.norm(a)\n        b = np.cross(dd, a)\n        return c + r * (np.cos(ANG)[:, None] * a + np.sin(ANG)[:, None] * b)\n    for q in np.linspace(0.12, 1.45, 8):\n        out.append(ring(P[0] - d[0] * R[0] * math.cos(q), d[0], R[0] * math.sin(q)))\n    for i in range(len(P)):\n        out.append(ring(P[i], d[i], R[i]))\n    for q in np.linspace(1.45, 0.12, 8):\n        out.append(ring(P[-1] + d[-1] * R[-1] * math.cos(q), d[-1], R[-1] * math.sin(q)))\n    add_part(out)\n\n\nfor sx in (-1, 1):\n    o = 0.03\n    limb([(o + sx * 2.02, 0.08, -0.80, 0.62), (o + sx * 2.42, 0.08, -1.05, 0.68),\n          (o + sx * 2.86, 0.02, -1.55, 0.62), (o + sx * 3.08, 0.00, -2.2, 0.57),\n          (o + sx * 3.20, 0.00, -2.9, 0.50), (o + sx * 3.24, -0.15, -3.6, 0.44),\n          (o + sx * 3.20, -0.32, -4.15, 0.33)])\n    # palm + fingers\n    limb([(sx * 3.22, -0.36, -4.25, 0.30), (sx * 3.20, -0.42, -4.55, 0.33)])\n    for i, (dy, ln) in enumerate([(-0.27, 0.42), (-0.02, 0.50), (0.22, 0.42)]):\n        limb([(sx * 3.20, -0.42 + dy * 0.8, -4.65, 0.145),\n              (sx * 3.17, -0.44 + dy * 1.1, -4.85 - ln * 0.4, 0.14),\n              (sx * 3.08, -0.46 + dy * 1.1, -4.85 - ln * 0.8, 0.12)])\n    limb([(sx * 3.08, -0.62, -4.35, 0.14), (sx * 2.94, -0.80, -4.58, 0.13),\n          (sx * 2.90, -0.86, -4.80, 0.115)])\n\ntmp = add_mesh(\"tmp_sculpt\", np.concatenate(parts_v), parts_f, parent=None)\nrm = tmp.modifiers.new(\"vox\", 'REMESH')\nrm.mode = 'VOXEL'\nrm.voxel_size = 0.045\nbpy.context.view_layer.update()\ndg = bpy.context.evaluated_depsgraph_get()\nme_r = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))\nbpy.data.objects.remove(tmp)\n\nnv = len(me_r.vertices)\nV = np.empty(nv * 3)\nme_r.vertices.foreach_get(\"co\", V)\nV = V.reshape(-1, 3)\nE = np.empty(len(me_r.edges) * 2, dtype=int)\nme_r.edges.foreach_get(\"vertices\", E)\nE = E.reshape(-1, 2)\nQUADS = [tuple(p.vertices) for p in me_r.polygons]\ndeg = np.bincount(E.ravel(), minlength=nv).astype(float)\n\n\ndef laplace(V, it, lam, w=None):\n    for _ in range(it):\n        acc = np.zeros_like(V)\n        for k in range(3):\n            acc[:, k] = (np.bincount(E[:, 0], V[E[:, 1], k], nv)\n                         + np.bincount(E[:, 1], V[E[:, 0], k], nv))\n        d = (acc / deg[:, None] - V) * lam\n        V = V + (d if w is None else d * w[:, None])\n    return V\n\n\n# melt the joints strongly on the chest/shoulders, lightly on head & hands\nw = 0.25 + 0.75 * sstep(0.45, -0.1, V[:, 2]) * sstep(-3.9, -3.3, V[:, 2])\nV = laplace(V, 26, 0.6, w)\n\n# ---- mouth crease sculpted in the front of the face\nMOUTH = np.array([(91.5, 100.0), (96, 98.0), (103, 95.8), (111, 94.4), (118, 94.0),\n                  (126, 94.6), (134, 96.0), (140, 97.6), (144, 99.4)])\nU0, V0 = to_px(V)\nfront = V[:, 1] < -0.4\nmv = np.interp(U0, MOUTH[:, 0], MOUTH[:, 1])\nmx = sstep(86, 95, U0) * sstep(150, 141, U0) * front\ndv = V0 - mv\nV[:, 1] += mx * (0.035 * np.exp(-(dv / 2.4) ** 2)\n                 - 0.025 * np.exp(-((dv + 5) / 4.0) ** 2)\n                 - 0.035 * np.exp(-((dv - 6) / 4.5) ** 2))\n\n# ---- vertex colours (painted in image space)\nbase = lin(238, 201, 98)\nC = np.tile(base, (nv, 1))\n\n\ndef paint(mask, col):\n    global C\n    C = C * (1 - mask[:, None]) + col[None] * mask[:, None]\n\n\ndef blob(u, v, ru, rv, p=2.0):\n    return np.exp(-(np.abs((U0 - u) / ru) ** p + np.abs((V0 - v) / rv) ** p)) * front\n\n\npaint(0.75 * blob(120, 146, 58, 34, 2.5), lin(192, 138, 40))\npaint(0.35 * blob(118, 116, 34, 12), lin(196, 142, 44))\npaint(0.35 * blob(66, 135, 16, 20), lin(178, 122, 40))\npaint(0.35 * blob(176, 137, 16, 20), lin(178, 122, 40))\npaint(0.80 * blob(70, 101, 20, 15), lin(240, 140, 98))\npaint(0.85 * blob(172, 104, 22, 16), lin(240, 136, 98))\npaint(0.45 * mx * np.exp(-(dv / 2.2) ** 2), lin(120, 70, 30))\nhand = sstep(-3.8, -4.7, V[:, 2])\npaint(0.35 * hand, lin(236, 160, 100))\n\nbody = add_mesh(\"body\", V, QUADS, M_SKIN)\nset_colors(body.data, C)\nvg = body.vertex_groups.new(name=\"head\")\nwh = sstep(-0.6, 0.6, V[:, 2])\nfor i in np.nonzero(wh > 0.01)[0]:\n    vg.add([int(i)], float(wh[i]), 'REPLACE')\n\nN = np.empty(nv * 3)\nbody.data.vertices.foreach_get(\"normal\", N)\nN = N.reshape(-1, 3)\nTRIS = []\nfor q in QUADS:\n    TRIS += [(q[0], q[1], q[2]), (q[0], q[2], q[3])] if len(q) == 4 else [q]\nbvh = BVHTree.FromPolygons([tuple(v) for v in V], QUADS)\nCAM = Vector((0, -CAM_D, 0))\n\n\ndef on_face(u, v):\n    hit = bvh.ray_cast(CAM, (px(u, v) - CAM).normalized())\n    return hit[0], hit[1]\n\n\n# ------------------------------------------------------------------ clothing\ndef clip(verts, tris, f):\n    \"\"\"Keep f >= 0; returns verts, tris and the cut segments.\"\"\"\n    vals = f(np.array(verts))\n    verts = list(verts)\n    cache, out, segs = {}, [], []\n\n    def cut(a, b):\n        k = (min(a, b), max(a, b))\n        if k not in cache:\n            t = vals[a] / (vals[a] - vals[b])\n            cache[k] = len(verts)\n            verts.append(verts[a] * (1 - t) + verts[b] * t)\n        return cache[k]\n    for t in tris:\n        s = [vals[i] >= 0 for i in t]\n        if all(s):\n            out.append(t)\n            continue\n        if not any(s):\n            continue\n        poly, cuts = [], []\n        for i in range(3):\n            a, b = t[i], t[(i + 1) % 3]\n            if s[i]:\n                poly.append(a)\n            if s[i] != s[(i + 1) % 3]:\n                c = cut(a, b)\n                poly.append(c)\n                cuts.append(c)\n        for i in range(1, len(poly) - 1):\n            out.append((poly[0], poly[i], poly[i + 1]))\n        segs.append(tuple(cuts))\n    return verts, out, segs\n\n\ndef chains(segs):\n    adj = {}\n    for a, b in segs:\n        adj.setdefault(a, []).append(b)\n        adj.setdefault(b, []).append(a)\n    seen, loops = set(), []\n    for s in adj:\n        if s in seen:\n            continue\n        loop, cur = [s], s\n        seen.add(s)\n        while True:\n            nx = [n for n in adj[cur] if n not in seen]\n            if not nx:\n                break\n            cur = nx[0]\n            seen.add(cur)\n            loop.append(cur)\n        if len(loop) > 20:\n            loops.append(loop)\n    return loops\n\n\ndef compact(verts, tris):\n    used = sorted({i for t in tris for i in t})\n    m = {o: n for n, o in enumerate(used)}\n    return [verts[i] for i in used], [tuple(m[i] for i in t) for t in tris]\n\n\ndef f_neck(P):\n    u, v = to_px(P)\n    b = 114 + (62 - 114) * sstep(-0.3, 0.7, P[:, 1])\n    du = np.abs(u - 124.5) / 82.0\n    dw = np.clip((v - 110) / b, 0, None)\n    return (du ** 2.4 + dw ** 2.4) ** (1 / 2.4) - 1.0\n\n\ndef f_arm(P):\n    z = P[:, 2]\n    zs = [-3.2, -2.6, -2.2, -1.6, -1.0, -0.5, 0.0, 0.4]\n    left = np.interp(z, zs, [2.55, 2.42, 2.25, 2.04, 1.96, 1.90, 1.84, 1.80])\n    right = np.interp(z, zs, [2.60, 2.40, 2.08, 1.90, 1.92, 1.92, 1.88, 1.84])\n    x = P[:, 0]\n    return np.where(x < 0, left + x, right - x)\n\n\ndef tube(name, pts, radius, mat, cyclic=True, radii=None):\n    cu = bpy.data.curves.new(name, 'CURVE')\n    cu.dimensions = '3D'\n    cu.bevel_depth = radius\n    cu.bevel_resolution = 4\n    cu.use_fill_caps = True\n    sp = cu.splines.new('POLY')\n    sp.points.add(len(pts) - 1)\n    for i, p in enumerate(pts):\n        sp.points[i].co = (*[float(c) for c in p], 1)\n        sp.points[i].radius = 1.0 if radii is None else float(radii[i])\n    sp.use_cyclic_u = cyclic\n    sp.use_smooth = True\n    cu.materials.append(mat)\n    ob = bpy.data.objects.new(name, cu)\n    CHAR.objects.link(ob)\n    ob.parent = root\n    return ob\n\n\ndef smooth_loop(P, it=12):\n    P = np.array(P)\n    for _ in range(it):\n        P = 0.25 * np.roll(P, 1, 0) + 0.5 * P + 0.25 * np.roll(P, -1, 0)\n    return P[::2]\n\n\nshell = [v for v in V + N * 0.03]\nsv, st, seg_n = clip(shell, TRIS, f_neck)\nsv, st, seg_a = clip(sv, st, f_arm)\nsv, st, seg_h = clip(sv, st, lambda P: P[:, 2] + 4.25)\ntrim_id = 0\nfor label, segs in ((\"neck\", seg_n), (\"armhole\", seg_a), (\"hem\", seg_h)):\n    for lp in chains(segs):\n        trim_id += 1\n        tube(f\"trim_{label}_{trim_id}\", smooth_loop([sv[i] for i in lp]), 0.06, M_TRIM)\ncv, ct = compact(sv, st)\nshirt = add_mesh(\"tank_top\", cv, ct, M_SHIRT)\nsol = shirt.modifiers.new(\"thickness\", 'SOLIDIFY')\nsol.thickness = 0.03\nsol.offset = 1.0\n\npv, pt, _ = clip([v for v in V + N * 0.022], TRIS, lambda P: -4.12 - P[:, 2])\npv, pt, _ = clip(pv, pt, lambda P: 2.5 - np.abs(P[:, 0]))\npv, pt = compact(pv, pt)\nadd_mesh(\"pants\", pv, pt, M_PANTS)\n\n# ------------------------------------------------------------------ mouth line\nmu = np.linspace(MOUTH[0, 0], MOUTH[-1, 0], 40)\nmpts = np.array([on_face(u, np.interp(u, MOUTH[:, 0], MOUTH[:, 1]))[0] for u in mu])\nfor _ in range(25):\n    mpts[1:-1] = 0.25 * mpts[:-2] + 0.5 * mpts[1:-1] + 0.25 * mpts[2:]\nmpts[:, 1] -= 0.012\ntt = np.linspace(0, 1, 40)\ntube(\"mouth\", mpts, 0.024, M_MOUTH, cyclic=False, radii=0.35 + 0.65 * np.sin(np.pi * tt) ** 0.5)\n\n\n# ------------------------------------------------------------------ eyes\ndef sphere_patch(r, t0, t1, nt, sx=1.0, sz=1.0):\n    \"\"\"Sphere patch around the -Y pole. t0(p), t1(p): polar limits.\"\"\"\n    n = 64\n    vs, fs = [], []\n    for i in range(nt + 1):\n        for j in range(n):\n            p = 2 * math.pi * j / n\n            t = t0(p) + (t1(p) - t0(p)) * i / nt\n            vs.append((r * math.sin(t) * math.cos(p) * sx, -r * math.cos(t),\n                       r * math.sin(t) * math.sin(p) * sz))\n    for i in range(nt):\n        for j in range(n):\n            k = (j + 1) % n\n            fs.append((i * n + j, (i + 1) * n + j, (i + 1) * n + k, i * n + k))\n    return vs, fs\n\n\ndef make_eye(name, u, v, yaw):\n    hit, _n = on_face(u, v)\n    ctrl = bpy.data.objects.new(name, None)\n    ctrl.empty_display_size = 0.3\n    CHAR.objects.link(ctrl)\n    ctrl.parent = root\n    y = hit.y + 0.06\n    ctrl.location = px(u, v, y)\n    ctrl.rotation_euler = (0, 0, yaw)\n    # eyeball with separate iris / pupil zones\n    vs, fs = sphere_patch(0.25, lambda p: 0.001, lambda p: math.pi - 0.001, 60)\n    ball = add_mesh(name + \"_ball\", vs, fs, M_EYE, parent=ctrl)\n    ball.data.materials.append(M_IRIS)\n    ball.data.materials.append(M_PUPIL)\n    for i, pl in enumerate(ball.data.polygons):\n        rg = i // 64\n        pl.material_index = 2 if rg < 10 else (1 if rg < 12 else 0)\n\n    # eyelid ring\n    def opening(p):\n        s = math.sin(p)\n        return 0.66 - (0.12 * s if s > 0 else 0.02 * s)\n    vs, fs = sphere_patch(0.272, opening, lambda p: 2.5, 24, 1.06, 0.95)\n    lid = add_mesh(name + \"_lid\", vs, fs, M_LID, parent=ctrl)\n    so = lid.modifiers.new(\"thickness\", 'SOLIDIFY')\n    so.thickness = 0.045\n    so.offset = 1.0\n    bv = lid.modifiers.new(\"round\", 'BEVEL')\n    bv.width = 0.018\n    bv.segments = 3\n    return ctrl\n\n\nmake_eye(\"eye_L\", 79, 62.5, math.radians(-4))\nmake_eye(\"eye_R\", 157.5, 62, math.radians(4))\n\n# ------------------------------------------------------------------ background\ngx, gz = 60, 60\nbgv, bgf, bgc = [], [], []\nYB = 7.0\nfor j in range(gz + 1):\n    for i in range(gx + 1):\n        u = -12 + 264 * i / gx\n        v = -12 + 264 * j / gz\n        bgv.append(px(u, v, YB))\n        c = lin(74, 74, 30)\n        k = math.exp(-((u - 238) / 34) ** 2 - ((v - 32) / 34) ** 2)\n        c = c * (1 - 0.8 * k) + lin(62, 104, 92) * 0.8 * k\n        k = math.exp(-((u - 20) / 60) ** 2 - ((v - 95) / 40) ** 2)\n        c = c * (1 - 0.5 * k) + lin(84, 74, 28) * 0.5 * k\n        bgc.append(c)\nfor j in range(gz):\n    for i in range(gx):\n        a = j * (gx + 1) + i\n        bgf.append((a, a + 1, a + gx + 2, a + gx + 1))\nm_bg = bpy.data.materials.new(\"backdrop\")\nm_bg.use_nodes = True\nnt = m_bg.node_tree\nnt.nodes.clear()\nat = nt.nodes.new(\"ShaderNodeAttribute\")\nat.attribute_name = \"Col\"\nem = nt.nodes.new(\"ShaderNodeEmission\")\nou = nt.nodes.new(\"ShaderNodeOutputMaterial\")\nnt.links.new(at.outputs[\"Color\"], em.inputs[\"Color\"])\nnt.links.new(em.outputs[0], ou.inputs[\"Surface\"])\nbg = add_mesh(\"backdrop\", bgv, bgf, m_bg, coll=SCENERY, parent=None)\nset_colors(bg.data, np.array(bgc))\n\n# ------------------------------------------------------------------ lights\nworld = bpy.data.worlds.new(\"World\")\nscene.world = world\nworld.use_nodes = True\nwb = world.node_tree.nodes.get(\"Background\")\nwb.inputs[\"Color\"].default_value = (0.95, 0.92, 0.78, 1)\nwb.inputs[\"Strength\"].default_value = 0.40\n\n\ndef area(name, loc, target, size, power, color):\n    l = bpy.data.lights.new(name, 'AREA')\n    l.shape = 'DISK'\n    l.size = size\n    l.energy = power\n    l.color = color\n    o = bpy.data.objects.new(name, l)\n    LIGHTS.objects.link(o)\n    o.location = loc\n    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()\n    return o\n\n\narea(\"key\", (-4.5, -7.5, 7.0), (0, 0, 0), 4.0, 620, (1.0, 0.95, 0.84))\narea(\"fill\", (6.5, -7.0, 2.5), (0, 0, -0.5), 5.0, 170, (1.0, 0.90, 0.82))\nrim = area(\"rim_back\", (-0.8, 3.5, 9.0), (0, 0, -1), 5.0, 230, (0.95, 1.0, 0.92))\nrim.data.specular_factor = 0.0\nback = area(\"back_fill\", (0.0, 6.5, 2.0), (0, 0, -1), 5.0, 110, (1.0, 0.97, 0.9))\nback.data.specular_factor = 0.0\nback.visible_camera = False\n\n# ------------------------------------------------------------------ camera & render\ncd = bpy.data.cameras.new(\"ref_camera\")\ncam = bpy.data.objects.new(\"ref_camera\", cd)\nscene.collection.objects.link(cam)\ncam.location = CAM\ncam.rotation_euler = (math.radians(90), 0, 0)\ncd.sensor_width = 36.0\ncd.lens = 36.0 * CAM_D / (240.0 / PPU)\ncd.clip_end = 200\nscene.camera = cam\n\nscene.render.engine = 'CYCLES'\nscene.render.resolution_x = 240\nscene.render.resolution_y = 240\nscene.render.resolution_percentage = 100\nscene.view_settings.view_transform = 'Standard'\nscene.view_settings.look = 'None'\nscene.view_settings.exposure = 0\nscene.view_settings.gamma = 1\n",
+  "script_sha256": "d8f52bc2fa2c6ff17f73c336eca9c123b00f059dfa0ed71897e4cc2861fc0cc4",
+  "static_gates": [],
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-6",
+    "client": "claude-code 2.1.335",
+    "seconds": 240.7,
+    "turns": 30,
+    "tokens": {
+      "input": 163658,
+      "cached_input": 126826,
+      "cache_write": 36820,
+      "output": 26607,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-6",
+    "cost_usd_reported": 0.8523672000000001,
+    "tools_used": [
+      "mcp__nwb_blender__write_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__edit_scene",
+      "mcp__nwb_blender__render_preview"
+    ],
+    "cost_usd": 0.8523672000000001,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 36820,
+      "cache_read_input_tokens": 126826,
+      "output_tokens": 26607,
+      "output_tokens_details": {
+        "thinking_tokens": 10916
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 36820,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 550,
+          "cache_read_input_tokens": 35699,
+          "cache_creation_input_tokens": 2186,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2186
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "blender_agent": {
+      "tool_calls": 29,
+      "previews": 5,
+      "blender_seconds": 20.97,
+      "budget_exhausted": false,
+      "tools": {
+        "write_scene": 1,
+        "render_preview": 5,
+        "edit_scene": 23
+      },
+      "previewed_views": [
+        "back",
+        "side",
+        "three_quarter",
+        "top"
+      ],
+      "previewed_final_script": true,
+      "blender_version": "5.3.0",
+      "blender_build_hash": "02f0899d78e3",
+      "device": "OPTIX"
+    }
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-6",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__nwb_blender__read_scene,mcp__nwb_blender__write_scene,mcp__nwb_blender__edit_scene,mcp__nwb_blender__render_preview",
+      "--permission-mode",
+      "dontAsk",
+      "--max-turns",
+      "50"
+    ],
+    "files": {},
+    "agent": {
+      "protocol": "mcp",
+      "server": "nwb_blender",
+      "tools": [
+        "read_scene",
+        "write_scene",
+        "edit_scene",
+        "render_preview"
+      ],
+      "budget": {
+        "max_tool_calls": 40,
+        "max_previews": 12,
+        "max_blender_seconds": 300
+      },
+      "max_turns": 50
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-26T04:47:28Z",
+    "finished_at": "2026-12-26T04:51:28Z",
+    "revision": "2cafb266",
+    "nwb_version": "0.1.0"
+  }
+}
