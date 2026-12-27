@@ -74,7 +74,7 @@ validation status, and corrections. `uv run nwb --version` prints the installed 
 `uv run nwb export --run RUN --suite SUITE` exports raw results for offline re-scoring.
 
 To rebuild the selected comparison from retained raw results, run
-`uv run --extra data nwb release --manifest releases/0.1.0.toml`. It builds both suites and downloadable bundles
+`uv run --extra data nwb release --manifest releases/0.1.0.toml`. It builds all suites and downloadable bundles
 without model calls. See the [release workflow](docs/releases.md) for restoring inputs and publishing.
 
 Ranked rows require homogeneous conditions; legacy settings are flagged. Effective effort is high where
@@ -88,6 +88,8 @@ not significance claims or subscription bills. See the [methodology](docs/method
 - [Release workflow](docs/releases.md): pinned comparison inputs, offline builds, raw bundles, and publishing
 - [Visual detail set (Nai-hub v1)](docs/naihub-eval-set.md): the 24-image answer-keyed panel with
   no-image controls and eight transfer references (`--suite naihub-v1`)
+- [Clips (Naiwa v2)](docs/naiwa-v2.md): 24 playable clip-editing games that every model watches through the same
+  frame viewer, ranked outside the index (`--suite naiwa-v2`)
 - [Experimental frontend track](docs/frontend.md) covers SVG and Blender reconstruction,
   sandboxed rendering, offline scoring and visual review (`nwb frontend`).
 - [Benchmark design](docs/design.md): items, tiers, rubrics, scoring, results site, and run layout

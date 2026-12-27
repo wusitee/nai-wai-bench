@@ -7,7 +7,7 @@ from pathlib import Path
 
 from nwb import (__version__, bill, bill_site, bundle, contributions, frontend_results, frontend_site, results, scoring,
                  site)
-from nwb.config import SUITES, load_bench, load_models, validate_run_suite
+from nwb.config import INDEX_SUITES, SUITES, load_bench, load_models, validate_run_suite
 from nwb.util import write_json
 
 
@@ -73,11 +73,12 @@ def build(root: Path, manifest_path: Path, out: Path) -> Path:
         site.build(bench, models, run_dir, scores, page_dir, repo_url=manifest.get("repo_url"),
                    suite_tabs=True, bundle_url=f"../bundles/{archive.name}")
         write_json(page_dir / "scores.json", scores)
-    index = scoring.naiwai_index({suite: (bench, scores) for suite, bench, _, scores, _ in prepared})
+    ranked = {suite: (bench, scores) for suite, bench, _, scores, _ in prepared if suite in INDEX_SUITES}
+    index = scoring.naiwai_index(ranked)
     # The token bill covers every saved call under results/, not only the runs this manifest selects.
     calls = contributions.credited_calls(root, models)
     usage, board = bill.summary(root, models, calls), contributions.leaderboard(root, models, calls=calls)
-    site.build_index({suite: (bench, scores) for suite, bench, _, scores, _ in prepared}, index, models, out,
+    site.build_index(ranked, index, models, out,
                      repo_url=manifest.get("repo_url"), bill=(usage, board), frontend_tasks=set(frontend[1]["tasks"]))
     revision = site._revision(root)
     blob = f"{manifest['repo_url']}/blob/{revision.split()[0]}" if manifest.get("repo_url") and revision else None

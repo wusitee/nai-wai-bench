@@ -3,12 +3,15 @@ import json
 import re
 import subprocess
 import tomllib
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
 CAPABILITIES = {"text", "vision", "image"}
-SUITES = ("core", "naihub-v1")
+INDEX_SUITES = ("core", "naihub-v1")
+VIDEO_SUITE = "naiwa-v2"
+SUITES = (*INDEX_SUITES, VIDEO_SUITE)
 
 
 def find_root(start: Path | None = None) -> Path:
@@ -62,6 +65,10 @@ class UnderstandingItem:
     state: str = ""
     category: str = ""
     title: str = ""
+    media: Path | None = None
+    media_sha256: str = ""
+    frames: int = 0  # how many frames of `media` a model may view
+    spans: tuple[tuple[float, float], ...] = ()  # start and end second of each piece or round of `media`
 
 
 @dataclass(frozen=True)
@@ -116,9 +123,10 @@ class Bench:
                 return table[cid]
         raise KeyError(cid)
 
-    def expected_prompts(self) -> dict[str, str]:
-        """The current prompt of every sample the bench defines, keyed like scoring.sample_key."""
-        prompts = {f"understanding/{i.id}": i.prompt for i in self.all_items}
+    def expected_prompts(self) -> dict[str, str | tuple[str, str]]:
+        """Current prompts keyed like scoring.sample_key, bound to the clip digest for video tasks."""
+        prompts = {f"understanding/{i.id}": (i.prompt, i.media_sha256) if i.media else i.prompt
+                   for i in self.all_items}
         prompts |= {f"imagegen/{t.id}/{a.id}": t.render(a) for t in self.all_tiers.values() for a in self.animals.values()}
         return prompts
 
@@ -130,6 +138,34 @@ class Bench:
         return [self.animals[_known(a, self.animals, "animal")] for a in _split(spec)]
 
 
+def _video_items(directory: Path, spec: dict) -> list[UnderstandingItem]:
+    """Items of the clip suite: each clip with its frame budget, and a prompt that names its pieces or rounds."""
+    cases = json.loads((directory / "cases.json").read_text(encoding="utf-8"))
+    if Counter(c["project"] for c in cases) != {project: 8 for project in spec["projects"]}:
+        raise ValueError(f"{VIDEO_SUITE} requires eight clips for each of its projects")
+    items = []
+    for case in cases:
+        path, spans, answers = directory / case["file"], case["spans"], case["answers"]
+        if hashlib.sha256(path.read_bytes()).hexdigest() != case["sha256"]:
+            raise ValueError(f"clip checksum mismatch: {path}")
+        letters = "order" in answers
+        names = [chr(65 + i) if letters else str(i + 1) for i in range(len(spans))]
+        if (sorted(answers["order"]) if letters else list(answers)) != names:
+            raise ValueError(f"invalid answer key for {path}")
+        task = spec["projects"][case["project"]]
+        budget = task["frames"] * len(spans)
+        example = {"order": "正确顺序", "reversed": "倒放的字母"} if letters else dict.fromkeys(names, "位置编号")
+        prompt = spec["dataset"]["prompt"].strip().format(
+            budget=budget, example=json.dumps(example, ensure_ascii=False),
+            task=task["prompt"].strip().format(
+                count=len(spans), first=answers.get("order", "")[:1], spans="；".join(f"{n}：{a:.2f}–{b:.2f} 秒" for n, (a, b) in zip(names, spans))))
+        items.append(UnderstandingItem(
+            id=f"{case['project']}.{path.stem}", modality="video", lang="zh", prompt=prompt, checklist=(),
+            answers=answers, category=case["project"], media=path, media_sha256=case["sha256"], frames=budget,
+            spans=tuple(map(tuple, spans))))
+    return items
+
+
 def load_bench(root: Path, suite: str = "core") -> Bench:
     if suite not in SUITES:
         raise ValueError(f"unknown suite {suite!r}; choose from: {', '.join(SUITES)}")
@@ -137,10 +173,13 @@ def load_bench(root: Path, suite: str = "core") -> Bench:
     rubric = _load(bench_dir / "rubric.toml")
     tasks = _load(bench_dir / "tasks.toml")
     annotators = []
+    items = []
     if suite != "core":
         extension = _load(bench_dir / suite / "tasks.toml")
         for section in ("understanding", "grounding", "state_transfer"):
             tasks[section] = extension.get(section, {})
+        if suite == VIDEO_SUITE:
+            items = _video_items(bench_dir / suite, extension)
         dataset = extension.get("dataset", {})
         if record := dataset.get("annotation_record"):
             for path in (record, *dataset.get("prior_annotation_records", ())):
@@ -160,7 +199,6 @@ def load_bench(root: Path, suite: str = "core") -> Bench:
         for k, v in tasks["animals"].items()
     }
 
-    items = []
     for item_id, spec in tasks["understanding"].items():
         checklist = tuple(spec["checklist"])
         for cid in checklist:
@@ -237,7 +275,7 @@ def load_bench(root: Path, suite: str = "core") -> Bench:
         misconceptions=list(rubric.get("misconceptions", {}).get("items", [])),
         background=list(rubric.get("background", {}).get("items", [])),
         failure_modes=dict(rubric.get("failure_modes", {})),
-        items=items, tiers=tiers, animals=animals, reference_image=reference_image,
+        items=items, tiers={} if suite == VIDEO_SUITE else tiers, animals=animals, reference_image=reference_image,
         state_items=state_items, state_tiers=state_tiers, state_animals=state_animals,
         suite=suite, annotators=tuple(dict.fromkeys(annotators)),
     )
@@ -295,6 +333,9 @@ def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool 
     if opts.get("effort_source") == "model-id":
         source = "model-id"
     command = opts.get("command", [])
+    if spec.backend == "acp":
+        from nwb.backends.acp import command_template
+        command = command_template(spec, agent is not None)
     if spec.backend in ("codex", "claude", "pi"):
         from nwb.backends import get_backend
         backend = get_backend(spec)

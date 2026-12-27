@@ -6,6 +6,8 @@ repository's AGENTS.md / CLAUDE.md or any other project context.
 """
 
 import functools
+import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -14,6 +16,14 @@ from pathlib import Path
 
 from nwb.config import ModelSpec
 from nwb.util import expand
+
+
+# Pure in-memory checklist/planning tools built into Codex (`update_plan` -> `todo_list`) and Kimi
+# (`SetTodoList`/`TodoList`) that provide no external I/O or information and cannot be disabled per-call.
+BOOKKEEPING_TOOLS = frozenset({"todo_list", "SetTodoList", "TodoList"})
+# Kimi Code defers MCP tool schemas; its loader call is titled "Loading <tool>, <tool>".
+TOOL_LOADER_PREFIX = "Loading "
+MCP_FILE_READ = "read_file (allowed MCP tool)"  # Antigravity opening an allowed tool's schema or returned image
 
 
 class BackendError(RuntimeError):
@@ -61,6 +71,48 @@ class Response:
     text: str = ""
     images: list[Path] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
+
+
+def allowed_names(server: str, tools) -> frozenset[str]:
+    """How the backends spell the tools of one MCP server."""
+    return frozenset(name for t in tools for name in (f"{server}.{t}", f"mcp__{server}__{t}"))
+
+
+def _arguments(label: str, call: dict) -> dict:
+    """Recorded arguments of a Kimi built-in call. The title is display text, so it must match the label, and no
+    other tool identity may be recorded."""
+    if call.get("title") != label or call.get("kind") != "other" or call.keys() & {"name", "tool", "server", "_meta"}:
+        return {}
+    try:
+        args = json.loads(call.get("rawInput") or "")
+    except ValueError:
+        return {}
+    return args if isinstance(args, dict) else {}
+
+
+def loads_only(label: str, call: dict, allowed: frozenset[str]) -> bool:
+    """Whether a recorded tool call only loads the schemas of `allowed` MCP tools."""
+    args = _arguments(label, call)
+    names = args.get("names") if args.keys() == {"names"} else None
+    return isinstance(names, list) and bool(names) and all(isinstance(n, str) for n in names) and \
+        set(names) <= allowed and label == TOOL_LOADER_PREFIX + ", ".join(names)
+
+
+def reopens_mcp_image(label: str, call: dict) -> bool:
+    """Whether Kimi opens its own stored copy of an image that an MCP tool already returned."""
+    path = _arguments(label, call).get("path")
+    return isinstance(path, str) and label == f"Reading media: {path}" and \
+        re.search(r"/\.kimi-code/sessions/[\w-]+/[\w-]+/media/f_mcp_[0-9a-f]{64}\.\w+\Z", path) is not None
+
+
+def other_tools(meta: dict, allowed: frozenset[str]) -> list[tuple[str, dict]]:
+    """Tool calls beyond the `allowed` MCP tools, planning checklists, and opening those tools' schemas or images."""
+    # ACP records one `tool_calls` entry per `tools_used` label, in the same order.
+    calls = meta.get("tool_calls") or []
+    pairs = [(t, calls[i] if i < len(calls) else {}) for i, t in enumerate(meta.get("tools_used", []))]
+    return [(t, call) for t, call in pairs
+            if t not in allowed | BOOKKEEPING_TOOLS | {MCP_FILE_READ}
+            and not loads_only(t, call, allowed) and not reopens_mcp_image(t, call)]
 
 
 def neutral_inputs(run):

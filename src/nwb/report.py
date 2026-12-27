@@ -1,12 +1,13 @@
 """Self-contained HTML report for a run (images are linked relative to the run directory)."""
 
 import math
+import os
 import re
 from collections import defaultdict
 from html import escape
 
 from nwb import CANARY, __version__
-from nwb.config import Bench
+from nwb.config import VIDEO_SUITE, Bench
 from nwb.lang import bi
 
 CSS = """
@@ -319,6 +320,10 @@ RANKING_NOTE = ("Two independent, provisional rankings; no combined score. Only 
 
 
 def render(bench: Bench, run_name: str, scores: dict) -> str:
+    if bench.suite == VIDEO_SUITE:
+        from nwb import video_report
+
+        return video_report.render(bench, run_name, scores, lambda p: os.path.relpath(p, bench.root / "runs" / run_name))
     label = lambda m: scores.get("labels", {}).get(m, m)
     out = [f"<!doctype html><!-- {CANARY} --><meta charset=utf-8><title>奶蛙bench · nai-wai-bench · {escape(run_name)}</title>",
            f"<style>{CSS}</style><h1>奶蛙bench · nai-wai-bench · {escape(run_name)}</h1>",

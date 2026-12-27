@@ -79,7 +79,7 @@ deterministic. Extract into `runs/<run>/` in a checkout of the matching source v
 bundle README's report command.
 
 `nwb site --bundle-url URL` adds a raw-results download link. The manifest-driven
-[release build](releases.md) writes both suites and their downloadable bundles together.
+[release build](releases.md) writes every suite and its downloadable bundles together.
 
 ## Part 1: understanding (`nwb understand`)
 

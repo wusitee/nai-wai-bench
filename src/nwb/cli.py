@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from nwb import __version__, bundle, judge, release, report, results, scoring, site, tracks
-from nwb.config import SUITES, find_root, load_bench, load_models, select_models, validate_run_suite
+from nwb.config import SUITES, VIDEO_SUITE, find_root, load_bench, load_models, select_models, validate_run_suite
 from nwb.util import read_json, write_json
 
 
@@ -43,7 +43,13 @@ def cmd_list(args, root, bench, models, defaults):
     print(f"Suite: {bench.suite}")
     print("Models (backend, vendor, can):")
     for m in models.values():
-        print(f"  {m.name:20} {m.backend:7} {m.vendor:10} {','.join(sorted(m.can))}")
+        if bench.suite != VIDEO_SUITE or tracks.watches_clips(m):
+            print(f"  {m.name:20} {m.backend:7} {m.vendor:10} {','.join(sorted(m.can))}")
+    if bench.suite == VIDEO_SUITE:
+        print("Clips (frame budget), scored locally:")
+        for i in bench.items:
+            print(f"  {i.id:14} {i.frames:3}  {i.media.relative_to(root)}")
+        return 0
     print(f"Default judges: {', '.join(defaults.get('judges', []))}")
     print("Understanding items:")
     for i in bench.all_items:
@@ -58,12 +64,14 @@ def cmd_list(args, root, bench, models, defaults):
 
 
 def cmd_understand(args, root, bench, models, defaults):
-    selected = select_models(models, args.models, "text")
+    selected = select_models(models, args.models, "vision" if bench.suite == VIDEO_SUITE else "text")
     jobs = tracks.understanding_jobs(bench, selected, _items(bench, args.items), args.reps, args.run_dir)
     return _collect(args, root, bench, jobs, judges=_scoring_judges(None, models, defaults))
 
 
 def cmd_imagegen(args, root, bench, models, defaults):
+    if bench.suite == VIDEO_SUITE:
+        raise ValueError(f"{bench.suite} has no image generation tasks")
     selected = select_models(models, args.models, "image")
     tiers = _tiers(bench, args.tiers)
     animals = bench.select_animals(args.animals)
@@ -74,6 +82,9 @@ def cmd_imagegen(args, root, bench, models, defaults):
 
 
 def cmd_judge(args, root, bench, models, defaults):
+    if bench.suite == VIDEO_SUITE:
+        print(f"{bench.suite} is scored locally by nwb report")
+        return 0
     track_names = ["understanding", "imagegen"] if args.track == "all" else [args.track]
     jobs = []
     for track in track_names:
@@ -464,7 +475,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("contributions", help="rank contributors by the API list-price value of their saved calls")
     sp.add_argument("--json", action="store_true", help="print the full ranking as JSON")
     sp.add_argument("--brief", action="store_true", help="omit the per-model breakdown")
-    sp = sub.add_parser("release", help="build both suites and raw bundles from a pinned release manifest (offline)")
+    sp = sub.add_parser("release", help="build all suites and raw bundles from a pinned release manifest (offline)")
     sp.add_argument("--manifest", required=True, help="release TOML selecting runs, content hashes, and judges")
     sp.add_argument("--out", help="output directory (default: site/)")
     return p

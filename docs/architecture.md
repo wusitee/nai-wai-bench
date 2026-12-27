@@ -45,7 +45,8 @@ new run or explicit `--force`. A no-op writes no collection log and does not ref
 The backends share `Request` and `Response`. Codex, Claude Code, and pi drive their logged-in CLIs
 (Claude Code also reaches other providers' Anthropic-compatible endpoints); ACP drives configured agents
 such as DeepSeek Harness, Kimi, and Antigravity; the OpenAI-compatible backend uses HTTP directly. CLI/ACP calls use temporary working directories, attachments receive neutral names, and
-understanding calls disable or reject tools and record attempted tool use. Generated images have a
+understanding calls disable or reject tools and record attempted tool use. [Clip tasks](naiwa-v2.md) are the
+exception: their model may call one MCP tool, the frame viewer in `clip_mcp.py`. Generated images have a
 separate verbatim-prompt audit. Usage, timing, effective settings, collection revision, and available
 vendor image provenance are retained with the observations.
 
@@ -55,6 +56,7 @@ vendor image provenance are retained with the observations.
 |---|---|---|---|
 | Meme ID understanding (`core`) | 13 visual tasks, eight text diagnostics, four blind controls | Nine visual recognition tasks use LLM judges; four visual grounding tasks use local keys | Equal item weight across the 13 visual tasks |
 | Visual detail understanding (`naihub-v1`) | 24 visual tasks and 24 blind controls | Seven fields per image, scored locally | All seven fields correct earns 100; otherwise 0, averaged by image |
+| Clips (`naiwa-v2`) | 24 silent MP4 files, viewed through a frame tool with a fixed budget | Edit keys, scored locally | Every field correct earns 100; otherwise 0. Separate ranking outside the index |
 | Standard generation (experimental) | Six default animals × five tiers | LLM judges rate weighted style traits and target-animal identity | 30-cell panel; overall = style × identity / 2 |
 | Optional state transfer | Core: three sources; Nai-hub: eight sources | Extraction uses local keys; generated transfers are unscored | Separate diagnostics and galleries |
 
@@ -99,7 +101,7 @@ fills a missing working run; existing working runs take precedence. Saving resul
 the normal Git workflow. The benchmark does not issue Git commits or pushes during collection.
 
 `release.py` restores missing selected runs, validates the manifest's version, input hashes and judge
-selection, and rejects stale judgments before producing both suite pages, the NaiWai Index overview
+selection, and rejects stale judgments before producing every suite page, the NaiWai Index overview
 (including 1-pass 37-task normalized output-token and API-cost curves from `curves_site.py`, which
 also loads extra registered `models.toml` effort sweeps under `results/` only after verifying snapshot
 suite identity, input SHA-256 digests, `scores.json` checksums, recomputed current-rubric scores and

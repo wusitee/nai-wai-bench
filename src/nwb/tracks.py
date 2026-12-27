@@ -4,19 +4,24 @@ Results are one JSON file per sample under runs/<run>/, so interrupted runs resu
 stopped; samples that errored are retried on the next invocation.
 """
 
+import hashlib
 import json
 import math
+import os
 import shutil
 import sys
+import tempfile
 import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from nwb.backends import BackendError, ProviderRefusal, Request, get_backend
-from nwb.config import Animal, Bench, ModelSpec, Tier, UnderstandingItem, model_settings
+from nwb import clip_mcp
+from nwb.backends import (BackendError, McpServer, ProviderRefusal, Request, allowed_names, get_backend,
+                          other_tools)
+from nwb.config import VIDEO_SUITE, Animal, Bench, ModelSpec, Tier, UnderstandingItem, model_settings
 from nwb.provenance import c2pa_summary, collection_identity, utc_now
 from nwb.util import IMAGE_SUFFIXES, read_json, write_json
 
@@ -185,19 +190,58 @@ def rel(path: Path, run_dir: Path) -> str:
     return path.relative_to(run_dir).as_posix()
 
 
+CLIP_TIMEOUT = 3600  # some models reason for half an hour about one clip; not a collection setting
+
+
+def watches_clips(model: ModelSpec) -> bool:
+    return "vision" in model.can and model.backend in ("codex", "claude", "acp", "pi")
+
+
+def _watch(item: UnderstandingItem, model: ModelSpec, backend) -> dict:
+    """Ask about one clip. The model sees it only through the frame tool, and the views are recorded."""
+    with tempfile.TemporaryDirectory(prefix="nwb-clip-") as directory:
+        clip, audit = Path(directory) / "clip.mp4", Path(directory) / "audit.jsonl"
+        shutil.copyfile(item.media, clip)
+        if hashlib.sha256(clip.read_bytes()).hexdigest() != item.media_sha256:
+            raise BackendError(f"{item.media.name} changed since the job was built")
+        server = McpServer(
+            name=clip_mcp.SERVER, command=[sys.executable, "-P"],
+            args=["-m", "nwb.clip_mcp", "--clip", str(clip), "--budget", str(item.frames), "--audit", str(audit)],
+            env={"PATH": os.environ.get("PATH", "")})
+        spelling = "mcp__{}__{}" if model.backend in ("claude", "pi") else "{}.{}"
+        resp = backend.run(Request(prompt=item.prompt, mcp_servers=[server],
+                                   allowed_tools=[spelling.format(clip_mcp.SERVER, clip_mcp.TOOL)]))
+        views = clip_mcp.views(audit)
+    if not resp.text.strip() or not views:
+        raise BackendError("empty answer" if views else "answered without viewing the clip", meta=resp.meta)
+    others = other_tools(resp.meta, allowed_names(clip_mcp.SERVER, [clip_mcp.TOOL]))
+    # A refused or failed call to another tool gave the model nothing, so it does not spoil the answer.
+    return {"answer": resp.text, "contaminated": any(call.get("status") != "failed" for _, call in others),
+            "meta": {**resp.meta, "views": views}}
+
+
 def understanding_jobs(bench: Bench, models: list[ModelSpec], items: list[UnderstandingItem],
                        reps: int, run_dir: Path) -> list[Job]:
     jobs = []
     for model in models:
-        usable = [i for i in items if i.modality in model.can]
-        skipped = [i.id for i in items if i.modality not in model.can]
+        if bench.suite == VIDEO_SUITE:
+            if not watches_clips(model):
+                raise ValueError(f"{model.name} cannot use the frame tool; see nwb list --suite {bench.suite}")
+            if missing := [tool for tool in ("ffmpeg", "ffprobe") if shutil.which(tool) is None]:
+                raise ValueError(f"{bench.suite} needs {' and '.join(missing)} on PATH")
+            model = replace(model, options={**model.options, "timeout": max(CLIP_TIMEOUT, model.options.get("timeout", 0))})
+        usable = [i for i in items if i.media or i.modality in model.can]
+        skipped = [i.id for i in items if i not in usable]
         if skipped:
             print(f"{model.name}: skipping {', '.join(skipped)} (needs vision)", file=sys.stderr)
         backend = get_backend(model)
-        settings, settings_id = model_settings(model, bench.root)
+        agent = {"server": clip_mcp.SERVER, "tools": [clip_mcp.TOOL], "protocol": clip_mcp.PROTOCOL}
+        settings, settings_id = model_settings(model, bench.root, agent=agent if bench.suite == VIDEO_SUITE else None)
         for item in usable:
             for rep in range(1, reps + 1):
                 def fn(item=item, backend=backend):
+                    if item.media:
+                        return _watch(item, model, backend)
                     prompt = f"{OWN_KNOWLEDGE[item.lang]}\n\n{item.prompt}"
                     resp = backend.run(Request(prompt=prompt, images=list(item.images)))
                     if not resp.text.strip():  # e.g. an ACP agent that ends its turn after API errors
@@ -211,6 +255,8 @@ def understanding_jobs(bench: Bench, models: list[ModelSpec], items: list[Unders
                     base={"settings_id": settings_id, **({"input_names": "neutral"} if item.images else {}),
                           "track": "understanding", "model": model.name, "vendor": model.vendor,
                           **({"suite": bench.suite} if bench.suite != "core" else {}),
+                          **({"media": item.media.relative_to(bench.root).as_posix(),
+                              "media_sha256": item.media_sha256} if item.media else {}),
                           "item": item.id, "modality": item.modality, "lang": item.lang, "rep": rep,
                           "prompt": item.prompt, "images": [p.relative_to(bench.root).as_posix() for p in item.images]},
                     fn=fn, settings=settings, run_dir=run_dir,
