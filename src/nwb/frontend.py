@@ -26,8 +26,8 @@ CORPUS = "frontend-v1"
 WEB_2D_KINDS = ("2d-s1", "2d-s2", "2d-s3", "2d-mem", "2d-mem2")
 BLENDER_KINDS = ("blender-s1", "blender-s2", "blender-mem")
 KINDS = WEB_2D_KINDS + BLENDER_KINDS
-# Retired three.js kinds, kept only so historical published snapshots (such as `frontend-pilot` pinned in
-# `releases/0.1.0.toml`) remain readable by `frontend_results` and `frontend_site`.
+# Retired three.js kinds, kept only so archived snapshots (such as `frontend-pilot`) remain readable by
+# `frontend_results` and `frontend_site`.
 LEGACY_3D_KINDS = ("3d-s1", "3d-s2", "3d-s3", "3d-mem", "3d-mem2")
 KIND_GROUPS = {
     "2d": WEB_2D_KINDS,
@@ -52,6 +52,8 @@ BLENDER_ALLOWED_TOOLS = frozenset({
 # Pure in-memory checklist/planning tools built into Codex (`update_plan` -> `todo_list`) and Kimi
 # (`SetTodoList`/`TodoList`) that provide no external I/O or information and cannot be disabled per-call.
 BLENDER_BOOKKEEPING_TOOLS = frozenset({"todo_list", "SetTodoList", "TodoList"})
+# Kimi Code defers MCP tool schemas; its loader call is titled "Loading <tool>, <tool>".
+TOOL_LOADER_PREFIX = "Loading "
 
 
 @dataclass(frozen=True)
@@ -628,7 +630,7 @@ def collect_jobs(corpus: Corpus, models: list[ModelSpec], task_ids: list[str], k
                                 )
                                 allowed = (
                                     [f"mcp__{BLENDER_MCP_SERVER}__{t}" for t in BLENDER_MCP_TOOLS]
-                                    if model.backend == "claude"
+                                    if model.backend in ("claude", "pi")
                                     else [f"{BLENDER_MCP_SERVER}.{t}" for t in BLENDER_MCP_TOOLS]
                                 )
                                 resp = backend.run(Request(
@@ -724,14 +726,21 @@ def tool_use(record: dict) -> list[str]:
     return [*meta.get("tools_used", []), *(p.get("tool") or "tool" for p in meta.get("permissions", []))]
 
 
+def _loads_only_blender_tools(name: str) -> bool:
+    """Whether a tool call only loads the schemas of allowed `nwb_blender` tools."""
+    return name.startswith(TOOL_LOADER_PREFIX) and \
+        set(name.removeprefix(TOOL_LOADER_PREFIX).split(", ")) <= BLENDER_ALLOWED_TOOLS
+
+
 def disallowed_tools(record: dict) -> list[str]:
     """Tools that violate the kind's policy: any tool for web kinds; any tool outside `nwb_blender` MCP
-    (excluding pure in-memory planning checklists) or any rejected permission for Blender kinds."""
+    (excluding pure in-memory planning checklists and loading the allowed tools' schemas) or any rejected
+    permission for Blender kinds."""
     if not is_blender(record.get("kind", "")):
         return tool_use(record)
     meta = record.get("meta") or {}
     permitted = BLENDER_ALLOWED_TOOLS | BLENDER_BOOKKEEPING_TOOLS
-    bad = [t for t in meta.get("tools_used", []) if t not in permitted]
+    bad = [t for t in meta.get("tools_used", []) if t not in permitted and not _loads_only_blender_tools(t)]
     for p in meta.get("permissions", []):
         name = p.get("tool") or "tool"
         decision = str(p.get("decision") or "")

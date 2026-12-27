@@ -1620,7 +1620,8 @@ def build_index(suites: dict[str, tuple[Bench, dict]], index: dict, models: dict
                 for r, v, text in rows)
 
         def component(suite: str) -> list[tuple[dict, float, str]]:
-            rows = [r for r in ranked_rows if r["components"].get(suite, {}).get("score") is not None]
+            # A model ranked in one suite belongs on its card even when the other suite is incomplete.
+            rows = [r for r in index["rows"] if r["components"].get(suite, {}).get("rank") is not None]
             rows.sort(key=lambda r: -r["components"][suite]["score"])
             return [(r, r["components"][suite]["score"], fmt(r["components"][suite]["score"], 1)) for r in rows[:6]]
 

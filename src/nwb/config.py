@@ -317,7 +317,12 @@ def model_settings(spec: ModelSpec, root: Path | None = None, *, generate: bool 
                 max_turns=agent.get("max_turns") if isinstance(agent, dict) else None,
             )
         else:
-            command = backend.command()
+            allowed = (
+                [f"mcp__{agent['server']}__{t}" for t in agent.get("tools", ())]
+                if isinstance(agent, dict) and agent.get("server")
+                else None
+            )
+            command = backend.command(agent_mode=agent is not None, allowed_tools=allowed)
     command = [arg.replace(str(root.resolve()), "${NWB_ROOT}").replace(str(Path.home()), "~")
                for arg in command]
     # Keep the argv template. Hash referenced repository files without storing expanded machine paths.

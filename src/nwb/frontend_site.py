@@ -57,7 +57,7 @@ border-radius:5px;color:var(--muted);font-size:12px}
 .fe-table td.n,.fe-table th.n{text-align:center}
 """
 # Columns of a card: per dimension, the kinds from initial build to optional revision.
-# `"3d"` is kept only to render archived snapshots (such as `frontend-pilot` in `releases/0.1.0.toml`),
+# `"3d"` is kept only to render archived snapshots (such as `frontend-pilot`),
 # preserving the historical column order (`2d-s*`, `3d-s*`, `2d-mem*`, `3d-mem*`, `blender-*`).
 _PUBLISHED_KINDS = ("2d-s1", "2d-s2", "2d-s3", "3d-s1", "3d-s2", "3d-s3",
                     "2d-mem", "2d-mem2", "3d-mem", "3d-mem2", *BLENDER_KINDS)

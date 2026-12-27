@@ -42,7 +42,7 @@ NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 TASK = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 MEDIA = re.compile(r"[a-z0-9_]+\.(?:webp|png|gif)")
 STATUSES = ("passed", "gate failed", "unrendered")
-# Archived snapshots (such as `frontend-pilot` pinned in `releases/0.1.0.toml`) contain retired three.js kinds.
+# Archived snapshots (such as `frontend-pilot`) contain retired three.js kinds.
 _VALID_KINDS = frozenset(KINDS) | frozenset(LEGACY_3D_KINDS)
 
 

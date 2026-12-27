@@ -234,14 +234,37 @@ can = ["text", "vision"]
 
 pi still reads its global `settings.json`, which can set defaults such as the thinking level. For a clean,
 reproducible configuration, point `env = { PI_CODING_AGENT_DIR = "~/.pi-nwb" }` at a dedicated, logged-in
-pi directory.
+pi directory. For MCP agent tasks (such as Blender 3D modeling), pi runs with `--no-builtin-tools`,
+`--no-extensions --extension builtin:mcp`, and `--tools <allowed>` against an isolated temporary
+`PI_CODING_AGENT_DIR` containing only copied auth/model/settings files plus the per-sample `mcp.json`
+(`autoEnableCodemode: false`, `exposure: "direct"`). In MCP mode pi's in-session auto-retry stays enabled
+and the harness waits for `agent_settled`, enforcing `max_turns` via `turn_end` events and preserving work
+with `stop_reason = "max_turns"` when the cap is reached.
 
-### TokenRhythm (`egg-alpha`)
+### TokenRhythm (`egg-alpha`, `hy4`, `neohorse-1.5-flash-preview`, `glm-5.4`)
 
-`egg-alpha` is an undisclosed preview model on the TokenRhythm router. Its Chat Completions endpoint
-accepts images and `reasoning_effort`; its Anthropic endpoint rejects the model. The entry uses
-`PI_CODING_AGENT_DIR=~/.pi-nwb`, whose `models.json` declares the provider. `apiKey` may be a literal,
-`$NAME`, or `!command`:
+TokenRhythm's Chat Completions endpoint (`https://tokenrhythm.studio/v1`) is declared in
+`~/.pi-nwb/models.json` under the `tokenrhythm` provider (`apiKey` may be a literal, `$NAME`, or `!command`):
+
+- `egg-alpha` is an undisclosed preview model (`thinkingFormat = "openai"`, `effort = "high"`).
+- `hy4` is Tencent Hy4 (`contextWindow: 1048576`, `maxTokens: 65536`, `thinkingFormat = "openai"`). Hy4 exposes
+  a binary thinking switch: graded `reasoning_effort` values (`low` through `max`) run deep thinking
+  (`effort = "high"`), while `reasoning_effort: "none"` disables thinking (`hy4-off`, requiring
+  `"thinkingLevelMap": { "off": "none", ... }` in `models.json` so `--thinking off` sends `"none"` rather than
+  omitting `reasoning_effort`).
+- `glm-5.4` is Zhipu GLM-5.4 (`contextWindow: 1048576`, `maxTokens: 131072`, `thinkingFormat = "openai"`).
+  Thinking is always on (`enable_thinking: false` fails with `REASONING_REQUIRED`), and `reasoning_effort`
+  scales across `low`, `medium`, `high`, `xhigh`, and `max` (`glm-5.4-low`, `glm-5.4-medium`, `glm-5.4`,
+  `glm-5.4-xhigh`, `glm-5.4-max`; declare `"thinkingLevelMap": {"off": null, "minimal": "minimal", "low": "low",
+  "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max"}` in `models.json` so pi exposes `xhigh`
+  and `max`).
+- `neohorse-1.5-flash-preview` is TokenRhythm's preview agentic model (`contextWindow: 1048576`,
+  `maxTokens: 128000`). Its endpoint rejects graded `reasoning_effort` values (`low`/`medium`/`high`) with
+  HTTP 400, enables thinking when `reasoning_effort` is omitted (`effort = "default"`), and disables thinking
+  only when `reasoning_effort: "none"` (`neohorse-1.5-flash-preview-off`). Its `models.json` entry therefore
+  overrides `compat` with `"thinkingFormat": "qwen"` and `"supportsReasoningEffort": false`, and sets
+  `"samplingParamsByThinkingLevel": {"off": {"reasoning_effort": "none"}}` so `off` sends `"none"` while
+  `default` omits `reasoning_effort`. Collect preview models with `--jobs 1` to respect stricter concurrency limits.
 
 ```json
 {

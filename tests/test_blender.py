@@ -220,7 +220,6 @@ def test_blender_static_ast_gate_preflight_and_cgroup_fail_closed(tmp_path, monk
         frontend_blender.preflight([])
 
     monkeypatch.setattr(frontend_blender, "blender_info", lambda: frontend_blender.BlenderInfo("/usr/bin/blender", "/usr/bin/bwrap", "5.3.0", "abc"))
-    bad_pi = ModelSpec("p", "pi", "v", "p/m", frozenset({"vision"}))
     bad_oai = ModelSpec("o", "openai", "v", "m", frozenset({"vision"}))
     bad_acp = ModelSpec("d", "acp", "deepseek", "m", frozenset({"vision"}),
                         {"command": ["dsh", "--patch", "config/dsh-no-tools.patch.yml"]})
@@ -228,10 +227,11 @@ def test_blender_static_ast_gate_preflight_and_cgroup_fail_closed(tmp_path, monk
         ModelSpec("c", "claude", "anthropic", "claude-opus-5-5", frozenset({"vision"})),
         ModelSpec("x", "codex", "openai", "gpt-6.2-astra", frozenset({"vision"})),
         ModelSpec("a", "acp", "google", "gemini-4-argon-high", frozenset({"vision"}), {"command": ["agy"]}),
+        ModelSpec("p", "pi", "tencent", "tokenrhythm/hy4", frozenset({"vision"})),
     ]
     frontend_blender.preflight(ok_models)
     with pytest.raises(ValueError, match="unsupported model"):
-        frontend_blender.preflight([bad_pi, bad_oai])
+        frontend_blender.preflight([bad_oai])
     with pytest.raises(ValueError, match="disable tools"):
         frontend_blender.preflight([bad_acp])
     monkeypatch.setattr(frontend_blender, "fcntl", None)
@@ -513,9 +513,50 @@ def test_backends_agent_mode_argv_max_turns_tool_audit_and_mixed_log(tmp_path, m
     bl_settings, _ = model_settings(x_spec, tmp_path, agent=frontend_blender.BLENDER_AGENT_SETTINGS)
     assert provenance.collection_profile({"settings": bl_settings}) == "Codex agent-mcp-v1"
 
-    # 3. pi and openai reject MCP requests cleanly.
-    with pytest.raises(BackendError, match="MCP agent mode"):
-        PiBackend(ModelSpec("p", "pi", "v", "p/m", frozenset({"vision"}))).run(Request(prompt="hi", mcp_servers=[srv]))
+    # 3. pi MCP agent mode: isolates PI_CODING_AGENT_DIR, enables builtin:mcp + allowlisted tools, handles max_turns;
+    #    openai still rejects MCP requests cleanly.
+    fake_pi = Path(__file__).with_name("fake_pi_agent.py")
+    src_agent_dir = tmp_path / "src-pi-agent"
+    src_agent_dir.mkdir()
+    (src_agent_dir / "models.json").write_text('{"providers":{}}', encoding="utf-8")
+    (src_agent_dir / "mcp.json").write_text('{"mcpServers":{"leaked":{"command":"bad"}}}', encoding="utf-8")
+    (src_agent_dir / "SYSTEM.md").write_text("leaked", encoding="utf-8")
+    orig_pi_cmd = PiBackend.command
+    monkeypatch.setattr(PiBackend, "command", lambda self, **kw: [sys.executable, str(fake_pi), *orig_pi_cmd(self, **kw)[1:]])
+    monkeypatch.setattr("nwb.backends.pi.cli_version", lambda _: "1.5.2")
+    p_spec = ModelSpec("p", "pi", "v", "tokenrhythm/hy4", frozenset({"vision"}),
+                       {"effort": "high", "env": {"PI_CODING_AGENT_DIR": str(src_agent_dir), "FAKE_PI_MCP_MODE": "1"}})
+    p_resp = PiBackend(p_spec).run(Request(
+        prompt="model", mcp_servers=[srv], allowed_tools=["mcp__nwb_blender__write_scene"], max_turns=5,
+    ))
+    p_received = json.loads(p_resp.text)
+    assert p_received["auto_retry"] is True
+    assert "--no-builtin-tools" in p_received["argv"] and "--extension" in p_received["argv"]
+    assert p_received["argv"][p_received["argv"].index("--extension") + 1] == "builtin:mcp"
+    assert p_received["argv"][p_received["argv"].index("--tools") + 1] == "mcp__nwb_blender__write_scene"
+    assert p_received["staged_files"] == ["mcp.json", "models.json"]
+    assert set(p_received["mcp_json"]["mcpServers"]) == {"nwb_blender"}
+    assert p_received["mcp_json"]["autoEnableCodemode"] is False
+    assert p_received["mcp_json"]["mcpServers"]["nwb_blender"]["exposure"] == "direct"
+    assert p_received["mcp_json"]["mcpServers"]["nwb_blender"]["args"][0] == "-P"
+    assert p_resp.meta["tools_used"] == ["mcp__nwb_blender__write_scene"]
+    assert p_resp.meta["turns"] == 2 and p_resp.meta["stop_reason"] == "stop"
+    assert p_resp.meta["tokens"]["input"] == 35 and p_resp.meta["tokens"]["output"] == 15
+
+    p_max_spec = ModelSpec("p", "pi", "v", "tokenrhythm/hy4", frozenset({"vision"}),
+                           {"effort": "high", "env": {"PI_CODING_AGENT_DIR": str(src_agent_dir),
+                                                      "FAKE_PI_MCP_MODE": "1", "FAKE_PI_MCP_TURNS": "5",
+                                                      "FAKE_PI_MCP_ALWAYS_TOOL": "1"}})
+    p_max = PiBackend(p_max_spec).run(Request(
+        prompt="model", mcp_servers=[srv], allowed_tools=["mcp__nwb_blender__write_scene"], max_turns=2,
+    ))
+    assert p_max.meta["stop_reason"] == "max_turns" and p_max.meta["turns"] == 2
+    assert p_max.meta["tools_used"] == ["mcp__nwb_blender__write_scene"] * 2
+
+    pi_settings, _ = model_settings(p_spec, tmp_path, agent=frontend_blender.BLENDER_AGENT_SETTINGS)
+    assert "--no-builtin-tools" in pi_settings["command"] and "builtin:mcp" in pi_settings["command"]
+    assert pi_settings["agent"] == frontend_blender.BLENDER_AGENT_SETTINGS
+
     with pytest.raises(BackendError, match="MCP agent mode"):
         OpenAICompatBackend(ModelSpec("o", "openai", "v", "m", frozenset({"vision"}))).run(Request(prompt="hi", mcp_servers=[srv]))
 
@@ -575,6 +616,9 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     # Bookkeeping planning checklists pass Blender tool audits without leaking into web kinds.
     assert frontend.disallowed_tools({"kind": "blender-s1", "meta": {"tools_used": ["nwb_blender.write_scene", "todo_list", "SetTodoList"]}}) == []
     assert frontend.disallowed_tools({"kind": "2d-s1", "meta": {"tools_used": ["todo_list"]}}) == ["todo_list"]
+    # Kimi's deferred-schema loader passes only when every tool it loads is allowed.
+    load = "Loading mcp__nwb_blender__read_scene, mcp__nwb_blender__write_scene"
+    assert frontend.disallowed_tools({"kind": "blender-s1", "meta": {"tools_used": [load, f"{load}, Shell"]}}) == [f"{load}, Shell"]
 
     # Full subprocess ACP round-trip enforces mode="default" (ignoring stale pre-configure yolo updates),
     # propagates qualified identity from request_permission into tools_used, and prefers /usage totals.

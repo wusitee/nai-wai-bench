@@ -212,7 +212,7 @@ console errors. Breaking any rule fails the sample's gates.
   `window.nwb = { render(t) }`. The loop period is the GIF duration D, and t = 0 is `frame_00`.
 
 The earlier three.js web track (`3d-*`) is retired. Historical snapshots containing these samples
-(such as `frontend-pilot` in `releases/0.1.0.toml`) remain available for offline scoring with
+(such as `frontend-pilot`) remain available for offline scoring with
 `--snapshot` and for release builds.
 
 ## Blender 3D agent modeling
@@ -225,15 +225,18 @@ stage.
 
 ### Agentic MCP workflow
 
-Supported official CLI harnesses (`claude`, `codex`, and `acp` such as Antigravity and Kimi) attach only
-the `nwb_blender` stdio MCP server (`nwb.blender_mcp`). Claude Code and Codex disable built-in shell,
-file, and web tools via CLI flags. ACP harnesses must advertise and confirm a `mode = "default"`
+Supported official CLI harnesses (`claude`, `codex`, `acp` such as Antigravity and Kimi, and `pi`) attach only
+the `nwb_blender` stdio MCP server (`nwb.blender_mcp`). Claude Code, Codex, and pi disable built-in shell,
+file, and web tools via CLI flags; pi runs in an isolated temporary `PI_CODING_AGENT_DIR` carrying only
+copied auth/model/settings files and a per-sample `mcp.json` (`autoEnableCodemode: false`, `exposure: "direct"`),
+loading only `builtin:mcp` and allowlisting `mcp__nwb_blender__*`. ACP harnesses must advertise and confirm a `mode = "default"`
 permission-gating session option (and are aborted immediately if the mode changes or disappears
 mid-session); Antigravity 1.5+ also loads a per-session `PreToolUse` hook that denies every non-MCP tool
 before execution, while ACP agents that auto-approve built-in read tools (such as Kimi) have those calls
-recorded and failed by the post-run tool audit. ACP entries with `no-tools` patches or agent profiles (such
+recorded and failed by the post-run tool audit. The audit permits Kimi's deferred-schema loader call only when
+it loads nothing but the `nwb_blender` tools. ACP entries with `no-tools` patches or agent profiles (such
 as Antigravity entries configured with `antigravity-no-tools` / `--agent nwb-no-tools` for single-turn runs)
-and unsupported backends (`pi`, `openai`) fail at preflight before any model calls; to run Antigravity CLI
+and unsupported backends (`openai`) fail at preflight before any model calls; to run Antigravity CLI
 models on Blender MCP tasks, override `command` in `models.local.toml` without `--add-dir …/antigravity-no-tools`
 and `--agent nwb-no-tools` so the ACP harness's per-session `PreToolUse` hook enforces MCP-only isolation.
 The server wraps a per-sample
@@ -249,7 +252,7 @@ workspace and exposes four tools under server-side budgets (`max_tool_calls`, `m
   as MCP `ImageContent` blocks.
 
 Workspace `scene.py` is the sole graded artifact (markdown code blocks in the final text are ignored). If
-Claude Code hits `max_turns` (`50`), its `scene.py`, usage, and audit are preserved with
+Claude Code or pi hits `max_turns` (`50`), its `scene.py`, usage, and audit are preserved with
 `stop_reason = "max_turns"`. For `blender-s2`, the workspace is pre-populated with the same model's
 `blender-s1` `scene.py` (recorded in `depends_on`) rather than embedding the script in the prompt. Any tool
 call outside `nwb_blender` (other than pure in-memory planning checklists such as `todo_list` /
