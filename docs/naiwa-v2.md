@@ -20,10 +20,10 @@ and last frame of every piece or round. The budget keeps the conditions equal, l
 Models need image input and an MCP-capable client: the `codex`, `claude`, `acp`, and `pi` backends. `nwb list --suite
 naiwa-v2` prints them. Other tools stay blocked, as described in [Backends and models](backends.md). An answer is
 excluded when the model called another tool, unless the runner turned that call down before it ran, and when its
-record of viewed frames is missing or over the budget. Excluded clips are collected again; that depends only on the
-tool record, never on the score. Only the ACP backend can tell that a call was turned down; elsewhere any other call
-excludes the answer. Kimi Code and Antigravity store returned frames as files; reopening the files of the same session
-is allowed because the frames were already counted.
+record of viewed frames is missing or over the budget. Resuming a run skips excluded answers, so repeat one with
+`--items` and `--force`; that decision depends only on the tool record, never on the score. Only the ACP backend can
+tell that a call was turned down; elsewhere any other call excludes the answer. Kimi Code and Antigravity store
+returned frames as files; reopening the files of the same session is allowed because the frames were already counted.
 
 ## Collect and score
 
