@@ -1,0 +1,397 @@
+{
+  "settings_id": "6a66efbd0ef437e7",
+  "track": "understanding",
+  "model": "gemini-4-neon",
+  "vendor": "google",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/015.mp4",
+  "media_sha256": "645344ec371959832a010569a47b3b083e42de1161c7b9ec9e26fad2add365d3",
+  "item": "fried.015",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，自己选要看哪些时间点，可以多次调用）。只能用这个工具。整个视频一共只能看 10 帧，怎么分配由你决定，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了一样长的 5 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段，但不是全部）还被倒放了。各段第一帧和最后一帧的时间（段前是黑底字母卡）：A：0.60–3.07 秒；B：3.74–6.20 秒；C：6.87–9.34 秒；D：10.00–12.47 秒；E：13.14–15.60 秒。\n\n原片的第一段是 D。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "利用 10 帧预算分别查看了 A–E 五段的起始帧与结束帧（共 10 个端点），通过相邻段在约 0.2 秒剪辑点前后的画面连续性比对，可确定整条链路：\n\n1. **D（正放：10.00 s → 12.47 s）→ B（倒放：6.20 s → 3.74 s）**：`D 尾 (12.47 s)` 与 `B 尾 (6.20 s)` 的整体背景、构图与色块几乎完全重合（中左暗红块、中栏粉灰背景、中右暖棕+黑影+蓝灰条），仅左下角出现黄绿色奶蛙。由于原片第一段为 D，因此 D 正放、B 接在 D 后且为倒放。\n2. **B（倒放至 3.74 s）→ E（正放：13.14 s → 15.60 s）**：`B 头 (3.74 s)` 与 `E 头 (13.14 s)` 高度衔接——画面中央均为亮黄绿色蛙身、中左均带粉色、左下边缘均为青蓝灰色条、两腿间为红棕色、右侧偏橄榄绿、中上部高亮位置一致。\n3. **E（正放至 15.60 s）→ A（正放：0.60 s → 3.07 s）**：`E 尾 (15.60 s)` 与 `A 头 (0.60 s)` 几乎逐块一致（左上酒红与蜜桃色、中左灰白团+暗红影+粉红横条、中右橘粉色块与珊瑚色横条、左下米白+深棕横线、右下粉灰+深棕影）。\n4. **A（正放至 3.07 s）→ C（正放：6.87 s → 9.34 s）**：`A 尾 (3.07 s)` 与 `C 头 (6.87 s)` 色彩和构图连续（左上部米杏色、左下边缘淡紫灰条、中下部偏左亮斑配暗橄榄黑竖影、中右黑块配冷灰边缘及暖金橙色调），最终停在独立特写端点 `C 尾 (9.34 s)`。\n\n{\"order\": \"DBEAC\", \"reversed\": \"B\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "stop_reason": "end_turn",
+    "client": "Antigravity ACP Server 1.6.4",
+    "seconds": 305.6,
+    "tools_used": [
+      "read_file (allowed MCP tool)",
+      "clip.view_frames",
+      "read_file (allowed MCP tool)",
+      "read_file (allowed MCP tool)",
+      "clip.view_frames",
+      "read_file (allowed MCP tool)",
+      "read_file (allowed MCP tool)",
+      "read_file (allowed MCP tool)",
+      "read_file (allowed MCP tool)",
+      "clip.view_frames",
+      "read_file (allowed MCP tool)",
+      "read_file (allowed MCP tool)",
+      "read_file (allowed MCP tool)",
+      "read_file (allowed MCP tool)"
+    ],
+    "tool_calls": [
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/mcp/clip/view_frames.json",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/mcp/clip/view_frames.json\"}"
+      },
+      {
+        "title": "MCP Tool view_frames",
+        "kind": "execute",
+        "status": "completed",
+        "name": "call_mcp_tool",
+        "rawInput": "{\"Arguments\": {\"times\": [10, 12.47]}, \"ServerName\": \"clip\", \"ToolName\": \"view_frames\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/4/media_0.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/4/media_0.png\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/4/media_1.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/4/media_1.png\"}"
+      },
+      {
+        "title": "MCP Tool view_frames",
+        "kind": "execute",
+        "status": "completed",
+        "name": "call_mcp_tool",
+        "rawInput": "{\"Arguments\": {\"times\": [0.6, 3.07, 3.74, 6.2]}, \"ServerName\": \"clip\", \"ToolName\": \"view_frames\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/9/media_0.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/9/media_0.png\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/9/media_1.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/9/media_1.png\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/9/media_2.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/9/media_2.png\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/9/media_3.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/9/media_3.png\"}"
+      },
+      {
+        "title": "MCP Tool view_frames",
+        "kind": "execute",
+        "status": "completed",
+        "name": "call_mcp_tool",
+        "rawInput": "{\"Arguments\": {\"times\": [6.87, 9.34, 13.14, 15.6]}, \"ServerName\": \"clip\", \"ToolName\": \"view_frames\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/16/media_0.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/16/media_0.png\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/16/media_1.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/16/media_1.png\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/16/media_2.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/16/media_2.png\"}"
+      },
+      {
+        "title": "File ../..~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/16/media_3.png",
+        "kind": "read",
+        "status": "completed",
+        "name": "read_file",
+        "rawInput": "{\"ImageOptions\": {\"MediaResolution\": \"high\"}, \"Path\": \"~/.local/share/antigravity-cli/home/antigravity-acp/brain/42327de8-7949-4203-90ce-0117df05747c/.system_generated/steps/16/media_3.png\"}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      }
+    ],
+    "session": "42327de8-7949-4203-90ce-0117df05747c",
+    "usage": {
+      "inputTokens": 36316,
+      "outputTokens": 40302,
+      "cachedReadTokens": 132554,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 38535,
+      "totalTokens": 209172
+    },
+    "tokens": {
+      "input": 168870,
+      "cached_input": 132554,
+      "cache_write": 0,
+      "output": 40302,
+      "reasoning": 38535
+    },
+    "session_config": {
+      "model": "gemini-4-neon",
+      "thought_level": "high",
+      "mode": "default"
+    },
+    "resolved_model": "gemini-4-neon",
+    "cost_usd_reported": null,
+    "usage_updates": [
+      {
+        "sessionUpdate": "usage_update",
+        "used": 0,
+        "size": 1048576
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 14514,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 12264,
+              "outputTokens": 2250,
+              "cachedReadTokens": 0,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 2199,
+              "totalTokens": 14514
+            }
+          }
+        }
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 16071,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 14697,
+              "outputTokens": 3623,
+              "cachedReadTokens": 12265,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 3528,
+              "totalTokens": 30585
+            }
+          }
+        }
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 16615,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 18329,
+              "outputTokens": 3957,
+              "cachedReadTokens": 24914,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 3661,
+              "totalTokens": 47200
+            }
+          }
+        }
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 20776,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 20928,
+              "outputTokens": 5855,
+              "cachedReadTokens": 41193,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 5506,
+              "totalTokens": 67976
+            }
+          }
+        }
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 21579,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 23218,
+              "outputTokens": 6268,
+              "cachedReadTokens": 60069,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 5518,
+              "totalTokens": 89555
+            }
+          }
+        }
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 26874,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 28156,
+              "outputTokens": 7040,
+              "cachedReadTokens": 81233,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 6234,
+              "totalTokens": 116429
+            }
+          }
+        }
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 27688,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 31373,
+              "outputTokens": 7458,
+              "cachedReadTokens": 105286,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 6247,
+              "totalTokens": 144117
+            }
+          }
+        }
+      },
+      {
+        "sessionUpdate": "usage_update",
+        "used": 65055,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 36316,
+              "outputTokens": 40302,
+              "cachedReadTokens": 132554,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 38535,
+              "totalTokens": 209172
+            }
+          }
+        }
+      }
+    ],
+    "views": [
+      {
+        "times": [
+          10,
+          12.47
+        ],
+        "frames": [
+          10.0,
+          12.467
+        ]
+      },
+      {
+        "times": [
+          0.6,
+          3.07,
+          3.74,
+          6.2
+        ],
+        "frames": [
+          0.6,
+          3.067,
+          3.734,
+          6.2
+        ]
+      },
+      {
+        "times": [
+          6.87,
+          9.34,
+          13.14,
+          15.6
+        ],
+        "frames": [
+          6.867,
+          9.334,
+          13.134,
+          15.6
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thought_level": "high"
+    },
+    "command": [
+      "${NWB_AGY_CLI}",
+      "acp",
+      "--gemini-dir",
+      "${NWB_AGY_HOME}",
+      "--app-data-dir",
+      "antigravity-acp",
+      "--include-default-customizations=false"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v2"
+    },
+    "env_keys": [
+      "NWB_AGY_CLI",
+      "NWB_AGY_HOME"
+    ]
+  },
+  "collected": {
+    "started_at": "2026-12-28T03:53:01Z",
+    "finished_at": "2026-12-28T03:58:06Z",
+    "revision": "687bebf1",
+    "nwb_version": "0.1.0"
+  }
+}

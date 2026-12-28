@@ -1,0 +1,138 @@
+{
+  "settings_id": "31420fd732dc3a1a",
+  "track": "understanding",
+  "model": "kimi-k3.2-flash",
+  "vendor": "moonshot",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/010.mp4",
+  "media_sha256": "3170441f38dfc9f90b8c76e2221b2f3cefbcdff5feb6ef32c2a6fa57fcb4183b",
+  "item": "fried.010",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，自己选要看哪些时间点，可以多次调用）。只能用这个工具。整个视频一共只能看 14 帧，怎么分配由你决定，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了一样长的 7 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段，但不是全部）还被倒放了。各段第一帧和最后一帧的时间（段前是黑底字母卡）：A：0.60–1.54 秒；B：2.20–3.14 秒；C：3.80–4.74 秒；D：5.40–6.34 秒；E：7.00–7.94 秒；F：8.60–9.54 秒；G：10.20–11.14 秒。\n\n原片的第一段是 E。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "我会一次性取每段的首帧和末帧，共 14 帧，用相邻画面衔接判断顺序和倒放。{\"order\": \"EACFBDG\", \"reversed\": \"G\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 68.6,
+    "tools_used": [
+      "Loading mcp__clip__view_frames",
+      "clip.view_frames"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__clip__view_frames\"]}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0.6, 1.54, 2.2, 3.14, 3.8, 4.74, 5.4, 6.34, 7, 7.94, 8.6, 9.54, 10.2, 11.14]}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      }
+    ],
+    "session": "session_38bcbdd5-bcb2-46ec-889c-7a73a39914c8",
+    "usage": null,
+    "tokens": {
+      "input": 45634,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 5263,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3.2-flash",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3.2-flash",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 21287 / 1048576 tokens (2%)\nSession total: 45634 input, 5263 output",
+      "usage": {
+        "inputTokens": 45634,
+        "outputTokens": 5263
+      }
+    },
+    "tokens_source": "usage-command",
+    "views": [
+      {
+        "times": [
+          0.6,
+          1.54,
+          2.2,
+          3.14,
+          3.8,
+          4.74,
+          5.4,
+          6.34,
+          7,
+          7.94,
+          8.6,
+          9.54,
+          10.2,
+          11.14
+        ],
+        "frames": [
+          0.6,
+          1.534,
+          2.2,
+          3.134,
+          3.8,
+          4.734,
+          5.4,
+          6.334,
+          7.0,
+          7.934,
+          8.6,
+          9.534,
+          10.2,
+          11.134
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v2"
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-28T02:46:22Z",
+    "finished_at": "2026-12-28T02:47:31Z",
+    "revision": "5d2d8cbc",
+    "nwb_version": "0.1.0"
+  }
+}

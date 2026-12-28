@@ -1,0 +1,147 @@
+{
+  "settings_id": "bc5c24634a8ec851",
+  "track": "understanding",
+  "model": "sonnet-5.6",
+  "vendor": "anthropic",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/012.mp4",
+  "media_sha256": "653e1d1fc06432dd93924361095e98063b9e798a7fe3fb71180ed7cfb9dc08db",
+  "item": "fried.012",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，自己选要看哪些时间点，可以多次调用）。只能用这个工具。整个视频一共只能看 10 帧，怎么分配由你决定，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了一样长的 5 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段，但不是全部）还被倒放了。各段第一帧和最后一帧的时间（段前是黑底字母卡）：A：0.60–1.27 秒；B：1.94–2.60 秒；C：3.27–3.94 秒；D：4.60–5.27 秒；E：5.94–6.60 秒。\n\n原片的第一段是 C。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "画面糊到只能辨认色块，下面的结果是**低把握的推测**。我把 10 帧全用在 5 段各自的首尾帧上。\n\n- **A 和 E 相邻**：A 的首帧和 E 的尾帧很像，都是浅蓝白色调，底部有竖条纹。这是相对最可靠的一条。\n- **C 接 E**：C 的首帧和 E 的首帧都有蓝天和偏右的橙色主体。按此衔接，作为原片开头的 C 应是倒放的。\n- **D 接 B**：D 的首帧和 B 的首帧都是张大嘴的画面，背景带深蓝色。按此衔接，D 应是倒放的，B 在最后。\n- **A 接 D**：这一处主要靠排除法得出，画面上的依据最弱。\n\n推测的原片顺序是 C → E → A → D → B，其中 C 和 D 倒放。\n\n{\"order\": \"CEADB\", \"reversed\": \"CD\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-6",
+    "client": "claude-code 2.1.335",
+    "seconds": 29.0,
+    "turns": 2,
+    "tokens": {
+      "input": 5176,
+      "cached_input": 1715,
+      "cache_write": 3457,
+      "output": 3085,
+      "reasoning": null
+    },
+    "resolved_model": "claude-sonnet-5-6",
+    "cost_usd_reported": 0.0450841,
+    "tools_used": [
+      "mcp__clip__view_frames"
+    ],
+    "cost_usd": 0.0450841,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 3457,
+      "cache_read_input_tokens": 1715,
+      "output_tokens": 3085,
+      "output_tokens_details": {
+        "thinking_tokens": 2645
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3457,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2872,
+          "cache_read_input_tokens": 1715,
+          "cache_creation_input_tokens": 1742,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1742
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "views": [
+      {
+        "times": [
+          0.6,
+          1.27,
+          1.94,
+          2.6,
+          3.27,
+          3.94,
+          4.6,
+          5.27,
+          5.94,
+          6.6
+        ],
+        "frames": [
+          0.6,
+          1.267,
+          1.934,
+          2.6,
+          3.267,
+          3.934,
+          4.6,
+          5.267,
+          5.934,
+          6.6
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-sonnet-5-6",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__clip__view_frames",
+      "--permission-mode",
+      "dontAsk"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v2"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-28T03:30:14Z",
+    "finished_at": "2026-12-28T03:30:43Z",
+    "revision": "5d2d8cbc+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

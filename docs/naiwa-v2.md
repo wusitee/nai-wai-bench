@@ -17,12 +17,13 @@ MCP tool, `view_frames(times)` (`src/nwb/clip_mcp.py`). It returns the frames sh
 counts every returned frame, repeats included, against the clip's total budget. The prompt gives the times of the first
 and last frame of every piece or round. The budget keeps the conditions equal, limits cost, and makes choosing the frames part of the task.
 
-Models need image input and an MCP-capable client: the `codex`, `claude`, `acp`, and `pi` backends.
-`nwb list --suite naiwa-v2` prints them. Other tools stay blocked, as described in [Backends and models](backends.md).
-An answer is excluded when the model called another tool, unless the runner turned that call down before it ran, and
-when its record of viewed frames is missing or over the budget. Only the ACP backend can tell that a call was turned
-down; elsewhere any other call excludes the answer. Kimi Code and Antigravity store returned frames as files;
-reopening the files of the same session is allowed because the frames were already counted.
+Models need image input and an MCP-capable client: the `codex`, `claude`, `acp`, and `pi` backends. `nwb list --suite
+naiwa-v2` prints them. Other tools stay blocked, as described in [Backends and models](backends.md). An answer is
+excluded when the model called another tool, unless the runner turned that call down before it ran, and when its
+record of viewed frames is missing or over the budget. Excluded clips are collected again; that depends only on the
+tool record, never on the score. Only the ACP backend can tell that a call was turned down; elsewhere any other call
+excludes the answer. Kimi Code and Antigravity store returned frames as files; reopening the files of the same session
+is allowed because the frames were already counted.
 
 ## Collect and score
 

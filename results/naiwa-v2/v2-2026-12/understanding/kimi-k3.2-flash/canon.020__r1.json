@@ -1,0 +1,139 @@
+{
+  "settings_id": "31420fd732dc3a1a",
+  "track": "understanding",
+  "model": "kimi-k3.2-flash",
+  "vendor": "moonshot",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/020.mp4",
+  "media_sha256": "a0ed74c760a59affce19bd1cb4c9010ca786166329b765c19744b92bcdfcf46c",
+  "item": "canon.020",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，自己选要看哪些时间点，可以多次调用）。只能用这个工具。整个视频一共只能看 6 帧，怎么分配由你决定，重复看也算，所以先想好看哪里。\n\n视频分成 3 关，各关第一帧和最后一帧的时间：1：0.60–3.54 秒；2：4.20–7.14 秒；3：7.80–10.74 秒（关前是黑底数字卡）。每关把同一段画面放成两行三列的六格，六格动作完全一样，只是先后错开：最早的一格先跳，其余各格依次比前一格晚 0.4 秒（6 帧）。每格里可能有一只或多只奶蛙。各格按从左到右、从上到下编号为 1 到 6。有几关的画质可能很糊。\n\n每关按从最早到最晚写出六个格子编号，连写成六位数字。键是关卡号。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"1\": \"六位编号\", \"2\": \"六位编号\", \"3\": \"六位编号\"}",
+  "images": [],
+  "answer": "{\"1\": \"562143\", \"2\": \"456132\", \"3\": \"421536\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 295.3,
+    "tools_used": [
+      "Loading mcp__clip__view_frames",
+      "clip.view_frames",
+      "clip.view_frames"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__clip__view_frames\"]}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [2.07, 5.67, 9.27]}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [2.467, 6.067, 9.667]}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      }
+    ],
+    "session": "session_bd3c743a-f2b1-41fd-b7d4-a23678fb3003",
+    "usage": null,
+    "tokens": {
+      "input": 62760,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 44201,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3.2-flash",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3.2-flash",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 60777 / 1048576 tokens (6%)\nSession total: 62760 input, 44201 output",
+      "usage": {
+        "inputTokens": 62760,
+        "outputTokens": 44201
+      }
+    },
+    "tokens_source": "usage-command",
+    "views": [
+      {
+        "times": [
+          2.07,
+          5.67,
+          9.27
+        ],
+        "frames": [
+          2.067,
+          5.667,
+          9.267
+        ]
+      },
+      {
+        "times": [
+          2.467,
+          6.067,
+          9.667
+        ],
+        "frames": [
+          2.467,
+          6.067,
+          9.667
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v2"
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-28T02:53:47Z",
+    "finished_at": "2026-12-28T02:58:43Z",
+    "revision": "5d2d8cbc",
+    "nwb_version": "0.1.0"
+  }
+}

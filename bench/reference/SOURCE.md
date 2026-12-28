@@ -80,3 +80,10 @@ Sources were checked on 2026-10-22. No images were synthesized for this suite. O
 of the community remixes remains unknown; collection operators are not assumed to be the creators,
 and the collections are not claimed to be independent. Labels are provisional annotations of these
 specific images, not verified inner emotions or assertions about every image in a meme family.
+
+## Naiwa v2 clips
+
+The 24 clips under `bench/naiwa-v2/` are edited from community GIFs pinned in
+[`source-index.json`](../frontend-v1/source-index.json). [`cases.json`](../naiwa-v2/cases.json) names the source of
+every clip, and [`prepare_clips.py`](../../scripts/prepare_clips.py) records the edits. Original authorship is unknown.
+The clips are included for non-commercial research.

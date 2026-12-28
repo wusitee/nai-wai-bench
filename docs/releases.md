@@ -43,6 +43,12 @@ Kimi K3.2 Flash has no Visual detail rank and no NaiWai Index. Moonshot's servic
 The block is not specific to this model: on 2026-12-27 the same image was also rejected 3/3 for Kimi K3 and Kimi K3.1 Pro
 (`results/naihub-v1/kimi-014-recheck`), whose ranked October answers predate it.
 
+The Naiwa v2 run has one answer per clip from GPT-6.3-Astra, GPT-6.2-Astra, GPT-6.2-Sol, GPT-6.1-Sol, Claude Opus 5.6,
+Claude Sonnet 5.6, Gemini 4 Neon, and Kimi K3.2 Flash, all at high effort. One answer was collected twice: Kimi's client
+listed its own session folder on clip 011 without asking the runner, which excludes an answer whether or not it is
+right. The excluded answer was right; the second, which counts, is wrong. The run's collection log also names Claude Sonnet 5.5,
+which Sonnet 5.6 replaces, and Kimi K3 and Kimi K3.1 Pro, whose collection was not finished; none of them is included.
+
 The Fable, egg-alpha, GLM-5.3-Flash, both Qwen4-Max, both GPT-6.2, and all rows added in `rel-0.1-naihub-with-2026-12` have three repetitions per image, averaged
 within each image. egg-alpha's vendor is undisclosed, so judge independence from Opus 5.5 cannot be confirmed; its label says
 "likely Qwen 4" from the tokenizer evidence in [backends](backends.md#tokenrhythm-egg-alpha-hy4-glm-54).

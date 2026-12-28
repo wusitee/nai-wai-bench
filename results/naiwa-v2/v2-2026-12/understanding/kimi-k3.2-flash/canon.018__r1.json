@@ -1,0 +1,139 @@
+{
+  "settings_id": "31420fd732dc3a1a",
+  "track": "understanding",
+  "model": "kimi-k3.2-flash",
+  "vendor": "moonshot",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/018.mp4",
+  "media_sha256": "9b60cc7f0033f9c98cb8c62c9cd87393491f9e0fceab15ce744a552a35284dac",
+  "item": "canon.018",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，自己选要看哪些时间点，可以多次调用）。只能用这个工具。整个视频一共只能看 6 帧，怎么分配由你决定，重复看也算，所以先想好看哪里。\n\n视频分成 3 关，各关第一帧和最后一帧的时间：1：0.60–3.54 秒；2：4.20–7.14 秒；3：7.80–10.74 秒（关前是黑底数字卡）。每关把同一段画面放成两行三列的六格，六格动作完全一样，只是先后错开：最早的一格先跳，其余各格依次比前一格晚 0.4 秒（6 帧）。每格里可能有一只或多只奶蛙。各格按从左到右、从上到下编号为 1 到 6。有几关的画质可能很糊。\n\n每关按从最早到最晚写出六个格子编号，连写成六位数字。键是关卡号。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"1\": \"六位编号\", \"2\": \"六位编号\", \"3\": \"六位编号\"}",
+  "images": [],
+  "answer": "我先看第 1 关的两个时间点，了解跳跃动作的节奏和各格错开的情况，再分配剩下的 4 帧。第 1 关两帧的间隔正好是 0.4 秒（等于相邻两格的时差），可以用来做姿态匹配。剩下 4 帧我按同样间隔分给第 2、3 关，放在各关中段附近。{\"1\": \"145326\", \"2\": \"136542\", \"3\": \"513624\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 428.1,
+    "tools_used": [
+      "Loading mcp__clip__view_frames",
+      "clip.view_frames",
+      "clip.view_frames"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__clip__view_frames\"]}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [1.4, 1.8]}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [5.4, 5.8, 9, 9.4]}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      }
+    ],
+    "session": "session_66013129-15a3-46ea-a2ba-8fb921852782",
+    "usage": null,
+    "tokens": {
+      "input": 69702,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 68629,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3.2-flash",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3.2-flash",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 85195 / 1048576 tokens (8%)\nSession total: 69702 input, 68629 output",
+      "usage": {
+        "inputTokens": 69702,
+        "outputTokens": 68629
+      }
+    },
+    "tokens_source": "usage-command",
+    "views": [
+      {
+        "times": [
+          1.4,
+          1.8
+        ],
+        "frames": [
+          1.4,
+          1.8
+        ]
+      },
+      {
+        "times": [
+          5.4,
+          5.8,
+          9,
+          9.4
+        ],
+        "frames": [
+          5.4,
+          5.8,
+          9.0,
+          9.4
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v2"
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-28T02:51:32Z",
+    "finished_at": "2026-12-28T02:58:40Z",
+    "revision": "5d2d8cbc",
+    "nwb_version": "0.1.0"
+  }
+}

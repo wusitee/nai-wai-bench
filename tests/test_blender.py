@@ -582,7 +582,7 @@ def test_acp_mcp_isolation_mode_enforcement_and_usage_precedence(tmp_path):
     conn.allow_tools = False
     conn.allowed_mcp_map = allowed_map
     conn.updates = [{"sessionUpdate": "tool_call", "toolCallId": "exec1", "title": "mcp__nwb_blender__write_scene", "kind": "execute"}]
-    conn.permissions = []
+    conn.permissions, conn.refused = [], set()
     options = [{"optionId": "allow", "kind": "allow_once"}, {"optionId": "reject", "kind": "reject_once"}]
 
     # Allowed server-qualified MCP tool is approved and normalized (including Antigravity's `name` field).
