@@ -7,18 +7,19 @@ restarted or second server shares the budget. Requires `ffmpeg` and `ffprobe`.
 
 import argparse
 import base64
-import fcntl
 import json
+import math
 import subprocess
 import sys
 from fractions import Fraction
 from pathlib import Path
 
 from nwb import __version__
+from nwb.frontend_render import _lock, _unlock
 
 SERVER = "clip"
 TOOL = "view_frames"
-PROTOCOL = "clip-frames-v1"  # part of the collection settings; change it when the tool's behaviour changes
+PROTOCOL = "clip-frames-v2"  # part of the collection settings; change it when the tool's behaviour changes
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
@@ -52,19 +53,25 @@ class Clip:
         if not isinstance(times, list) or not times:
             raise ValueError("times must be a list of numbers")
         wanted = [min(self.count - 1, max(0, int(float(t) * self.rate + 1e-6))) for t in times]
-        with self.audit.open("a", encoding="utf-8") as f:
-            fcntl.flock(f, fcntl.LOCK_EX)  # reserve the frames before another server can count them
-            left = self.budget - sum(len(view["frames"]) for view in views(self.audit))
-            wanted = wanted[:max(0, left)]
-            if wanted:
-                f.write(json.dumps({"times": times, "frames": [round(i / self.rate, 3) for i in wanted]}) + "\n")
         text = lambda value: {"type": "text", "text": value}
-        if not wanted:
-            return [text("No frames left. Answer now.")]
-        pictures = self._decode(sorted(set(wanted)))
+        # Another server of the same session must not count the budget while this one is using it.
+        with self.audit.with_suffix(".lock").open("a") as lock:
+            _lock(lock)
+            try:
+                left = self.budget - sum(len(view["frames"]) for view in views(self.audit))
+                wanted = wanted[:max(0, left)]
+                if not wanted:
+                    return [text("No frames left. Answer now.")]
+                pictures = self._decode(sorted(set(wanted)))
+                # Rounded up, so that asking for a returned time gives the same frame.
+                shown = [math.ceil(i * 1000 / self.rate - 1e-6) / 1000 for i in wanted]
+                with self.audit.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps({"times": times, "frames": shown}) + "\n")
+            finally:
+                _unlock(lock)
         content = []
-        for i in wanted:
-            content += [text(f"Frame at {i / self.rate:.3f} s"),
+        for i, moment in zip(wanted, shown):
+            content += [text(f"Frame at {moment:.3f} s"),
                         {"type": "image", "mimeType": "image/png", "data": base64.b64encode(pictures[i]).decode()}]
         return [*content, text(f"{left - len(wanted)} frames left.")]
 

@@ -8,7 +8,7 @@ affect the NaiWai Index.
 |---|---|---|---|---|
 | `recut` 剪辑师 | 001–008 | Cut into 5–7 equal pieces, shuffled, some pieces reversed | Original order and the reversed pieces | 2 × pieces |
 | `fried` 包浆剪辑师 | 009–016 | The same, then shrunk to 28 pixels, grained, and saved as JPEG three times | The same; the prompt names the first piece | 2 × pieces |
-| `offbeat` 谁慢半拍 | 017–024 | Six rounds of nine identical dancers, one of them 2/15 s late; 021–024 are degraded | The late position in every round | 6 |
+| `offbeat` 谁慢半拍 | 017–024 | Six rounds of nine copies of one dance, one of them 2/15 s late; 021–024 are degraded | The late position in every round | 6 |
 
 ## The shared frame viewer
 

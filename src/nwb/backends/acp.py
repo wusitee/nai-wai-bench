@@ -14,7 +14,6 @@ import sys
 import tempfile
 import threading
 import time
-from collections import Counter
 from pathlib import Path
 
 from nwb.backends import (MCP_FILE_READ, BackendError, Request, Response, audit_calls, image_instruction, neutral_inputs,
@@ -105,7 +104,7 @@ def _unmatched_tool_label(tool_call: dict, allowed_map: dict[str, str]) -> str:
     return raw
 
 
-_GATE_LOG = ".agents/denied.txt"  # the names of the calls that the gate turned down
+_GATE_LOG = ".agents/denied.jsonl"  # the calls that the gate turned down
 _ANTIGRAVITY_GATE = r"""
 import json, re, sys
 from pathlib import Path
@@ -124,10 +123,10 @@ try:
         elif path.suffix == ".json" and path.parent.parent == session.parents[1] / "mcp":
             allowed = f"{path.parent.name}.{path.stem}" in ALLOWED
 except Exception:
-    name, allowed = "", False
+    name, args, allowed = "", {}, False
 if not allowed:
     with open(LOG, "a", encoding="utf-8") as f:
-        f.write(json.dumps(name)[1:-1] + "\n")
+        f.write(json.dumps({"name": name, "args": args}) + "\n")
 print(json.dumps({"decision": "allow"} if allowed else
                  {"decision": "deny", "reason": f"Tool {name!r} is disabled in nwb MCP mode"}))
 """
@@ -720,13 +719,19 @@ def summarize(updates: list[dict], perm_events: list[tuple[int, dict]] | None = 
 
 def mark_refused(calls: list[dict], refused: set[str], gate_log: Path) -> None:
     """Set `refused` on failed calls that were turned down before they ran, by our permission reply or by the gate."""
-    denied = Counter(gate_log.read_text(encoding="utf-8").splitlines() if gate_log.is_file() else ())
+    lines = gate_log.read_text(encoding="utf-8").splitlines() if gate_log.is_file() else []
+    denied = [(d["name"], d["args"]) for d in map(json.loads, lines)]
     for call in calls:
         if call.get("status") != "failed":
             continue
-        by_gate = denied[str(call.get("name"))] > 0
-        denied[str(call.get("name"))] -= by_gate
-        if by_gate or call.get("toolCallId") in refused:
+        args = call.get("args") or call.get("rawInput")
+        args = args if isinstance(args, dict) else {}
+        # The client may add or drop arguments between the gate and its report, so compare the shared ones.
+        match = next((d for d in denied if d[0] == call.get("name") and (args.keys() & d[1].keys() or args == d[1])
+                      and all(args[k] == d[1][k] for k in args.keys() & d[1].keys())), None)
+        if match:
+            denied.remove(match)
+        if match or call.get("toolCallId") in refused:
             call["refused"] = True
 
 

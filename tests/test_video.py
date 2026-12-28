@@ -20,7 +20,7 @@ ALLOWED = _build_acp_allowed_map([McpServer("clip", ["python3"])], ["clip.view_f
 
 
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs FFmpeg")
-def test_frame_tool_enforces_one_budget_across_calls_and_restarts(tmp_path):
+def test_frame_tool_enforces_one_budget_across_calls_and_restarts(tmp_path, monkeypatch):
     item = load_bench(find_root(), VIDEO_SUITE).items[0]
     audit = tmp_path / "audit.jsonl"
 
@@ -31,9 +31,9 @@ def test_frame_tool_enforces_one_budget_across_calls_and_restarts(tmp_path):
                                "--audit", str(audit)], input="\n".join(lines), text=True, capture_output=True, check=True)
         return [json.loads(line)["result"] for line in proc.stdout.splitlines()]
 
-    first, again, bad = ask([1, item.spans[0][1]], [1.01], "x")
+    first, again, bad = ask([1, 1.734], [1.01], "x")
     assert [c["text"] for c in first["content"] if c["type"] == "text"] == [
-        "Frame at 1.000 s", f"Frame at {int(item.spans[0][1] * 15) / 15:.3f} s", "3 frames left."]
+        "Frame at 1.000 s", "Frame at 1.734 s", "3 frames left."]
     pictures = [base64.b64decode(c["data"]) for c in first["content"] if c["type"] == "image"]
     assert all(p.startswith(clip_mcp.PNG) for p in pictures) and pictures[0] != pictures[1]
     assert again["content"][-1]["text"] == "2 frames left." and bad["isError"]
@@ -44,6 +44,12 @@ def test_frame_tool_enforces_one_budget_across_calls_and_restarts(tmp_path):
     assert sum(c["type"] == "image" for c in over["content"]) == 2 and "image" not in str(empty)
     assert clip.view([1]) == empty["content"]
     assert [len(v["frames"]) for v in clip_mcp.views(audit)] == [2, 1, 2]
+    # Frames that could not be shown are not counted as viewed.
+    roomy = clip_mcp.Clip(item.media, 9, audit)
+    monkeypatch.setattr(roomy, "_decode", lambda numbers: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        roomy.view([1])
+    assert len(clip_mcp.views(audit)) == 3
 
 
 def test_antigravity_opens_only_files_of_the_allowed_tool(tmp_path):
@@ -66,7 +72,7 @@ def test_antigravity_opens_only_files_of_the_allowed_tool(tmp_path):
                               input=json.dumps({"artifactDirectoryPath": str(session), "toolCall": {"name": name, "args": args}}))
         assert json.loads(hook.stdout)["decision"] == ("allow" if permitted else "deny"), args
         # Only a call that the gate turned down is marked; one that failed while running may have returned something.
-        failed = [{"name": name, "status": "failed"} for _ in range(2)]
+        failed = [{"name": name, "status": "failed", "rawInput": a} for a in (args, {**args, "Path": "/x", "CommandLine": "/x"})]
         mark_refused(failed, set(), tmp_path / _GATE_LOG)
         assert [c.get("refused", False) for c in failed] == [not permitted, False]
         (tmp_path / _GATE_LOG).unlink(missing_ok=True)

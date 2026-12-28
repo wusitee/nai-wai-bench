@@ -6,7 +6,7 @@ Software releases use semantic versions; suite ids version the evaluation panels
 ## Unreleased
 
 - Add Naiwa v2 (`--suite naiwa-v2`): 24 silent clips in three games (restore a cut-up clip, the same with a degraded
-  picture, find the dancer who is late). Every model watches through the same frame viewer with a fixed frame budget,
+  picture, find the copy that is late). Every model watches through the same frame viewer with a fixed frame budget,
   and the edit fixes the key, so scoring is local. The ranking stays outside the NaiWai Index. Releases now select a run
   of this suite and publish it as the playable Clips page. See [the suite documentation](docs/naiwa-v2.md).
 - Add `agent_command` for ACP models whose usual command turns MCP tools off, and support MCP calls in Antigravity 1.6.

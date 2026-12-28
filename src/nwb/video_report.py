@@ -17,7 +17,7 @@ PROJECTS = {
         "The same game after shrinking the picture to 28 pixels, adding grain, and compressing it three times. "
         "The first piece is given.")),
     "offbeat": (("谁慢半拍", "Who is off the beat?"), (
-        "九只一样的奶蛙一起跳舞，有一只慢 0.13 秒。每段六关，后四段是包浆画质。",
+        "同一段舞同时放九格，有一格慢 0.13 秒。每段六关，后四段是包浆画质。",
         "Nine copies dance in sync, except one that is 0.13 s late. Six rounds per clip; the last four clips are "
         "deep-fried.")),
 }
