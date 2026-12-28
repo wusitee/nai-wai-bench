@@ -17,9 +17,9 @@ PROJECTS = {
         "The same game after shrinking the picture to 28 pixels, adding grain, and compressing it three times. "
         "The first piece is given.")),
     "canon": (("谁先跳", "Who leads?"), (
-        "同一段舞放成六格，每格比前一格晚 0.4 秒。按从早到晚写出六个格子的编号。每段三关，后四段是包浆画质。",
-        "Six copies of one dance, each 0.4 s later than the one before. List the six positions from first to last. Three "
-        "rounds per clip; the last four clips are deep-fried.")),
+        "同一段舞放成六格，每格比前一格晚 0.4 秒。按从早到晚写出六个格子的编号（从左到右、从上到下是 1 到 6）。每段三关，后四段是包浆画质。",
+        "Six copies of one dance, each 0.4 s later than the one before. List the six positions from first to last, "
+        "numbered 1 to 6 from left to right and top to bottom. Three rounds per clip; the last four clips are deep-fried.")),
 }
 FIELDS = {"order": ("顺序", "Order"), "reversed": ("倒放", "Reversed")}
 
@@ -32,7 +32,7 @@ STYLE = """
 .reel pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);max-height:220px;overflow:auto}
 .reel .hint{margin:10px 14px 0}
 .reel form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:12px 12px 0}
-.reel label{font:12px/2 var(--mono);color:var(--muted)}.reel label.wide{grid-column:span 3}
+.reel label{font:12px/2 var(--mono);color:var(--muted)}.reel label.wide{grid-column:span 3}.reel label.mid{grid-column:span 2}
 .reel input{width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--line-2);border-radius:6px;
 background:var(--elev);color:var(--fg);font:600 14px var(--mono);text-transform:uppercase}
 .reel input[data-hit=true]{background:#cdedd4;color:#111}.reel input[data-hit=false]{background:#ffd7cc;color:#111}
@@ -77,7 +77,7 @@ def _seen(item: UnderstandingItem, views: list[dict]) -> str:
 
 
 def _card(item: UnderstandingItem, url: str, samples: list[dict], label) -> str:
-    wide = " class=wide" if "order" in item.answers else ""
+    wide = " class=wide" if "order" in item.answers else " class=mid"
     fields = "".join(
         f"<label{wide}>{bie(FIELDS[k]) if k in FIELDS else k}"
         f"<input name='{k}' required autocomplete=off data-key='{escape(v)}'></label>" for k, v in item.answers.items())
@@ -119,10 +119,10 @@ def render(bench: Bench, run: str, scores: dict, asset, *, repo_url=None, bundle
     out = [site._head(*site.VIDEO_NAME), f"<style>{STYLE}</style>", site._header(bench.suite, links, suite_tabs),
            f"<h1>{bie(site.VIDEO_NAME, True)}</h1><p class=lede>" + bi(
                "24 段无声奶蛙短片，三种玩法。答案由剪辑决定，不需要评审。每个模型都用同一个看帧工具，"
-               "而且一共只能看很少几帧，平均每一小段一两帧。先自己试试，再展开答案。",
+               "而且一共只能看很少几帧，平均每一小段两帧。先自己试试，再展开答案。",
                "24 silent clips and three games. The edit itself fixes every answer, so no judge is needed. Every "
-               "model uses the same frame viewer with a small total budget, one or two frames per piece on average. Try "
-               "it before you open the key."),
+               "model uses the same frame viewer with a small total budget, two frames per piece or round on average. "
+               "Try it before you open the key."),
            f"</p><span class=badge>v2</span> <code>{escape(run)}</code> · "
            + bi("独立排名，不计入奶蛙指数。", "Ranked separately from the NaiWai Index.")]
     by_item, by_cell = defaultdict(list), defaultdict(list)

@@ -196,13 +196,10 @@ def follows(before, after, order, gap=GAP):
     """Whether two frames LAG apart are enough to see who follows whom."""
     then, now = ([sheet.crop((c % 3 * CELL, c // 3 * CELL, (c % 3 + 1) * CELL, (c // 3 + 1) * CELL)) for c in order]
                  for sheet in (before, after))
-    for a, pose in enumerate(then):
-        apart = [distance(pose, other) for other in now]
-        # The last dancer has no follower; any other must match only its own.
-        own = apart.pop(a + 1) if a + 1 < len(order) else 0
-        if min(apart) - own < gap:
-            return False
-    return True
+    apart = [[distance(pose, other) for other in now] for pose in then]
+    own = [apart[a].pop(a + 1) for a in range(len(order) - 1)]  # every dancer but the last has a follower
+    # Without the second test, a rotated order could look as good when the picture is degraded.
+    return all(min(others) - match >= gap for others, match in zip(apart, own)) and min(apart[-1]) > max(gap, *own)
 
 
 def decode(path, size):
