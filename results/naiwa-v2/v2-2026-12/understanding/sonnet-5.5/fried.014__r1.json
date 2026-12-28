@@ -1,0 +1,170 @@
+{
+  "settings_id": "226d745b591d92c4",
+  "track": "understanding",
+  "model": "sonnet-5.5",
+  "vendor": "anthropic",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/014.mp4",
+  "media_sha256": "1ff7285fb001398a3ae3e8ac6504e25291214d94426c47f2516f298f5729ebae",
+  "item": "fried.014",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 10 帧，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了 5 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段）还被倒放了。各段的位置（段前是黑底字母卡）：A：0.60–2.07 秒；B：2.67–4.00 秒；C：4.60–6.07 秒；D：6.67–8.00 秒；E：8.60–9.93 秒。\n\n原片的第一段是 A。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "我只能看 10 帧，而且画面很糊，所以下面是按相邻段首尾帧的相似度猜的，把握不大。\n\n- 我先把每段的首尾各看一帧。A、B、E 里右下角有一个发亮的方块，C、D 里没有。原片第一段是 A，所以我把有方块的段放前面，没有方块的放后面。\n- A 的末帧和 B 的 3.47 秒帧很像：亮点都在头部，右下方块也相近。这说明 B 的 3.47 秒帧更可能是它的开头，所以我判断 B 是倒放。\n- 倒放的 B 结束时，蛙在画面中央，右边有亮方块。这和 E 的开头帧几乎一样，所以 E 接在 B 后面。\n- E 的末帧里，蛙头在上方偏右，和 C 的开头帧相近，所以 C 接在 E 后面。\n- D 放最后。C 和 D 的衔接最弱，这一步最不确定。\n\n最终顺序是 A、B、E、C、D，倒放的只有 B。\n\n{\"order\": \"ABECD\", \"reversed\": \"B\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 33.7,
+    "turns": 6,
+    "tokens": {
+      "input": 6551,
+      "cached_input": 1870,
+      "cache_write": 4677,
+      "output": 3650,
+      "reasoning": null
+    },
+    "resolved_model": "claude-sonnet-5-5",
+    "cost_usd_reported": 0.055710300000000004,
+    "tools_used": [
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames"
+    ],
+    "cost_usd": 0.055710300000000004,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 4677,
+      "cache_read_input_tokens": 1870,
+      "output_tokens": 3650,
+      "output_tokens_details": {
+        "thinking_tokens": 2754
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 4677,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2644,
+          "cache_read_input_tokens": 1870,
+          "cache_creation_input_tokens": 2807,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2807
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "views": [
+      {
+        "start": 0.65,
+        "end": 2.05,
+        "fps": 1.1,
+        "frames": [
+          0.6,
+          1.533
+        ]
+      },
+      {
+        "start": 2.7,
+        "end": 3.98,
+        "fps": 1.3,
+        "frames": [
+          2.667,
+          3.467
+        ]
+      },
+      {
+        "start": 4.65,
+        "end": 6.05,
+        "fps": 1.1,
+        "frames": [
+          4.6,
+          5.533
+        ]
+      },
+      {
+        "start": 6.7,
+        "end": 7.98,
+        "fps": 1.3,
+        "frames": [
+          6.667,
+          7.467
+        ]
+      },
+      {
+        "start": 8.65,
+        "end": 9.9,
+        "fps": 1.3,
+        "frames": [
+          8.6,
+          9.4
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-sonnet-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__clip__view_frames",
+      "--permission-mode",
+      "dontAsk"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:19:02Z",
+    "finished_at": "2026-12-27T23:19:35Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

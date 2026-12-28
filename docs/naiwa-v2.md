@@ -60,6 +60,8 @@ every clip. Another FFmpeg version may encode different bytes.
 
 - 24 clips are few. Models a few clips apart are not reliably different, and the strongest models are close to
   the ceiling on the clean clips.
+- Frame budgets and the degraded sources were adjusted after trial answers from several of the listed models. The published
+  answers were collected afterwards on the final clips, but the difficulty is not independent of those models.
 - The games test motion and careful looking, not knowledge of the meme.
 - The clips have no sound. Only some of the clients accept audio, so sound could not be tested under equal conditions.
 - The frame viewer measures reasoning over chosen stills. It says nothing about a model's native video input.

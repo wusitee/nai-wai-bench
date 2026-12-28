@@ -1,0 +1,45 @@
+{
+  "settings_id": "1b78a5ce524bb4b5",
+  "track": "understanding",
+  "model": "kimi-k3.1-pro",
+  "vendor": "moonshot",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/024.mp4",
+  "media_sha256": "4d2d8343d7d21eb101621657131a2f7810ef2872e4353daa5450fd2fe42c802b",
+  "item": "offbeat.024",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 6 帧，重复看也算，所以先想好看哪里。\n\n视频分成 6 关：1：0.60–3.60 秒；2：4.20–7.20 秒；3：7.80–10.80 秒；4：11.40–14.40 秒；5：15.00–18.00 秒；6：18.60–21.60 秒（关前是黑底数字卡）。每关里九只一模一样的奶蛙排成三行三列一起跳舞，其中八只完全同步，有一只始终慢一点点（不到 0.3 秒）。位置按从左到右、从上到下编号为 1 到 9。有几关的画质可能很糊。\n\n每关慢半拍的是几号？键是关卡号，值是位置编号。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"1\": \"位置编号\", \"2\": \"位置编号\", \"3\": \"位置编号\", \"4\": \"位置编号\", \"5\": \"位置编号\", \"6\": \"位置编号\"}",
+  "images": [],
+  "error": "BackendError: ACP session/prompt failed: {\"code\": -32603, \"message\": \"You've reached your 5-hour usage limit. Your quota will reset when the current 5-hour window ends. To continue now, purchase extra usage or upgrade your plan: https://www.kimi.com/settings/subscription?tab=quota\", \"data\": {\"code\": \"provider.api_error\"}} | stderr: {\"level\":\"warn\",\"msg\":\"acp: turn failed\",\"sessionId\":\"session_e3b5f7d9-6a0f-40e9-a3a6-e5f436078c24\",\"code\":\"provider.api_error\",\"error\":\"You've reached your 5-hour usage limit. Your quota will reset when the current 5-hour window ends. To continue now, purchase extra usage or upgrade your plan: https://www.kimi.com/settings/subscription?tab=quota\"}",
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.1-pro",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:40:09Z",
+    "finished_at": "2026-12-27T23:40:12Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "settings_id": "226d745b591d92c4",
+  "track": "understanding",
+  "model": "sonnet-5.5",
+  "vendor": "anthropic",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/011.mp4",
+  "media_sha256": "edf2c1e18e5ab5fdbee7873c912fd08802c0f31e59723de14b2adc7288d07b05",
+  "item": "fried.011",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 10 帧，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了 5 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段）还被倒放了。各段的位置（段前是黑底字母卡）：A：0.60–1.93 秒；B：2.53–3.87 秒；C：4.47–5.93 秒；D：6.53–7.87 秒；E：8.47–9.93 秒。\n\n原片的第一段是 E。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "我只能看到很糊的画面，所以这个顺序是按相邻段落首尾画面是否接得上来推的，没有逐段确认。\n\n- **D 接 C：** D 的结尾和 C 的开头都是上暗下绿的暗场景，所以我判断两段都是正放。\n- **C 接 B：** C 的结尾和 B 的开头都是紫色背景前的黄色小人，也能接上。\n- **B 接 A：** B 的结尾（青色上方、棕色主体）和 A 在 1.67 秒的画面最像，所以 A 要倒放，这样 A 的 1.67 秒才排在前面。\n- **E 接 D：** E 在 8.67 秒的画面（上方偏蓝、棕黄色、右下偏绿）和 D 的开头最像，所以 E 也要倒放。E 排第一是题目给定的。\n\n{\"order\": \"EDCBA\", \"reversed\": \"AE\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 21.9,
+    "turns": 2,
+    "tokens": {
+      "input": 6230,
+      "cached_input": 1868,
+      "cache_write": 4358,
+      "output": 2168,
+      "reasoning": null
+    },
+    "resolved_model": "claude-sonnet-5-5",
+    "cost_usd_reported": 0.039592100000000005,
+    "tools_used": [
+      "mcp__clip__view_frames"
+    ],
+    "cost_usd": 0.039592100000000005,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 4358,
+      "cache_read_input_tokens": 1868,
+      "output_tokens": 2168,
+      "output_tokens_details": {
+        "thinking_tokens": 1748
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 4358,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1427,
+          "cache_read_input_tokens": 1868,
+          "cache_creation_input_tokens": 2490,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2490
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "views": [
+      {
+        "start": 0.7,
+        "end": 9.93,
+        "fps": 1.0,
+        "frames": [
+          0.667,
+          1.667,
+          2.667,
+          3.667,
+          4.667,
+          5.667,
+          6.667,
+          7.667,
+          8.667,
+          9.667
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-sonnet-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__clip__view_frames",
+      "--permission-mode",
+      "dontAsk"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:18:29Z",
+    "finished_at": "2026-12-27T23:18:51Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "settings_id": "226d745b591d92c4",
+  "track": "understanding",
+  "model": "sonnet-5.5",
+  "vendor": "anthropic",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/015.mp4",
+  "media_sha256": "73cb2b337f7e39391540a40f43fdbaa532f191ed49d5ffea559fee0fbc8d94f6",
+  "item": "fried.015",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 10 帧，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了 5 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段）还被倒放了。各段的位置（段前是黑底字母卡）：A：0.60–3.13 秒；B：3.73–6.27 秒；C：6.87–9.53 秒；D：10.13–12.80 秒；E：13.40–15.93 秒。\n\n原片的第一段是 D。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "我只能看 10 帧，而且画面糊得厉害，所以下面的顺序是凭各段首尾画面的相似程度推出来的，不太有把握。\n\n- D 段末尾（12.67 秒）和 B 段末尾（6.2 秒）的画面很像：左边有深色物体，下方有黄色条纹。我据此认为 B 是倒放的。倒放后，B 显示的末尾就是原片里的开头，正好接在 D 后面。\n- B 段开头（3.73 秒）和 E 段开头（13.4 秒）很像：青蛙居中，脚是黄色的。倒放的 B 在原片里以这个画面结束，所以 E 接在 B 后面，E 是正放。\n- E 段末尾（15.8 秒）和 A 段开头（0.6 秒）很像：青蛙偏高，下方有粉白色，所以 A 接在 E 后面，也是正放。\n- A 段末尾（3.0 秒）和 C 段开头（6.87 秒）很像：青蛙在中间，下方有深色和亮点，所以 C 接在 A 后面，也是正放。\n\n原片顺序是 D、B（倒放）、E、A、C。\n\n{\"order\": \"DBEAC\", \"reversed\": \"B\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 20.8,
+    "turns": 11,
+    "tokens": {
+      "input": 11318,
+      "cached_input": 5712,
+      "cache_write": 5600,
+      "output": 2492,
+      "reasoning": null
+    },
+    "resolved_model": "claude-sonnet-5-5",
+    "cost_usd_reported": 0.0481865,
+    "tools_used": [
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames"
+    ],
+    "cost_usd": 0.0481865,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 5600,
+      "cache_read_input_tokens": 5712,
+      "output_tokens": 2492,
+      "output_tokens_details": {
+        "thinking_tokens": 1047
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 5600,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1061,
+          "cache_read_input_tokens": 3845,
+          "cache_creation_input_tokens": 1755,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1755
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "views": [
+      {
+        "start": 0.65,
+        "end": 1.65,
+        "fps": 0.5,
+        "frames": [
+          0.6
+        ]
+      },
+      {
+        "start": 3.05,
+        "end": 4.05,
+        "fps": 0.5,
+        "frames": [
+          3.0
+        ]
+      },
+      {
+        "start": 3.78,
+        "end": 4.78,
+        "fps": 0.5,
+        "frames": [
+          3.733
+        ]
+      },
+      {
+        "start": 6.2,
+        "end": 7.2,
+        "fps": 0.5,
+        "frames": [
+          6.2
+        ]
+      },
+      {
+        "start": 6.92,
+        "end": 7.92,
+        "fps": 0.5,
+        "frames": [
+          6.867
+        ]
+      },
+      {
+        "start": 9.45,
+        "end": 10.45,
+        "fps": 0.5,
+        "frames": [
+          9.4
+        ]
+      },
+      {
+        "start": 10.2,
+        "end": 11.2,
+        "fps": 0.5,
+        "frames": [
+          10.2
+        ]
+      },
+      {
+        "start": 12.7,
+        "end": 13.7,
+        "fps": 0.5,
+        "frames": [
+          12.667
+        ]
+      },
+      {
+        "start": 13.45,
+        "end": 14.45,
+        "fps": 0.5,
+        "frames": [
+          13.4
+        ]
+      },
+      {
+        "start": 15.85,
+        "end": 15.93,
+        "fps": 0.5,
+        "frames": [
+          15.8
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-sonnet-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__clip__view_frames",
+      "--permission-mode",
+      "dontAsk"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:19:14Z",
+    "finished_at": "2026-12-27T23:19:35Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

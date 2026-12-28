@@ -1,0 +1,180 @@
+{
+  "settings_id": "226d745b591d92c4",
+  "track": "understanding",
+  "model": "sonnet-5.5",
+  "vendor": "anthropic",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/002.mp4",
+  "media_sha256": "15e62854235283fc26a85e10c064478f8da4f7195e371ae759074e2a2ff073fa",
+  "item": "recut.002",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 12 帧，重复看也算，所以先想好看哪里。\n\n这个视频原本是一段连续的奶蛙短片。它被切成了 6 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段）还被倒放了。各段的位置（段前是黑底字母卡）：A：0.60–2.33 秒；B：2.93–4.67 秒；C：5.27–7.00 秒；D：7.60–9.33 秒；E：9.93–11.73 秒；F：12.33–14.13 秒。\n\norder 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "我每段只看了开头和结尾两帧，所以这个顺序是推断出来的，没有逐帧核对。\n\n- **E→C→B：** E 开头是平静状态，玻璃杯放在中间。E 结尾粉色俯身递勺子、杯子在黄色手边，和 C 开头一致。C 结尾回到平静状态，杯子在黄色右侧，和 B 开头一致。\n- **B→A：** B 结尾是粉色俯身、勺子伸到杯子上方、杯子在中间，和 A 结尾的画面几乎一样。所以 A 是倒放的：它从俯身开始，到粉色拿勺子收回结束。\n- **A→D：** A 倒放后的结尾是粉色收回勺子，D 开头粉色把杯子拿在手里。\n- **D→F：** D 里茶壶先出现在右侧，再开始倒茶，F 开头接着倒茶，结尾是黄色安慰粉色。D 和 F 都是正放。\n\n{\"order\": \"ECBADF\", \"reversed\": \"A\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-5",
+    "client": "claude-code 2.1.335",
+    "seconds": 30.3,
+    "turns": 7,
+    "tokens": {
+      "input": 6746,
+      "cached_input": 1860,
+      "cache_write": 4882,
+      "output": 3489,
+      "reasoning": null
+    },
+    "resolved_model": "claude-sonnet-5-5",
+    "cost_usd_reported": 0.0548868,
+    "tools_used": [
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames"
+    ],
+    "cost_usd": 0.0548868,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 4882,
+      "cache_read_input_tokens": 1860,
+      "output_tokens": 3489,
+      "output_tokens_details": {
+        "thinking_tokens": 2518
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 4882,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2363,
+          "cache_read_input_tokens": 1860,
+          "cache_creation_input_tokens": 3022,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3022
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "views": [
+      {
+        "start": 0.62,
+        "end": 2.4,
+        "fps": 0.6,
+        "frames": [
+          0.6,
+          2.267
+        ]
+      },
+      {
+        "start": 2.95,
+        "end": 4.72,
+        "fps": 0.6,
+        "frames": [
+          2.933,
+          4.6
+        ]
+      },
+      {
+        "start": 5.29,
+        "end": 7.05,
+        "fps": 0.6,
+        "frames": [
+          5.267,
+          6.933
+        ]
+      },
+      {
+        "start": 7.62,
+        "end": 9.4,
+        "fps": 0.6,
+        "frames": [
+          7.6,
+          9.267
+        ]
+      },
+      {
+        "start": 9.95,
+        "end": 11.8,
+        "fps": 0.58,
+        "frames": [
+          9.933,
+          11.667
+        ]
+      },
+      {
+        "start": 12.35,
+        "end": 14.13,
+        "fps": 0.6,
+        "frames": [
+          12.333,
+          14.0
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-sonnet-5-5",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__clip__view_frames",
+      "--permission-mode",
+      "dontAsk"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:15:24Z",
+    "finished_at": "2026-12-27T23:15:55Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

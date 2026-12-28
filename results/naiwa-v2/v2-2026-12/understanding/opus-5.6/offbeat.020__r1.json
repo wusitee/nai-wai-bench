@@ -1,0 +1,174 @@
+{
+  "settings_id": "2b5a3d0191e916ae",
+  "track": "understanding",
+  "model": "opus-5.6",
+  "vendor": "anthropic",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/020.mp4",
+  "media_sha256": "c85714bcf78d17cfec456f221d67e4e903b5b9e2d2319b1a256cd5ab40e258e2",
+  "item": "offbeat.020",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 6 帧，重复看也算，所以先想好看哪里。\n\n视频分成 6 关：1：0.60–3.60 秒；2：4.20–7.20 秒；3：7.80–10.80 秒；4：11.40–14.40 秒；5：15.00–18.00 秒；6：18.60–21.60 秒（关前是黑底数字卡）。每关里九只一模一样的奶蛙排成三行三列一起跳舞，其中八只完全同步，有一只始终慢一点点（不到 0.3 秒）。位置按从左到右、从上到下编号为 1 到 9。有几关的画质可能很糊。\n\n每关慢半拍的是几号？键是关卡号，值是位置编号。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"1\": \"位置编号\", \"2\": \"位置编号\", \"3\": \"位置编号\", \"4\": \"位置编号\", \"5\": \"位置编号\", \"6\": \"位置编号\"}",
+  "images": [],
+  "answer": "我每关只看了中间的一帧，找出姿势和其他八只不同的那只：\n\n- 第 1 关（2.0 秒）：4 号的腿和身体姿势与其他不同。\n- 第 2 关（5.6 秒）：5 号的手臂位置不同。\n- 第 3 关（9.2 秒）：2 号还侧着身、手放在胸前，其他都已正面站好。\n- 第 4 关（12.8 秒）：8 号的头和手的位置有偏移，差别比其他关小，但能看出来。\n- 第 5 关（16.4 秒）：3 号的身体和手臂姿势不同。\n- 第 6 关（20.0 秒）：8 号双臂张开，其他都是一只手举在头边。\n\n{\"1\": \"4\", \"2\": \"5\", \"3\": \"2\", \"4\": \"8\", \"5\": \"3\", \"6\": \"8\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "claude",
+    "model": "claude-opus-5-6",
+    "client": "claude-code 2.1.335",
+    "seconds": 13.5,
+    "turns": 7,
+    "tokens": {
+      "input": 9022,
+      "cached_input": 5954,
+      "cache_write": 3062,
+      "output": 987,
+      "reasoning": null
+    },
+    "resolved_model": "claude-opus-5-6",
+    "cost_usd_reported": 0.0457421,
+    "tools_used": [
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames",
+      "mcp__clip__view_frames"
+    ],
+    "cost_usd": 0.0457421,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 3062,
+      "cache_read_input_tokens": 5954,
+      "output_tokens": 987,
+      "output_tokens_details": {
+        "thinking_tokens": 66
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 3062,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 293,
+          "cache_read_input_tokens": 3018,
+          "cache_creation_input_tokens": 1215,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1215
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "views": [
+      {
+        "start": 2.0,
+        "end": 2.05,
+        "fps": 15.0,
+        "frames": [
+          2.0
+        ]
+      },
+      {
+        "start": 5.6,
+        "end": 5.65,
+        "fps": 15.0,
+        "frames": [
+          5.6
+        ]
+      },
+      {
+        "start": 9.2,
+        "end": 9.25,
+        "fps": 15.0,
+        "frames": [
+          9.2
+        ]
+      },
+      {
+        "start": 12.8,
+        "end": 12.85,
+        "fps": 15.0,
+        "frames": [
+          12.8
+        ]
+      },
+      {
+        "start": 16.4,
+        "end": 16.45,
+        "fps": 15.0,
+        "frames": [
+          16.4
+        ]
+      },
+      {
+        "start": 20.0,
+        "end": 20.05,
+        "fps": 15.0,
+        "frames": [
+          20.0
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-opus-5-6",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__clip__view_frames",
+      "--permission-mode",
+      "dontAsk"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:14:31Z",
+    "finished_at": "2026-12-27T23:14:44Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

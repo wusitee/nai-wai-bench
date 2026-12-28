@@ -1,0 +1,206 @@
+{
+  "settings_id": "4852c0c8fff9d5a6",
+  "track": "understanding",
+  "model": "kimi-k3.2-flash",
+  "vendor": "moonshot",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/021.mp4",
+  "media_sha256": "3421cce059488550d4ea3f4f9b64f0157abb44083673f3533d17d493b13434dd",
+  "item": "offbeat.021",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 6 帧，重复看也算，所以先想好看哪里。\n\n视频分成 6 关：1：0.60–3.60 秒；2：4.20–7.20 秒；3：7.80–10.80 秒；4：11.40–14.40 秒；5：15.00–18.00 秒；6：18.60–21.60 秒（关前是黑底数字卡）。每关里九只一模一样的奶蛙排成三行三列一起跳舞，其中八只完全同步，有一只始终慢一点点（不到 0.3 秒）。位置按从左到右、从上到下编号为 1 到 9。有几关的画质可能很糊。\n\n每关慢半拍的是几号？键是关卡号，值是位置编号。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"1\": \"位置编号\", \"2\": \"位置编号\", \"3\": \"位置编号\", \"4\": \"位置编号\", \"5\": \"位置编号\", \"6\": \"位置编号\"}",
+  "images": [],
+  "answer": "我会每关各取 1 帧（选在该关后段、动作差异较明显的时刻），正好用完 6 帧额度。{\"1\": \"9\", \"2\": \"7\", \"3\": \"5\", \"4\": \"5\", \"5\": \"8\", \"6\": \"6\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 27.1,
+    "tools_used": [
+      "Loading mcp__clip__view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__clip__view_frames\"]}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 2.9, \"end\": 2.91, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 6.5, \"end\": 6.51, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 10.1, \"end\": 10.11, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 13.7, \"end\": 13.71, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 17.3, \"end\": 17.31, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 20.9, \"end\": 20.91, \"fps\": 15}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      }
+    ],
+    "usage": null,
+    "tokens": {
+      "input": 46760,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 1775,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3.2-flash",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3.2-flash",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 18683 / 1048576 tokens (2%)\nSession total: 46760 input, 1775 output",
+      "usage": {
+        "inputTokens": 46760,
+        "outputTokens": 1775
+      }
+    },
+    "tokens_source": "usage-command",
+    "views": [
+      {
+        "start": 2.9,
+        "end": 2.91,
+        "fps": 15.0,
+        "frames": [
+          2.867
+        ]
+      },
+      {
+        "start": 6.5,
+        "end": 6.51,
+        "fps": 15.0,
+        "frames": [
+          6.467
+        ]
+      },
+      {
+        "start": 10.1,
+        "end": 10.11,
+        "fps": 15.0,
+        "frames": [
+          10.067
+        ]
+      },
+      {
+        "start": 13.7,
+        "end": 13.71,
+        "fps": 15.0,
+        "frames": [
+          13.667
+        ]
+      },
+      {
+        "start": 17.3,
+        "end": 17.31,
+        "fps": 15.0,
+        "frames": [
+          17.267
+        ]
+      },
+      {
+        "start": 20.9,
+        "end": 20.91,
+        "fps": 15.0,
+        "frames": [
+          20.867
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:21:15Z",
+    "finished_at": "2026-12-27T23:21:42Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

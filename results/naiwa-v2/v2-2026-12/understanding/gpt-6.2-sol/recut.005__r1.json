@@ -1,0 +1,172 @@
+{
+  "settings_id": "60352974d028336f",
+  "track": "understanding",
+  "model": "gpt-6.2-sol",
+  "vendor": "openai",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/005.mp4",
+  "media_sha256": "5ed3224c745b23ed484f1f80c0a0cc1f5e65fef3210af20026c3341f447717e2",
+  "item": "recut.005",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 10 帧，重复看也算，所以先想好看哪里。\n\n这个视频原本是一段连续的奶蛙短片。它被切成了 5 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段）还被倒放了。各段的位置（段前是黑底字母卡）：A：0.60–1.40 秒；B：2.00–2.67 秒；C：3.27–3.93 秒；D：4.53–5.33 秒；E：5.93–6.60 秒。\n\norder 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "{\"order\":\"DBECA\",\"reversed\":\"CD\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.2-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a2b9c8-08ae-76d2-b61c-7dab4a756810",
+    "seconds": 22.6,
+    "tools_used": [
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames"
+    ],
+    "usage": {
+      "input_tokens": 32491,
+      "cached_input_tokens": 29450,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 602,
+      "reasoning_output_tokens": 353
+    },
+    "tokens": {
+      "input": 32491,
+      "cached_input": 29450,
+      "cache_write": 0,
+      "output": 602,
+      "reasoning": 353
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null,
+    "views": [
+      {
+        "start": 3.2686666666666664,
+        "end": 3.8866666666666667,
+        "fps": 1.6666666666666667,
+        "frames": [
+          3.267,
+          3.867
+        ]
+      },
+      {
+        "start": 4.535333333333333,
+        "end": 5.286666666666666,
+        "fps": 1.3636363636363635,
+        "frames": [
+          4.533,
+          5.267
+        ]
+      },
+      {
+        "start": 5.935333333333333,
+        "end": 6.553333333333333,
+        "fps": 1.6666666666666667,
+        "frames": [
+          5.933,
+          6.533
+        ]
+      },
+      {
+        "start": 2.002,
+        "end": 2.62,
+        "fps": 1.6666666666666667,
+        "frames": [
+          2.0,
+          2.6
+        ]
+      },
+      {
+        "start": 0.602,
+        "end": 1.3533333333333333,
+        "fps": 1.3636363636363635,
+        "frames": [
+          0.6,
+          1.333
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.2-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "multi_agent",
+      "--disable",
+      "multi_agent_v2",
+      "--disable",
+      "plugins",
+      "--disable",
+      "skill_search",
+      "--disable",
+      "goals",
+      "--disable",
+      "sleep_tool",
+      "--disable",
+      "view_image",
+      "--disable",
+      "collaboration_modes",
+      "--disable",
+      "default_mode_request_user_input",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "mcp_servers.clip.command=\"<mcp-server>\"",
+      "-c",
+      "mcp_servers.clip.tool_timeout_sec=300",
+      "-c",
+      "mcp_servers.clip.required=true",
+      "-c",
+      "mcp_servers.clip.tools.view_frames.approval_mode=\"approve\""
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:13:44Z",
+    "finished_at": "2026-12-27T23:14:06Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

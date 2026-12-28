@@ -1,0 +1,337 @@
+{
+  "settings_id": "f0583e7570351ab5",
+  "track": "understanding",
+  "model": "kimi-k3",
+  "vendor": "moonshot",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/009.mp4",
+  "media_sha256": "5c926b98f58f8642965bb5cc9d261fa3ac948260e0ac9d1b536110447a02c722",
+  "item": "fried.009",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 14 帧，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了 7 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段）还被倒放了。各段的位置（段前是黑底字母卡）：A：0.60–1.40 秒；B：2.00–2.80 秒；C：3.40–4.20 秒；D：4.80–5.60 秒；E：6.20–7.07 秒；F：7.67–8.53 秒；G：9.13–9.93 秒。\n\n原片的第一段是 E。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "{\"order\": \"EDFCAGB\", \"reversed\": \"CD\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 141.4,
+    "tools_used": [
+      "Loading mcp__clip__view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__clip__view_frames\"]}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 0.63, \"end\": 0.69, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 2.03, \"end\": 2.09, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 3.43, \"end\": 3.49, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 4.83, \"end\": 4.89, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 6.23, \"end\": 6.29, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 7.7, \"end\": 7.76, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 9.16, \"end\": 9.22, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 1.33, \"end\": 1.4, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 2.73, \"end\": 2.8, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 4.13, \"end\": 4.2, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 5.53, \"end\": 5.6, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 7, \"end\": 7.07, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 8.46, \"end\": 8.53, \"fps\": 15}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"start\": 9.86, \"end\": 9.93, \"fps\": 15}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      },
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      }
+    ],
+    "usage": null,
+    "tokens": {
+      "input": 72073,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 6571,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 27243 / 1048576 tokens (3%)\nSession total: 72073 input, 6571 output",
+      "usage": {
+        "inputTokens": 72073,
+        "outputTokens": 6571
+      }
+    },
+    "tokens_source": "usage-command",
+    "views": [
+      {
+        "start": 0.63,
+        "end": 0.69,
+        "fps": 15.0,
+        "frames": [
+          0.6
+        ]
+      },
+      {
+        "start": 2.03,
+        "end": 2.09,
+        "fps": 15.0,
+        "frames": [
+          2.0
+        ]
+      },
+      {
+        "start": 3.43,
+        "end": 3.49,
+        "fps": 15.0,
+        "frames": [
+          3.4
+        ]
+      },
+      {
+        "start": 4.83,
+        "end": 4.89,
+        "fps": 15.0,
+        "frames": [
+          4.8
+        ]
+      },
+      {
+        "start": 6.23,
+        "end": 6.29,
+        "fps": 15.0,
+        "frames": [
+          6.2
+        ]
+      },
+      {
+        "start": 7.7,
+        "end": 7.76,
+        "fps": 15.0,
+        "frames": [
+          7.667
+        ]
+      },
+      {
+        "start": 9.16,
+        "end": 9.22,
+        "fps": 15.0,
+        "frames": [
+          9.133
+        ]
+      },
+      {
+        "start": 1.33,
+        "end": 1.4,
+        "fps": 15.0,
+        "frames": [
+          1.267,
+          1.333
+        ]
+      },
+      {
+        "start": 2.73,
+        "end": 2.8,
+        "fps": 15.0,
+        "frames": [
+          2.667,
+          2.733
+        ]
+      },
+      {
+        "start": 4.13,
+        "end": 4.2,
+        "fps": 15.0,
+        "frames": [
+          4.067,
+          4.133
+        ]
+      },
+      {
+        "start": 5.53,
+        "end": 5.6,
+        "fps": 15.0,
+        "frames": [
+          5.467
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:28:56Z",
+    "finished_at": "2026-12-27T23:31:18Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

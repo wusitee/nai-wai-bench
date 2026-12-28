@@ -1,0 +1,168 @@
+{
+  "settings_id": "60352974d028336f",
+  "track": "understanding",
+  "model": "gpt-6.2-sol",
+  "vendor": "openai",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/019.mp4",
+  "media_sha256": "57622b37c76dc79bda48a0674ce7a9dc3fb0de9909e0c05d9c21b532f257c5b9",
+  "item": "offbeat.019",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 6 帧，重复看也算，所以先想好看哪里。\n\n视频分成 6 关：1：0.60–3.60 秒；2：4.20–7.20 秒；3：7.80–10.80 秒；4：11.40–14.40 秒；5：15.00–18.00 秒；6：18.60–21.60 秒（关前是黑底数字卡）。每关里九只一模一样的奶蛙排成三行三列一起跳舞，其中八只完全同步，有一只始终慢一点点（不到 0.3 秒）。位置按从左到右、从上到下编号为 1 到 9。有几关的画质可能很糊。\n\n每关慢半拍的是几号？键是关卡号，值是位置编号。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"1\": \"位置编号\", \"2\": \"位置编号\", \"3\": \"位置编号\", \"4\": \"位置编号\", \"5\": \"位置编号\", \"6\": \"位置编号\"}",
+  "images": [],
+  "answer": "第一关的取样意外返回了两帧，六帧额度在第五关用完。前五关已确认，第六关的 8 号是猜测。\n\n{\"1\": \"4\", \"2\": \"7\", \"3\": \"5\", \"4\": \"4\", \"5\": \"5\", \"6\": \"8\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.2-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a2b9c9-b2c2-7fe0-9be1-5fd80ff98a64",
+    "seconds": 39.6,
+    "tools_used": [
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames"
+    ],
+    "usage": {
+      "input_tokens": 57385,
+      "cached_input_tokens": 53005,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1340,
+      "reasoning_output_tokens": 860
+    },
+    "tokens": {
+      "input": 57385,
+      "cached_input": 53005,
+      "cache_write": 0,
+      "output": 1340,
+      "reasoning": 860
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null,
+    "views": [
+      {
+        "start": 1.93,
+        "end": 2.0,
+        "fps": 15.0,
+        "frames": [
+          1.867,
+          1.933
+        ]
+      },
+      {
+        "start": 5.6,
+        "end": 5.67,
+        "fps": 0.5,
+        "frames": [
+          5.6
+        ]
+      },
+      {
+        "start": 9.2,
+        "end": 9.27,
+        "fps": 0.5,
+        "frames": [
+          9.2
+        ]
+      },
+      {
+        "start": 12.8,
+        "end": 12.870000000000001,
+        "fps": 0.5,
+        "frames": [
+          12.8
+        ]
+      },
+      {
+        "start": 16.4,
+        "end": 16.47,
+        "fps": 0.5,
+        "frames": [
+          16.4
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.2-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "multi_agent",
+      "--disable",
+      "multi_agent_v2",
+      "--disable",
+      "plugins",
+      "--disable",
+      "skill_search",
+      "--disable",
+      "goals",
+      "--disable",
+      "sleep_tool",
+      "--disable",
+      "view_image",
+      "--disable",
+      "collaboration_modes",
+      "--disable",
+      "default_mode_request_user_input",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "mcp_servers.clip.command=\"<mcp-server>\"",
+      "-c",
+      "mcp_servers.clip.tool_timeout_sec=300",
+      "-c",
+      "mcp_servers.clip.required=true",
+      "-c",
+      "mcp_servers.clip.tools.view_frames.approval_mode=\"approve\""
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:15:33Z",
+    "finished_at": "2026-12-27T23:16:12Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

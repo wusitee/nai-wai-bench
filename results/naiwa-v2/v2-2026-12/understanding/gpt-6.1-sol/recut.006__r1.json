@@ -1,0 +1,192 @@
+{
+  "settings_id": "f15719281e94195d",
+  "track": "understanding",
+  "model": "gpt-6.1-sol",
+  "vendor": "openai",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/006.mp4",
+  "media_sha256": "64db01fa638849146b3847d60076645c4ff46c3eb0c2a887747a131c373b8120",
+  "item": "recut.006",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 14 帧，重复看也算，所以先想好看哪里。\n\n这个视频原本是一段连续的奶蛙短片。它被切成了 7 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段）还被倒放了。各段的位置（段前是黑底字母卡）：A：0.60–2.40 秒；B：3.00–4.93 秒；C：5.53–7.47 秒；D：8.07–9.87 秒；E：10.47–12.27 秒；F：12.87–14.67 秒；G：15.27–17.07 秒。\n\norder 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "{\"order\":\"BDFAGEC\",\"reversed\":\"AE\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a2b9cb-15a1-7123-ae65-e0d08b022e82",
+    "seconds": 34.1,
+    "tools_used": [
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames",
+      "clip.view_frames"
+    ],
+    "usage": {
+      "input_tokens": 29186,
+      "cached_input_tokens": 25399,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1030,
+      "reasoning_output_tokens": 749
+    },
+    "tokens": {
+      "input": 29186,
+      "cached_input": 25399,
+      "cache_write": 0,
+      "output": 1030,
+      "reasoning": 749
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null,
+    "views": [
+      {
+        "start": 0.67,
+        "end": 2.39,
+        "fps": 0.6,
+        "frames": [
+          0.667,
+          2.333
+        ]
+      },
+      {
+        "start": 3.07,
+        "end": 4.92,
+        "fps": 0.55,
+        "frames": [
+          3.067,
+          4.867
+        ]
+      },
+      {
+        "start": 5.6,
+        "end": 7.46,
+        "fps": 0.55,
+        "frames": [
+          5.6,
+          7.4
+        ]
+      },
+      {
+        "start": 8.13,
+        "end": 9.86,
+        "fps": 0.6,
+        "frames": [
+          8.067,
+          9.733
+        ]
+      },
+      {
+        "start": 10.53,
+        "end": 12.26,
+        "fps": 0.6,
+        "frames": [
+          10.467,
+          12.133
+        ]
+      },
+      {
+        "start": 12.93,
+        "end": 14.66,
+        "fps": 0.6,
+        "frames": [
+          12.867,
+          14.533
+        ]
+      },
+      {
+        "start": 15.33,
+        "end": 17.06,
+        "fps": 0.6,
+        "frames": [
+          15.267,
+          16.933
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.1-sol",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "multi_agent",
+      "--disable",
+      "multi_agent_v2",
+      "--disable",
+      "plugins",
+      "--disable",
+      "skill_search",
+      "--disable",
+      "goals",
+      "--disable",
+      "sleep_tool",
+      "--disable",
+      "view_image",
+      "--disable",
+      "collaboration_modes",
+      "--disable",
+      "default_mode_request_user_input",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "mcp_servers.clip.command=\"<mcp-server>\"",
+      "-c",
+      "mcp_servers.clip.tool_timeout_sec=300",
+      "-c",
+      "mcp_servers.clip.required=true",
+      "-c",
+      "mcp_servers.clip.tools.view_frames.approval_mode=\"approve\""
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:17:03Z",
+    "finished_at": "2026-12-27T23:17:38Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}

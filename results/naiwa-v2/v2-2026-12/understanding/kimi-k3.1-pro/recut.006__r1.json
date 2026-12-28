@@ -1,0 +1,45 @@
+{
+  "settings_id": "1b78a5ce524bb4b5",
+  "track": "understanding",
+  "model": "kimi-k3.1-pro",
+  "vendor": "moonshot",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/006.mp4",
+  "media_sha256": "64db01fa638849146b3847d60076645c4ff46c3eb0c2a887747a131c373b8120",
+  "item": "recut.006",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，可以自己定起止时间和帧率，可以多次调用）。只能用这个工具。整个视频一共只能看 14 帧，重复看也算，所以先想好看哪里。\n\n这个视频原本是一段连续的奶蛙短片。它被切成了 7 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段）还被倒放了。各段的位置（段前是黑底字母卡）：A：0.60–2.40 秒；B：3.00–4.93 秒；C：5.53–7.47 秒；D：8.07–9.87 秒；E：10.47–12.27 秒；F：12.87–14.67 秒；G：15.27–17.07 秒。\n\norder 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "error": "BackendError: ACP session/prompt failed: {\"code\": -32603, \"message\": \"You've reached your 5-hour usage limit. Your quota will reset when the current 5-hour window ends. To continue now, purchase extra usage or upgrade your plan: https://www.kimi.com/settings/subscription?tab=quota\", \"data\": {\"code\": \"provider.api_error\"}} | stderr: {\"level\":\"warn\",\"msg\":\"acp: turn failed\",\"sessionId\":\"session_7cda2459-abd9-455f-9e0d-77cb8f3f931f\",\"code\":\"provider.api_error\",\"error\":\"You've reached your 5-hour usage limit. Your quota will reset when the current 5-hour window ends. To continue now, purchase extra usage or upgrade your plan: https://www.kimi.com/settings/subscription?tab=quota\"}",
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.1-pro",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v1"
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-27T23:39:59Z",
+    "finished_at": "2026-12-27T23:40:01Z",
+    "revision": "4427ef8f",
+    "nwb_version": "0.1.0"
+  }
+}
