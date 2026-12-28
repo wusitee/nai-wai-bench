@@ -16,10 +16,10 @@ PROJECTS = {
         "同样的玩法，但画面缩到 28 像素、加噪点，再压缩三遍。第一段会告诉你。",
         "The same game after shrinking the picture to 28 pixels, adding grain, and compressing it three times. "
         "The first piece is given.")),
-    "offbeat": (("谁慢半拍", "Who is off the beat?"), (
-        "同一段舞同时放九格，有一格慢 0.13 秒。每段六关，后四段是包浆画质。",
-        "Nine copies dance in sync, except one that is 0.13 s late. Six rounds per clip; the last four clips are "
-        "deep-fried.")),
+    "canon": (("谁先跳", "Who leads?"), (
+        "同一段舞放成六格，每格比前一格晚 0.4 秒。按从早到晚写出六个格子的编号。每段三关，后四段是包浆画质。",
+        "Six copies of one dance, each 0.4 s later than the one before. List the six positions from first to last. Three "
+        "rounds per clip; the last four clips are deep-fried.")),
 }
 FIELDS = {"order": ("顺序", "Order"), "reversed": ("倒放", "Reversed")}
 

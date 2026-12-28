@@ -154,7 +154,7 @@ def _video_items(directory: Path, spec: dict) -> list[UnderstandingItem]:
             raise ValueError(f"invalid answer key for {path}")
         task = spec["projects"][case["project"]]
         budget = task["frames"] * len(spans)
-        example = {"order": "正确顺序", "reversed": "倒放的字母"} if letters else dict.fromkeys(names, "位置编号")
+        example = {"order": "正确顺序", "reversed": "倒放的字母"} if letters else dict.fromkeys(names, "六位编号")
         prompt = spec["dataset"]["prompt"].strip().format(
             budget=budget, example=json.dumps(example, ensure_ascii=False),
             task=task["prompt"].strip().format(

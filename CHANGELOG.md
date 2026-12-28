@@ -6,9 +6,9 @@ Software releases use semantic versions; suite ids version the evaluation panels
 ## Unreleased
 
 - Add Naiwa v2 (`--suite naiwa-v2`): 24 silent clips in three games (restore a cut-up clip, the same with a degraded
-  picture, find the copy that is late). Every model watches through the same frame viewer with a fixed frame budget,
-  and the edit fixes the key, so scoring is local. The ranking stays outside the NaiWai Index. Releases now select a run
-  of this suite and publish it as the playable Clips page. See [the suite documentation](docs/naiwa-v2.md).
+  picture, put six copies of a dance in order). Every model watches through the same frame viewer with a fixed frame
+  budget, and the edit fixes the key, so scoring is local. The ranking stays outside the NaiWai Index. Releases now
+  select a run of this suite and publish it as the playable Clips page. See [the suite documentation](docs/naiwa-v2.md).
 - Add `agent_command` for ACP models whose usual command turns MCP tools off, and support MCP calls in Antigravity 1.6.
 - Extend the 0.1.0 comparison to 27 models through `rel-0.1-with-2026-12` and `rel-0.1-naihub-with-2026-12`, adding
   Claude Opus 5.6, Kimi K3.2 Flash, GPT-6.3-Astra, DeepSeek-V4.1-Flash-1214, GLM-5.4, Hy4, and Gemini 4 Carbon,

@@ -87,7 +87,7 @@ def test_antigravity_opens_only_files_of_the_allowed_tool(tmp_path):
 def test_clips_are_collected_scored_and_published(tmp_path, monkeypatch):
     root = find_root()
     bench = load_bench(root, VIDEO_SUITE)
-    assert Counter(i.category for i in bench.items) == {"recut": 8, "fried": 8, "offbeat": 8}
+    assert Counter(i.category for i in bench.items) == {"recut": 8, "fried": 8, "canon": 8}
     models = load_models(root)[0]
     model, gemini = models["gpt-6.3-astra"], models["gemini-4-neon"]
     # Antigravity's text entries switch MCP tools off, so clips use another command under other settings.
@@ -139,7 +139,7 @@ def test_clips_are_collected_scored_and_published(tmp_path, monkeypatch):
     key = bench.items[0].answers
     replies[bench.items[0].id] = json.dumps({"order": "-".join(key["order"]).lower(), "reversed": key["reversed"][::-1]})
     last = bench.items[-1]
-    replies[last.id] = json.dumps({**last.answers, "6": "0"})
+    replies[last.id] = json.dumps({**last.answers, "3": "0"})
     for job in jobs:
         write_json(job.out, {**job.base, "answer": replies[job.base["item"]],
                              "meta": {"views": [{"times": [1], "frames": [1.0]}]}})
@@ -148,12 +148,12 @@ def test_clips_are_collected_scored_and_published(tmp_path, monkeypatch):
     assert row["rank"] == 1 and row["score"] == pytest.approx(100 * 23 / 24) and row["bootstrap"]["clusters"] == 24
     projects = scores["understanding"][model.name]["projects"]
     assert projects["recut"] == {"joint": 100, "fields": 100, "completed": 8}
-    assert projects["offbeat"]["joint"] == 87.5 and projects["offbeat"]["fields"] == pytest.approx(100 * 47 / 48)
+    assert projects["canon"]["joint"] == 87.5 and projects["canon"]["fields"] == pytest.approx(100 * 23 / 24)
 
     assert cli.main(["site", "--run", str(tmp_path), "--suite", VIDEO_SUITE, "--out", str(tmp_path / "site")]) == 0
     page = (tmp_path / "site/index.html").read_text()
     assert page.count("<video ") == 24 == len(list((tmp_path / "site/media").glob("*.mp4")))
-    assert "<td>5/6</td>" in page and page.count("<td class=ok>") == 23
+    assert "<td>2/3</td>" in page and page.count("<td class=ok>") == 23
     assert page.count("comes first") == 8
     # An answer about an older clip no longer counts, nor does one without a plausible record of its views.
     for views in ([], [{"times": [1] * 99, "frames": [1.0] * 99}]):

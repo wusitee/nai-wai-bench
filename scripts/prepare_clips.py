@@ -21,7 +21,8 @@ from nwb.config import find_root
 FPS = 15
 CARD = 9  # frames of black title card before every piece or round
 TRIM = 0.12  # seconds removed from both ends of every piece, so that its length says nothing about its place
-LAG = 2 / FPS
+LAG = 6  # frames between one dancer and the next
+DANCERS = 6  # in rows of three
 CELL = 140
 LETTERS = "ABCDEFGH"
 # Source GIF: number of pieces.
@@ -29,19 +30,19 @@ RECUT = {"0228": 7, "0192": 6, "0157": 6, "0043": 6, "0227": 5, "0003": 7, "0014
 FRIED = {"0117": 7, "0107": 7, "0115": 5, "0017": 5, "0111": 6, "0030": 5, "0114": 5, "0010": 5}
 # How far the second-best arrangement of a degraded clip must be behind, in average joins.
 LEAD = 0.25
-# How much the late dancer must stand out in every single frame, in mean distance to the other cells.
+# How much closer a dancer's pose must be to its follower's pose LAG frames later than to any other dancer's.
 GAP = 12
 ENCODING = 2  # added to GAP before encoding, which blurs small differences
-# Six rounds each. Clips from 021 on are degraded.
-OFFBEAT = [
-    ("0045", "0118", "0016", "0229", "0113", "0007"),
-    ("0109", "0048", "0121", "0009", "0098", "0025"),
-    ("0007", "0016", "0045", "0006", "0120", "0005"),
-    ("0113", "0005", "0229", "0121", "0109", "0098"),
-    ("0048", "0118", "0007", "0016", "0009", "0006"),
-    ("0025", "0048", "0006", "0118", "0016", "0009"),
-    ("0007", "0009", "0025", "0048", "0118", "0016"),
-    ("0006", "0007", "0048", "0025", "0009", "0118"),
+# Three rounds each. Clips from 021 on are degraded.
+CANON = [
+    ("0118", "0229", "0007"),
+    ("0113", "0006", "0098"),
+    ("0009", "0123", "0109"),
+    ("0004", "0121", "0025"),
+    ("0016", "0118", "0006"),
+    ("0113", "0009", "0007"),
+    ("0025", "0109", "0016"),
+    ("0006", "0118", "0113"),
 ]
 
 
@@ -164,39 +165,44 @@ def rejoins(pieces, key, fried):
     return restore(pieces)[0] in ((order, back), mirrored(order, back))
 
 
-def offbeat(sources, rng, seed, fried):
-    """Nine synchronized copies per round, one of them late."""
+def canon(sources, rng, seed, fried):
+    """Copies of one dance per round, each LAG frames later than the one before, in shuffled positions."""
     rounds, key = [], {}
     for number, source in enumerate(sources, 1):
         side = min(source.frames[0].size)
         square = lambda f: f.crop(((f.width - side) // 2, (f.height - side) // 2, (f.width + side) // 2,
                                    (f.height + side) // 2)).resize((CELL, CELL), Image.Resampling.LANCZOS)
-        late = rng.randrange(9)
-        for draw in range(200):
+        order = rng.sample(range(DANCERS), DANCERS)
+        for draw in range(100):
             begin, sheets = rng.random() * source.seconds, []
             for i in range(3 * FPS):
-                on, off = (square(source.at((begin + i / FPS - lag) % source.seconds)) for lag in (0, LAG))
-                sheet = Image.new("RGB", (3 * CELL, 3 * CELL))
-                for c in range(9):
-                    cell = off if c == late else on
+                sheet = Image.new("RGB", (3 * CELL, DANCERS // 3 * CELL))
+                for late, c in enumerate(order):
+                    cell = square(source.at((begin + (i - late * LAG) / FPS) % source.seconds))
                     sheet.paste(fry(cell, f"{seed}/{number}/{draw}/{i}/{c}") if fried else cell, (c % 3 * CELL, c // 3 * CELL))
-                if not stands_out(sheet, late, GAP + ENCODING):
-                    break
                 sheets.append(sheet)
+                if i >= LAG and not follows(sheets[i - LAG], sheet, order, GAP + ENCODING):
+                    break
             else:
                 break
         else:
-            raise ValueError(f"round {number}: the late dancer never stands out for three seconds")
+            raise ValueError(f"round {number}: the dancers cannot be told apart for three seconds")
         rounds.append(sheets)
-        key[str(number)] = str(late + 1)
+        key[str(number)] = "".join(str(c + 1) for c in order)
     return rounds, key
 
 
-def stands_out(sheet, late, gap=GAP):
-    """Whether one frame is enough to find the late dancer."""
-    cells = [sheet.crop((c % 3 * CELL, c // 3 * CELL, (c % 3 + 1) * CELL, (c // 3 + 1) * CELL)) for c in range(9)]
-    apart = [sum(distance(a, b) for b in cells) / 8 for a in cells]
-    return apart[late] - max(v for c, v in enumerate(apart) if c != late) >= gap
+def follows(before, after, order, gap=GAP):
+    """Whether two frames LAG apart are enough to see who follows whom."""
+    then, now = ([sheet.crop((c % 3 * CELL, c // 3 * CELL, (c % 3 + 1) * CELL, (c // 3 + 1) * CELL)) for c in order]
+                 for sheet in (before, after))
+    for a, pose in enumerate(then):
+        apart = [distance(pose, other) for other in now]
+        # The last dancer has no follower; any other must match only its own.
+        own = apart.pop(a + 1) if a + 1 < len(order) else 0
+        if min(apart) - own < gap:
+            return False
+    return True
 
 
 def decode(path, size):
@@ -219,7 +225,7 @@ def build(out, cache):
     for directory in (out, cache):
         directory.mkdir(parents=True, exist_ok=True)
     plan = [("recut", (name,), n) for name, n in RECUT.items()] + [("fried", (name,), n) for name, n in FRIED.items()]
-    plan += [("offbeat", names, 0) for names in OFFBEAT]
+    plan += [("canon", names, 0) for names in CANON]
     cases = []
     for number, (project, names, count) in enumerate(plan, 1):
         path, fried = out / f"{number:03}.mp4", project == "fried" or number > 20
@@ -227,18 +233,18 @@ def build(out, cache):
         for attempt in range(20):
             seed = f"naiwa-v2/{path.stem}/{attempt}"
             rng = random.Random(seed)
-            parts, answers = (offbeat(sources, rng, seed, fried) if project == "offbeat"
+            parts, answers = (canon(sources, rng, seed, fried) if project == "canon"
                               else recut(sources[0], count, rng, seed, fried))
             size, reel, ranges = parts[0][0].size, [], []
-            for name, part in zip(sorted(answers) if project == "offbeat" else LETTERS, parts):
+            for name, part in zip(sorted(answers) if project == "canon" else LETTERS, parts):
                 reel += [card(size, name)] * CARD
                 ranges.append((len(reel), len(reel) + len(part)))
                 reel += part
             encode(path, reel)
             shown = decode(path, size)
             parts = [shown[a:b] for a, b in ranges]
-            if (all(stands_out(sheet, int(late) - 1) for sheets, late in zip(parts, answers.values()) for sheet in sheets)
-                    if project == "offbeat" else rejoins(parts, answers, fried)):
+            if (all(follows(*pair, [int(c) - 1 for c in order]) for sheets, order in zip(parts, answers.values())
+                    for pair in zip(sheets, sheets[LAG:])) if project == "canon" else rejoins(parts, answers, fried)):
                 break
         else:
             raise ValueError(f"{path.name}: no edit could be solved from its pixels")

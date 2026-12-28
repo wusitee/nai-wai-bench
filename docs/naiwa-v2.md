@@ -8,7 +8,7 @@ affect the NaiWai Index.
 |---|---|---|---|---|
 | `recut` 剪辑师 | 001–008 | Cut into 5–7 equal pieces, shuffled, some pieces reversed | Original order and the reversed pieces | 2 × pieces |
 | `fried` 包浆剪辑师 | 009–016 | The same, then shrunk to 28 pixels, grained, and saved as JPEG three times | The same; the prompt names the first piece | 2 × pieces |
-| `offbeat` 谁慢半拍 | 017–024 | Six rounds of nine copies of one dance, one of them 2/15 s late; 021–024 are degraded | The late position in every round | 6 |
+| `canon` 谁先跳 | 017–024 | Three rounds of six copies of one dance, each 0.4 s later than the one before; 021–024 are degraded | The positions from first to last in every round | 6 |
 
 ## The shared frame viewer
 
@@ -51,19 +51,24 @@ uv run --extra data python scripts/prepare_clips.py --out bench/naiwa-v2
 ```
 
 The script also solves every encoded clip from its pixels alone and keeps only edits where that solution agrees with
-the key. For the editing games it finds the smoothest joins. For the dance game the late cell must stand out in every
-single frame (`GAP`), because a model may see only one per round. Joins cannot tell a film from the
-same film played backwards. Clean clips therefore use sources with a visible direction of time, chosen by hand.
-Degraded clips may hide that direction, so their prompt names the first piece, and the key must beat every other
-arrangement by a set margin (`LEAD`). `cases.json` records the source, piece times, key, and SHA-256 of
-every clip. Another FFmpeg version may encode different bytes.
+the key:
+
+- **Editing games:** the smoothest joins must give the key. Joins cannot tell a film from the same film played
+  backwards, so clean clips use sources with a visible direction of time, chosen by hand. Degraded clips may hide that
+  direction, so their prompt names the first piece, and the key must beat every other arrangement by a set margin
+  (`LEAD`).
+- **Dance game:** every two frames 0.4 s apart must show who follows whom by a set margin (`GAP`), so two well-chosen
+  frames per round are enough.
+
+`cases.json` records the source, piece times, key, and SHA-256 of every clip. Another FFmpeg version may encode
+different bytes.
 
 ## Limits
 
 - 24 clips are few. Models a few clips apart are not reliably different, and the strongest models are close to
   the ceiling on the clean clips.
-- Frame budgets and the degraded sources were adjusted after trial answers from several of the listed models. The published
-  answers were collected afterwards on the final clips, but the difficulty is not independent of those models.
+- Frame budgets, sources, and the dance game were chosen after trial answers from several of the listed models. The
+  published answers were collected afterwards on the final clips, but the difficulty is not independent of those models.
 - The games test motion and careful looking, not knowledge of the meme.
 - The clips have no sound. Only some of the clients accept audio, so sound could not be tested under equal conditions.
 - The frame viewer measures reasoning over chosen stills. It says nothing about a model's native video input.
