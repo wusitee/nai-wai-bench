@@ -54,10 +54,10 @@ uv run --extra data python scripts/prepare_clips.py --out bench/naiwa-v2
 The script also solves every encoded clip from its pixels alone and keeps only edits where that solution agrees with
 the key:
 
-- **Editing games:** the smoothest joins must give the key. Joins cannot tell a film from the same film played
-  backwards, so clean clips use sources with a visible direction of time, chosen by hand. Degraded clips may hide that
-  direction, so their prompt names the first piece, and the key must beat every other arrangement by a set margin
-  (`LEAD`).
+- **Editing games:** the smoothest joins must give the key or, on clean clips, the same film played backwards. Joins
+  cannot tell those two apart, so clean clips use sources with a visible direction of time, chosen by hand. Degraded
+  clips may hide that direction, so their prompt names the first piece, and the key must beat every other arrangement
+  by a set margin (`LEAD`).
 - **Dance game:** every two frames 0.4 s apart must show who follows whom by a set margin (`GAP`), so two well-chosen
   frames per round are enough.
 
