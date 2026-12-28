@@ -1,12 +1,13 @@
 """Build the Naiwa v2 clips from pinned community GIFs, using Pillow and FFmpeg.
 
-Every key follows from the edit. The script also solves each clip from its pixels alone and keeps
+Every key follows from the edit. The script also solves each encoded clip from its pixels alone and keeps
 only edits where that solution agrees with the key."""
 
 import argparse
 import hashlib
 import io
 import json
+import math
 import random
 import subprocess
 import tempfile
@@ -19,25 +20,28 @@ from nwb.config import find_root
 
 FPS = 15
 CARD = 9  # frames of black title card before every piece or round
-TRIM = 0.12  # seconds removed on both sides of every cut
+TRIM = 0.12  # seconds removed from both ends of every piece, so that its length says nothing about its place
 LAG = 2 / FPS
 CELL = 140
 LETTERS = "ABCDEFGH"
 # Source GIF: number of pieces.
-RECUT = {"0228": 7, "0192": 6, "0157": 6, "0043": 6, "0227": 5, "0003": 7, "0014": 7, "0096": 5}
-FRIED = {"0117": 7, "0107": 7, "0115": 5, "0017": 5, "0111": 6, "0030": 5, "0114": 5, "0015": 5}
+RECUT = {"0228": 7, "0192": 6, "0157": 6, "0043": 6, "0227": 5, "0003": 7, "0014": 7, "0106": 5}
+FRIED = {"0117": 7, "0107": 7, "0115": 5, "0017": 5, "0111": 6, "0030": 5, "0114": 5, "0010": 5}
 # How far the second-best arrangement of a degraded clip must be behind, in average joins.
 LEAD = 0.25
+# How much the late dancer must stand out in every single frame, in mean distance to the other cells.
+GAP = 12
+ENCODING = 2  # added to GAP before encoding, which blurs small differences
 # Six rounds each. Clips from 021 on are degraded.
 OFFBEAT = [
-    ("0118", "0045", "0113", "0026", "0048", "0229"),
-    ("0097", "0010", "0104", "0124", "0045", "0118"),
-    ("0048", "0026", "0109", "0113", "0097", "0010"),
-    ("0229", "0118", "0104", "0045", "0124", "0109"),
-    ("0113", "0048", "0118", "0010", "0026", "0045"),
-    ("0104", "0097", "0229", "0109", "0048", "0118"),
-    ("0010", "0124", "0045", "0104", "0113", "0026"),
-    ("0109", "0229", "0097", "0118", "0104", "0048"),
+    ("0045", "0118", "0016", "0229", "0113", "0007"),
+    ("0109", "0048", "0121", "0009", "0098", "0025"),
+    ("0007", "0016", "0045", "0006", "0120", "0005"),
+    ("0113", "0005", "0229", "0121", "0109", "0098"),
+    ("0048", "0118", "0007", "0016", "0009", "0006"),
+    ("0025", "0048", "0006", "0118", "0016", "0009"),
+    ("0007", "0009", "0025", "0048", "0118", "0016"),
+    ("0006", "0007", "0048", "0025", "0009", "0118"),
 ]
 
 
@@ -130,65 +134,76 @@ def mirrored(order, back):
     return order[::-1], "".join(sorted(set(order) - set(back)))
 
 
-def recut(source, count, seed, fried):
-    """Cut a clip into pieces, shuffle them, and play some backwards."""
-    rng = random.Random(seed)
+def recut(source, count, rng, seed, fried):
+    """Cut a clip into equal pieces, shuffle them, and play some backwards.
+
+    A key and its mirror are equally likely, so the way the puzzle was drawn does not hint at the direction."""
     width, height = (v // 2 * 2 for v in source.frames[0].size)
     order = list(range(count))
-    while any(b - a == 1 for a, b in zip(order, order[1:])):
+    while any(abs(b - a) == 1 for a, b in zip(order, order[1:])):
         rng.shuffle(order)
-    back = set(rng.sample(range(count), rng.randint(1, count // 2)))
+    back = set(rng.sample(range(count), rng.randint(1, count - 1)))
     length = source.seconds / count
-    reel, pieces, spans = [], [], []
+    pieces = []
     for slot, index in enumerate(order):
-        start = index * length + (TRIM if index else 0)
-        end = (index + 1) * length - (TRIM if index < count - 1 else 0)
-        piece = [source.at(start + i / FPS).crop((0, 0, width, height)) for i in range(round((end - start) * FPS))]
+        start = index * length + TRIM
+        piece = [source.at(start + i / FPS).crop((0, 0, width, height)) for i in range(round((length - 2 * TRIM) * FPS))]
         if fried:
             piece = [fry(f, f"{seed}/{slot}/{i}") for i, f in enumerate(piece)]
-        if slot in back:
-            piece.reverse()
-        reel += [card((width, height), LETTERS[slot])] * CARD
-        spans.append([round(len(reel) / FPS, 2), round((len(reel) + len(piece)) / FPS, 2)])
-        reel += piece
-        pieces.append(piece)
-    key = ("".join(LETTERS[order.index(i)] for i in range(count)), "".join(LETTERS[s] for s in sorted(back)))
+        pieces.append(piece[::-1] if slot in back else piece)
+    return pieces, {"order": "".join(LETTERS[order.index(i)] for i in range(count)),
+                    "reversed": "".join(LETTERS[s] for s in sorted(back))}
+
+
+def rejoins(pieces, key, fried):
+    """Whether the smoothest joins give the key."""
+    order, back = key["order"], key["reversed"]
     if fried:  # the prompt names the first piece, because the degraded action may not show which way time runs
-        found, lead = restore(pieces, order.index(0))
-        solved = found == key and lead >= LEAD
-    else:
-        solved = restore(pieces)[0] in (key, mirrored(*key))
-    return solved, reel, spans, dict(zip(("order", "reversed"), key, strict=True))
+        found, lead = restore(pieces, LETTERS.index(order[0]))
+        return found == (order, back) and lead >= LEAD
+    return restore(pieces)[0] in ((order, back), mirrored(order, back))
 
 
-def offbeat(sources, seed, fried):
+def offbeat(sources, rng, seed, fried):
     """Nine synchronized copies per round, one of them late."""
-    rng = random.Random(seed)
-    size = (3 * CELL, 3 * CELL)
-    solved, reel, spans, key = True, [], [], {}
+    rounds, key = [], {}
     for number, source in enumerate(sources, 1):
         side = min(source.frames[0].size)
         square = lambda f: f.crop(((f.width - side) // 2, (f.height - side) // 2, (f.width + side) // 2,
                                    (f.height + side) // 2)).resize((CELL, CELL), Image.Resampling.LANCZOS)
-        late, begin = rng.randrange(9), rng.random() * source.seconds
-        reel += [card(size, str(number))] * CARD
-        spans.append([round(len(reel) / FPS, 2), round(len(reel) / FPS + 3, 2)])
-        apart = [0.0] * 9
-        for i in range(3 * FPS):
-            t = begin + i / FPS
-            on, off = (square(source.at(v % source.seconds)) for v in (t, t - LAG))
-            cells = [off if c == late else on for c in range(9)]
-            if fried:
-                cells = [fry(f, f"{seed}/{number}/{i}/{c}") for c, f in enumerate(cells)]
-            sheet = Image.new("RGB", size)
-            for c, f in enumerate(cells):
-                sheet.paste(f, (c % 3 * CELL, c // 3 * CELL))
-                apart[c] += distance(f, cells[(c + 1) % 9]) + distance(f, cells[(c + 4) % 9])
-            reel.append(sheet)
-        # Both comparison partners differ from the late cell; other cells meet it at most once.
-        solved &= max(range(9), key=apart.__getitem__) == late
+        late = rng.randrange(9)
+        for draw in range(200):
+            begin, sheets = rng.random() * source.seconds, []
+            for i in range(3 * FPS):
+                on, off = (square(source.at((begin + i / FPS - lag) % source.seconds)) for lag in (0, LAG))
+                sheet = Image.new("RGB", (3 * CELL, 3 * CELL))
+                for c in range(9):
+                    cell = off if c == late else on
+                    sheet.paste(fry(cell, f"{seed}/{number}/{draw}/{i}/{c}") if fried else cell, (c % 3 * CELL, c // 3 * CELL))
+                if not stands_out(sheet, late, GAP + ENCODING):
+                    break
+                sheets.append(sheet)
+            else:
+                break
+        else:
+            raise ValueError(f"round {number}: the late dancer never stands out for three seconds")
+        rounds.append(sheets)
         key[str(number)] = str(late + 1)
-    return solved, reel, spans, key
+    return rounds, key
+
+
+def stands_out(sheet, late, gap=GAP):
+    """Whether one frame is enough to find the late dancer."""
+    cells = [sheet.crop((c % 3 * CELL, c // 3 * CELL, (c % 3 + 1) * CELL, (c // 3 + 1) * CELL)) for c in range(9)]
+    apart = [sum(distance(a, b) for b in cells) / 8 for a in cells]
+    return apart[late] - max(v for c, v in enumerate(apart) if c != late) >= gap
+
+
+def decode(path, size):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True, check=True, timeout=300).stdout
+    step = size[0] * size[1] * 3
+    return [Image.frombytes("RGB", size, raw[i:i + step]) for i in range(0, len(raw), step)]
 
 
 def encode(path, frames):
@@ -207,20 +222,31 @@ def build(out, cache):
     plan += [("offbeat", names, 0) for names in OFFBEAT]
     cases = []
     for number, (project, names, count) in enumerate(plan, 1):
-        path = out / f"{number:03}.mp4"
+        path, fried = out / f"{number:03}.mp4", project == "fried" or number > 20
         sources = [fetch(root, name, cache) for name in names]
         for attempt in range(20):
             seed = f"naiwa-v2/{path.stem}/{attempt}"
-            solved, reel, spans, answers = (offbeat(sources, seed, number > 20) if project == "offbeat"
-                                            else recut(sources[0], count, seed, project == "fried"))
-            if solved:
+            rng = random.Random(seed)
+            parts, answers = (offbeat(sources, rng, seed, fried) if project == "offbeat"
+                              else recut(sources[0], count, rng, seed, fried))
+            size, reel, ranges = parts[0][0].size, [], []
+            for name, part in zip(sorted(answers) if project == "offbeat" else LETTERS, parts):
+                reel += [card(size, name)] * CARD
+                ranges.append((len(reel), len(reel) + len(part)))
+                reel += part
+            encode(path, reel)
+            shown = decode(path, size)
+            parts = [shown[a:b] for a, b in ranges]
+            if (all(stands_out(sheet, int(late) - 1) for sheets, late in zip(parts, answers.values()) for sheet in sheets)
+                    if project == "offbeat" else rejoins(parts, answers, fried)):
                 break
         else:
             raise ValueError(f"{path.name}: no edit could be solved from its pixels")
-        encode(path, reel)
+        # The times of each part's first and last frame, rounded up so that asking for them returns those frames.
+        spans = [[math.ceil(i * 100 / FPS) / 100 for i in (a, b - 1)] for a, b in ranges]
         cases.append({"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "project": project,
                       "sources": list(names), "spans": spans, "answers": answers})
-        print(path.name, project, *names, answers, f"attempt {attempt}")
+        print(path.name, project, *names, answers, f"attempt {attempt}", flush=True)
     (out / "cases.json").write_text(json.dumps(cases, indent=1) + "\n", encoding="utf-8")
 
 

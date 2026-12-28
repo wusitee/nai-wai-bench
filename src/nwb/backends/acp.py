@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 
 from nwb.backends import (MCP_FILE_READ, BackendError, Request, Response, audit_calls, image_instruction, neutral_inputs,
@@ -104,6 +105,7 @@ def _unmatched_tool_label(tool_call: dict, allowed_map: dict[str, str]) -> str:
     return raw
 
 
+_GATE_LOG = ".agents/denied.txt"  # the names of the calls that the gate turned down
 _ANTIGRAVITY_GATE = r"""
 import json, re, sys
 from pathlib import Path
@@ -123,6 +125,9 @@ try:
             allowed = f"{path.parent.name}.{path.stem}" in ALLOWED
 except Exception:
     name, allowed = "", False
+if not allowed:
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(json.dumps(name)[1:-1] + "\n")
 print(json.dumps({"decision": "allow"} if allowed else
                  {"decision": "deny", "reason": f"Tool {name!r} is disabled in nwb MCP mode"}))
 """
@@ -136,7 +141,7 @@ def _install_antigravity_pretool_hook(cwd: Path, allowed_map: dict[str, str]) ->
     agents_dir.mkdir(parents=True, exist_ok=True)
     allowed_names = sorted(set(allowed_map.keys()) | set(allowed_map.values()))
     gate_script = agents_dir / "nwb_mcp_gate.py"
-    gate_script.write_text(f"ALLOWED = frozenset({allowed_names!r})\n{_ANTIGRAVITY_GATE}", encoding="utf-8")
+    gate_script.write_text(f"ALLOWED = frozenset({allowed_names!r})\nLOG = {str(cwd / _GATE_LOG)!r}\n{_ANTIGRAVITY_GATE}", encoding="utf-8")
     (agents_dir / "hooks.json").write_text(json.dumps({
         "nwb-mcp-only-gate": {
             "PreToolUse": [{
@@ -181,6 +186,8 @@ class AcpConnection:
         self.allowed_mcp_map = allowed_mcp_map or {}
         self.updates: list[dict] = []
         self.permissions: list[dict] = []
+        self.session: str | None = None
+        self.refused: set[str] = set()  # ids of the tool calls whose permission request was turned down
         self._perm_tc_events: list[tuple[int, dict]] = []
         self._pending: dict[int, list] = {}
         self._next_id = 0
@@ -335,6 +342,8 @@ class AcpConnection:
         )
         self.permissions.append({"tool": recorded,
                                  "decision": choice.get("kind") if choice else "cancelled"})
+        if not permit and tc_id is not None:
+            self.refused.add(tc_id)
         outcome = {"outcome": "selected", "optionId": choice["optionId"]} if choice else {"outcome": "cancelled"}
         return {"jsonrpc": "2.0", "id": msg["id"], "result": {"outcome": outcome}}
 
@@ -392,6 +401,7 @@ class AcpBackend:
             finally:
                 conn.close()
             text, tool_calls, inline = summarize(conn.updates, conn._perm_tc_events)
+            mark_refused(tool_calls, conn.refused, Path(cwd) / _GATE_LOG)
             if notice := _QUOTA_NOTICE.search(text):
                 raise BackendError(f"agent quota notice: {' '.join(text[notice.start():].split())[:200]}")
             tools_used = [
@@ -406,6 +416,7 @@ class AcpBackend:
                 "seconds": round(time.monotonic() - started, 1),
                 "tools_used": tools_used,
                 "tool_calls": [compact(c) for c in tool_calls], "permissions": conn.permissions,
+                "session": conn.session,
             })
             usage = acp_usage(result, conn.updates)
             resp.meta.update(usage=usage, tokens=tokens("acp", usage),
@@ -458,7 +469,7 @@ class AcpBackend:
             for srv in req.mcp_servers
         ]
         session, session_pos = conn.request_with_pos("session/new", {"cwd": cwd, "mcpServers": mcp_servers}, 120)
-        sid = session["sessionId"]
+        sid = conn.session = session["sessionId"]
         session_config, resolved_model, mode_id, baseline_pos, model_baseline_pos = self._configure(
             conn, sid, session, session_pos, enforce_default_mode=bool(req.mcp_servers),
         )
@@ -702,14 +713,26 @@ def summarize(updates: list[dict], perm_events: list[tuple[int, dict]] | None = 
                 if inner and inner.get("type") == "image":
                     inline.append(inner)
     for ev in _chronological_tool_events(updates, perm_events):
-        call = tools.setdefault(ev.get("toolCallId"), {})
+        call = tools.setdefault(ev.get("toolCallId"), {"toolCallId": ev.get("toolCallId")})
         _merge_tool_call(call, ev)
     return "".join(text), list(tools.values()), inline
 
 
+def mark_refused(calls: list[dict], refused: set[str], gate_log: Path) -> None:
+    """Set `refused` on failed calls that were turned down before they ran, by our permission reply or by the gate."""
+    denied = Counter(gate_log.read_text(encoding="utf-8").splitlines() if gate_log.is_file() else ())
+    for call in calls:
+        if call.get("status") != "failed":
+            continue
+        by_gate = denied[str(call.get("name"))] > 0
+        denied[str(call.get("name"))] -= by_gate
+        if by_gate or call.get("toolCallId") in refused:
+            call["refused"] = True
+
+
 def compact(call: dict) -> dict:
     """Tool call record for result metadata: display fields, any structured tool identity, and truncated inputs."""
-    out = {k: call[k] for k in ("title", "kind", "status", "name", "tool", "server") if k in call}
+    out = {k: call[k] for k in ("title", "kind", "status", "name", "tool", "server", "refused") if k in call}
     meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
     if identity := {k: meta[k] for k in ("server", "mcpServer", "tool", "mcpTool") if meta.get(k)}:
         out["_meta"] = identity

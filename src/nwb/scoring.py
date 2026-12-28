@@ -176,7 +176,10 @@ def aggregate(run_dir: Path, trait_weights: dict[str, float], judges: JudgeSelec
         if not is_current(rec, expected) or (bench and rec.get("suite", "core") != bench.suite):
             continue
         item = items.get(rec["item"])
-        if rec.get("contaminated"):
+        views = rec.get("meta", {}).get("views", [])
+        # A clip answer counts only with a record of its views that keeps to the budget.
+        unproven = item and item.media and not 0 < sum(len(v["frames"]) for v in views) <= item.frames
+        if rec.get("contaminated") or unproven:
             counts = state_contaminated if item and item.state else contaminated
             counts[rec["model"]] += 1
             continue
@@ -196,7 +199,7 @@ def aggregate(run_dir: Path, trait_weights: dict[str, float], judges: JudgeSelec
             "per_judge": {} if objective else per_judge, "objective": objective,
             "fields": fields, "family": item.answers.get("family", "") if objective else "",
             "category": item.category if item else "",
-            **({"views": rec.get("meta", {}).get("views", [])} if item and item.media else {}),
+            **({"views": views} if item and item.media else {}),
             "control_for": item.control_for if item else "",
             "state": item.state if item else rec.get("state", ""),
             "hallucinations": [] if objective else [h for j in js for h in j["hallucinations"]],

@@ -13,8 +13,9 @@ PROJECTS = {
         "一段奶蛙短片被剪成几段、打乱顺序，还有几段被倒放。把它拼回去。",
         "A short clip was cut up and shuffled, and some pieces play backwards. Put it back together.")),
     "fried": (("包浆剪辑师", "Deep-fried editor"), (
-        "同样的玩法，但画面缩到 28 像素、加噪点，再压缩三遍。",
-        "The same game after shrinking the picture to 28 pixels, adding grain, and compressing it three times.")),
+        "同样的玩法，但画面缩到 28 像素、加噪点，再压缩三遍。第一段会告诉你。",
+        "The same game after shrinking the picture to 28 pixels, adding grain, and compressing it three times. "
+        "The first piece is given.")),
     "offbeat": (("谁慢半拍", "Who is off the beat?"), (
         "九只一样的奶蛙一起跳舞，有一只慢 0.13 秒。每段六关，后四段是包浆画质。",
         "Nine copies dance in sync, except one that is 0.13 s late. Six rounds per clip; the last four clips are "
@@ -29,6 +30,7 @@ STYLE = """
 .reel h3{display:flex;justify-content:space-between;margin:0;padding:12px 14px;font:600 13px var(--mono)}
 .reel details{margin:10px;border:0;padding:6px}.reel summary{cursor:pointer;font-weight:600}
 .reel pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);max-height:220px;overflow:auto}
+.reel .hint{margin:10px 14px 0}
 .reel form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:12px 12px 0}
 .reel label{font:12px/2 var(--mono);color:var(--muted)}.reel label.wide{grid-column:span 3}
 .reel input{width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--line-2);border-radius:6px;
@@ -80,13 +82,15 @@ def _card(item: UnderstandingItem, url: str, samples: list[dict], label) -> str:
         f"<label{wide}>{bie(FIELDS[k]) if k in FIELDS else k}"
         f"<input name='{k}' required autocomplete=off data-key='{escape(v)}'></label>" for k, v in item.answers.items())
     key = " · ".join(f"{bie(FIELDS[k]) if k in FIELDS else k} <code>{escape(v)}</code>" for k, v in item.answers.items())
+    first = f"<b>{escape(item.answers['order'][0])}</b>" if item.category == "fried" else ""
+    hint = f"<p class=hint>{bi(f'第一段是 {first}', f'{first} comes first')}</p>" if first else ""
     replies = "".join(
         f"<details><summary>{'✓' if s['joint'] == 100 else '✗'} {model_html(label(s['model']))}</summary>"
         f"{_seen(item, s['views'])}<pre>{escape(s['answer'])}</pre></details>"
         for s in sorted(samples, key=lambda s: (-s["joint"], -s["score"], label(s["model"]))))
     return (f"<article class=reel id='{escape(item.id)}'><h3>{escape(item.id)}</h3>"
             f"<video controls muted playsinline preload=metadata src='{escape(url)}#t=1'></video>"
-            f"<form>{fields}<button>{bi('核对', 'Check')}</button><output></output></form>"
+            f"{hint}<form>{fields}<button>{bi('核对', 'Check')}</button><output></output></form>"
             f"<details><summary>{bi('答案与模型回答', 'Key and replies')}</summary><p>{key}</p>{replies}</details></article>")
 
 
@@ -115,10 +119,10 @@ def render(bench: Bench, run: str, scores: dict, asset, *, repo_url=None, bundle
     out = [site._head(*site.VIDEO_NAME), f"<style>{STYLE}</style>", site._header(bench.suite, links, suite_tabs),
            f"<h1>{bie(site.VIDEO_NAME, True)}</h1><p class=lede>" + bi(
                "24 段无声奶蛙短片，三种玩法。答案由剪辑决定，不需要评审。每个模型都用同一个看帧工具，"
-               "而且每一小段只能看一两帧。先自己试试，再展开答案。",
+               "而且一共只能看很少几帧，平均每一小段一两帧。先自己试试，再展开答案。",
                "24 silent clips and three games. The edit itself fixes every answer, so no judge is needed. Every "
-               "model uses the same frame viewer and may view only one or two frames per piece. Try it before you "
-               "open the key."),
+               "model uses the same frame viewer with a small total budget, one or two frames per piece on average. Try "
+               "it before you open the key."),
            f"</p><span class=badge>v2</span> <code>{escape(run)}</code> · "
            + bi("独立排名，不计入奶蛙指数。", "Ranked separately from the NaiWai Index.")]
     by_item, by_cell = defaultdict(list), defaultdict(list)

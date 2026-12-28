@@ -98,11 +98,13 @@ def loads_only(label: str, call: dict, allowed: frozenset[str]) -> bool:
         set(names) <= allowed and label == TOOL_LOADER_PREFIX + ", ".join(names)
 
 
-def reopens_mcp_image(label: str, call: dict) -> bool:
-    """Whether Kimi opens its own stored copy of an image that an MCP tool already returned."""
+def reopens_mcp_image(label: str, call: dict, session: str | None) -> bool:
+    """Whether Kimi opens its own stored copy of an image that an MCP tool returned in this session. Older records name
+    no session."""
     path = _arguments(label, call).get("path")
-    return isinstance(path, str) and label == f"Reading media: {path}" and \
-        re.search(r"/\.kimi-code/sessions/[\w-]+/[\w-]+/media/f_mcp_[0-9a-f]{64}\.\w+\Z", path) is not None
+    match = isinstance(path, str) and label == f"Reading media: {path}" and \
+        re.search(r"/\.kimi-code/sessions/[\w-]+/([\w-]+)/media/f_mcp_[0-9a-f]{64}\.\w+\Z", path)
+    return bool(match) and session in (None, match[1])
 
 
 def other_tools(meta: dict, allowed: frozenset[str]) -> list[tuple[str, dict]]:
@@ -112,7 +114,7 @@ def other_tools(meta: dict, allowed: frozenset[str]) -> list[tuple[str, dict]]:
     pairs = [(t, calls[i] if i < len(calls) else {}) for i, t in enumerate(meta.get("tools_used", []))]
     return [(t, call) for t, call in pairs
             if t not in allowed | BOOKKEEPING_TOOLS | {MCP_FILE_READ}
-            and not loads_only(t, call, allowed) and not reopens_mcp_image(t, call)]
+            and not loads_only(t, call, allowed) and not reopens_mcp_image(t, call, meta.get("session"))]
 
 
 def neutral_inputs(run):

@@ -1,12 +1,13 @@
 """Stdlib-only stdio MCP server that lets any vision model watch one clip frame by frame.
 
-Exposes `view_frames(start, end, fps)`, which returns timestamped PNG frames under a fixed frame budget. Every
-returned frame counts, including repeats. Calls are appended to `audit.jsonl`, which also restores the remaining
-budget when a client restarts the server. Requires `ffmpeg` and `ffprobe`.
+Exposes `view_frames(times)`, which returns the PNG frames shown at those times under a fixed frame budget. Every
+returned frame counts, including repeats. Calls are appended to `audit.jsonl`, which holds the only count, so a
+restarted or second server shares the budget. Requires `ffmpeg` and `ffprobe`.
 """
 
 import argparse
 import base64
+import fcntl
 import json
 import subprocess
 import sys
@@ -31,47 +32,41 @@ class Clip:
         self.rate = float(Fraction(probe["r_frame_rate"]))
         self.count = int(probe["nb_read_frames"])
         self.seconds = self.count / self.rate
-        self.used = sum(len(view["frames"]) for view in views(audit))
 
     def schema(self) -> dict:
-        number = lambda text: {"type": "number", "description": text}
         return {
             "name": TOOL,
             "description": (
                 f"View frames of the attached clip ({self.size}, {self.seconds:.2f} seconds, {self.rate:g} fps, no sound). "
-                "Returns PNG frames with timestamps, sampled from start (inclusive) to end (exclusive) at the given fps. "
+                "Returns the frame shown at each given time as a PNG with its timestamp. "
                 f"You may view {self.budget} frames in total, across all calls; viewing a frame again counts again. "
                 "A call that asks for more than what is left returns only the first ones."),
             "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
             "inputSchema": {
-                "type": "object", "required": ["start", "end", "fps"], "additionalProperties": False,
-                "properties": {"start": number(f"seconds, 0 to {self.seconds:.2f}"),
-                               "end": number(f"seconds, 0 to {self.seconds:.2f}"),
-                               "fps": number(f"0.5 to {self.rate:g}")}},
+                "type": "object", "required": ["times"], "additionalProperties": False,
+                "properties": {"times": {"type": "array", "minItems": 1, "items": {"type": "number"},
+                                         "description": f"seconds from the start, each from 0 to {self.seconds:.2f}"}}},
         }
 
-    def view(self, start, end, fps) -> list[dict]:
-        start, end = max(0.0, float(start)), min(self.seconds, float(end))
-        fps = min(self.rate, max(0.5, float(fps)))
-        wanted = []
-        while (moment := start + len(wanted) / fps) < end - 1e-6:
-            wanted.append(min(self.count - 1, int(moment * self.rate + 1e-6)))
+    def view(self, times) -> list[dict]:
+        if not isinstance(times, list) or not times:
+            raise ValueError("times must be a list of numbers")
+        wanted = [min(self.count - 1, max(0, int(float(t) * self.rate + 1e-6))) for t in times]
+        with self.audit.open("a", encoding="utf-8") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)  # reserve the frames before another server can count them
+            left = self.budget - sum(len(view["frames"]) for view in views(self.audit))
+            wanted = wanted[:max(0, left)]
+            if wanted:
+                f.write(json.dumps({"times": times, "frames": [round(i / self.rate, 3) for i in wanted]}) + "\n")
         text = lambda value: {"type": "text", "text": value}
         if not wanted:
-            return [text(f"Empty range. {self.budget - self.used} frames left.")]
-        if self.used >= self.budget:
             return [text("No frames left. Answer now.")]
-        wanted = wanted[:self.budget - self.used]
         pictures = self._decode(sorted(set(wanted)))
-        self.used += len(wanted)
-        with self.audit.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"start": start, "end": end, "fps": fps,
-                                "frames": [round(i / self.rate, 3) for i in wanted]}) + "\n")
         content = []
         for i in wanted:
             content += [text(f"Frame at {i / self.rate:.3f} s"),
                         {"type": "image", "mimeType": "image/png", "data": base64.b64encode(pictures[i]).decode()}]
-        return [*content, text(f"{self.budget - self.used} frames left.")]
+        return [*content, text(f"{left - len(wanted)} frames left.")]
 
     def _decode(self, numbers: list[int]) -> dict[int, bytes]:
         chosen = "+".join(f"eq(n\\,{i})" for i in numbers)
@@ -85,7 +80,7 @@ class Clip:
 
 
 def views(audit: Path) -> list[dict]:
-    """Every answered call: its range, sampling rate, and the times of the returned frames."""
+    """Every answered call: the requested times and the times of the returned frames."""
     return [json.loads(line) for line in audit.read_text(encoding="utf-8").splitlines()] if audit.is_file() else []
 
 
@@ -100,7 +95,7 @@ def reply(clip: Clip, method: str, params: dict) -> dict:
             if params.get("name") != TOOL:
                 raise ValueError("unknown tool")
             return {"content": clip.view(**params.get("arguments") or {})}
-        except (TypeError, ValueError, OSError, subprocess.SubprocessError) as exc:
+        except (TypeError, ValueError, OverflowError, OSError, subprocess.SubprocessError) as exc:
             # Exception text can carry the clip's location.
             return {"content": [{"type": "text", "text": f"error: {type(exc).__name__}"}], "isError": True}
     return {}

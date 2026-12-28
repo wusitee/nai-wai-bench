@@ -30,6 +30,8 @@ def inputs(tmp_path):
         rec = {"track": "understanding", "suite": suite, "model": "gpt-6.1-sol", "vendor": "test",
                "item": item.id, "modality": item.modality, "lang": item.lang, "rep": 1,
                "prompt": item.prompt, "answer": answer}
+        if item.media:
+            rec |= {"media_sha256": item.media_sha256, "meta": {"views": [{"times": [1], "frames": [1.0]}]}}
         write_json(run / target, rec)
         if suite == "core":
             for judge, score in [("opus-5.5", 2), ("gpt-6.1-sol", 0)]:
@@ -95,7 +97,7 @@ def test_release_builds_every_suite_offline_and_bundles_keep_their_pinned_identi
         bench = load_bench(root, suite)
         assert bundle.input_digest(restored, bench) == spec["sha256"]
         rescored = scoring.aggregate(restored, bench.trait_weights, set(spec["judges"]), bench=bench)
-        assert rescored["understanding"] == scores["understanding"]
+        assert rescored["understanding"] == scores["understanding"] and "gpt-6.1-sol" in scores["understanding"]
         assert rescored["stale_judgments"]["total"] == 0
 
 

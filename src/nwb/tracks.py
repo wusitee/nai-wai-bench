@@ -215,8 +215,8 @@ def _watch(item: UnderstandingItem, model: ModelSpec, backend) -> dict:
     if not resp.text.strip() or not views:
         raise BackendError("empty answer" if views else "answered without viewing the clip", meta=resp.meta)
     others = other_tools(resp.meta, allowed_names(clip_mcp.SERVER, [clip_mcp.TOOL]))
-    # A refused or failed call to another tool gave the model nothing, so it does not spoil the answer.
-    return {"answer": resp.text, "contaminated": any(call.get("status") != "failed" for _, call in others),
+    # A call that was turned down before it ran gave the model nothing, so it does not spoil the answer.
+    return {"answer": resp.text, "contaminated": any(not call.get("refused") for _, call in others),
             "meta": {**resp.meta, "views": views}}
 
 
@@ -239,7 +239,7 @@ def understanding_jobs(bench: Bench, models: list[ModelSpec], items: list[Unders
         settings, settings_id = model_settings(model, bench.root, agent=agent if bench.suite == VIDEO_SUITE else None)
         for item in usable:
             for rep in range(1, reps + 1):
-                def fn(item=item, backend=backend):
+                def fn(item=item, model=model, backend=backend):
                     if item.media:
                         return _watch(item, model, backend)
                     prompt = f"{OWN_KNOWLEDGE[item.lang]}\n\n{item.prompt}"

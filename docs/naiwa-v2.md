@@ -4,24 +4,25 @@
 and the edit itself fixes the answer, so scoring is local and exact. The suite has its own ranking and does not
 affect the NaiWai Index.
 
-| Game | Clips | What was done to the clip | Answer | Frames allowed |
+| Game | Clips | What was done to the clip | Answer | Total frames allowed |
 |---|---|---|---|---|
-| `recut` 剪辑师 | 001–008 | Cut into 5–7 pieces, shuffled, some pieces reversed | Original order and the reversed pieces | 2 per piece |
-| `fried` 包浆剪辑师 | 009–016 | The same, then shrunk to 28 pixels, grained, and saved as JPEG three times | The same; the prompt names the first piece | 2 per piece |
-| `offbeat` 谁慢半拍 | 017–024 | Six rounds of nine identical dancers, one of them 2/15 s late; 021–024 are degraded | The late position in every round | 1 per round |
+| `recut` 剪辑师 | 001–008 | Cut into 5–7 equal pieces, shuffled, some pieces reversed | Original order and the reversed pieces | 2 × pieces |
+| `fried` 包浆剪辑师 | 009–016 | The same, then shrunk to 28 pixels, grained, and saved as JPEG three times | The same; the prompt names the first piece | 2 × pieces |
+| `offbeat` 谁慢半拍 | 017–024 | Six rounds of nine identical dancers, one of them 2/15 s late; 021–024 are degraded | The late position in every round | 6 |
 
 ## The shared frame viewer
 
 Clients differ in how, and whether, they accept video. Every model therefore watches the clip through the same
-MCP tool, `view_frames(start, end, fps)` (`src/nwb/clip_mcp.py`). It returns PNG frames with timestamps and
-counts every returned frame, repeats included, against the clip's budget. The prompt gives the time span of every
-piece or round. The budget keeps the conditions equal, limits cost, and makes choosing the frames part of the task.
+MCP tool, `view_frames(times)` (`src/nwb/clip_mcp.py`). It returns the frames shown at those times as PNG and
+counts every returned frame, repeats included, against the clip's total budget. The prompt gives the times of the first
+and last frame of every piece or round. The budget keeps the conditions equal, limits cost, and makes choosing the frames part of the task.
 
 Models need image input and an MCP-capable client: the `codex`, `claude`, `acp`, and `pi` backends.
 `nwb list --suite naiwa-v2` prints them. Other tools stay blocked, as described in [Backends and models](backends.md).
-An answer is excluded when another tool returned something, and fails when the model never viewed the clip. A refused or
-failed call to another tool is recorded but does not exclude the answer. Kimi Code and Antigravity store returned
-frames as files; reopening those files is allowed because the frames were already counted.
+An answer is excluded when the model called another tool, unless the runner turned that call down before it ran, and
+when its record of viewed frames is missing or over the budget. Only the ACP backend can tell that a call was turned
+down; elsewhere any other call excludes the answer. Kimi Code and Antigravity store returned frames as files;
+reopening the files of the same session is allowed because the frames were already counted.
 
 ## Collect and score
 
@@ -49,8 +50,9 @@ setting. The 95% intervals resample clips.
 uv run --extra data python scripts/prepare_clips.py --out bench/naiwa-v2
 ```
 
-For every edit the script also solves the puzzle from the pixels alone, by finding the smoothest joins or the cell
-that differs most, and keeps only edits where that solution agrees with the key. Joins cannot tell a film from the
+The script also solves every encoded clip from its pixels alone and keeps only edits where that solution agrees with
+the key. For the editing games it finds the smoothest joins. For the dance game the late cell must stand out in every
+single frame (`GAP`), because a model may see only one per round. Joins cannot tell a film from the
 same film played backwards. Clean clips therefore use sources with a visible direction of time, chosen by hand.
 Degraded clips may hide that direction, so their prompt names the first piece, and the key must beat every other
 arrangement by a set margin (`LEAD`). `cases.json` records the source, piece times, key, and SHA-256 of
@@ -65,4 +67,4 @@ every clip. Another FFmpeg version may encode different bytes.
 - The games test motion and careful looking, not knowledge of the meme.
 - The clips have no sound. Only some of the clients accept audio, so sound could not be tested under equal conditions.
 - The frame viewer measures reasoning over chosen stills. It says nothing about a model's native video input.
-- The clips and keys are public. Every file carries the benchmark's canary, but later models may have seen them.
+- The clips and keys are public. `tasks.toml` carries the benchmark's canary, but later models may have seen them.
