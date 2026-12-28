@@ -1,7 +1,7 @@
 # Release workflow
 
 The maintained `nwb` package collects, scores, exports, and builds results. A release manifest in
-`releases/` selects one comparison across both suites. Media projects and intermediate renders are
+`releases/` selects one comparison across all suites. Media projects and intermediate renders are
 independent of this workflow.
 
 ## Selected comparison
@@ -18,8 +18,9 @@ DeepSeek Harness), Claude Opus 5.6 (high, Claude Code), Kimi K3.2 Flash (high, K
 |---|---|---|
 | `core` | `rel-0.1-with-2026-12` | Opus 5.5 only, including its judgments of Opus and other Anthropic subjects |
 | `naihub-v1` | `rel-0.1-naihub-with-2026-12` | Local answer-key scoring, without judges |
+| `naiwa-v2` | `v2-2026-12` | Local answer-key scoring, without judges |
 
-Each selected run is a chain of `nwb merge`s; every source remains saved. The earlier comparison runs
+The two index runs are each a chain of `nwb merge`s; every source remains saved. The earlier comparison runs
 (`rel-0.1-with-gpt-5.6-sol`, `rel-0.1-naihub-with-gpt-5.6-sol`) were merged with the Fable runs
 (`fable-5.1-core`, `fable-5.1-naihub`) into `rel-0.1-with-fable-5.1` and `rel-0.1-naihub-with-fable-5.1`,
 those with the egg-alpha runs (`egg-alpha-core`, `egg-alpha-naihub`) into `rel-0.1-with-egg-alpha` and
@@ -41,6 +42,13 @@ Kimi K3.2 Flash has no Visual detail rank and no NaiWai Index. Moonshot's servic
 "The request was rejected because it was considered high risk" on every attempt, so its panel stops at 23 of 24 images.
 The block is not specific to this model: on 2026-12-27 the same image was also rejected 3/3 for Kimi K3 and Kimi K3.1 Pro
 (`results/naihub-v1/kimi-014-recheck`), whose ranked October answers predate it.
+
+The Naiwa v2 run has one answer per clip from GPT-6.3-Astra, GPT-6.2-Astra, GPT-6.2-Sol, GPT-6.1-Sol, Claude Opus 5.6,
+Claude Sonnet 5.6, Gemini 4 Neon, and Kimi K3.2 Flash, all at high effort. One answer was collected twice: on clip 011
+Kimi's client listed its own session folder and read the start of a text file there without asking the runner, which
+excludes an answer whether or not it is right. The excluded answer was right; the second, which counts, is wrong. The
+run's collection log also names Claude Sonnet 5.5, which Sonnet 5.6 replaces, and Kimi K3 and Kimi K3.1 Pro, whose
+collection was not finished; none of them is included.
 
 The Fable, egg-alpha, GLM-5.3-Flash, both Qwen4-Max, both GPT-6.2, and all rows added in `rel-0.1-naihub-with-2026-12` have three repetitions per image, averaged
 within each image. egg-alpha's vendor is undisclosed, so judge independence from Opus 5.5 cannot be confirmed; its label says
@@ -157,6 +165,7 @@ The output contains:
 | `index.html`, `images/`, `index.json` | NaiWai Index overview and its versioned rows |
 | `meme-id/` | Meme ID (`core`) page, assets, and scores |
 | `visual-detail/` | Visual detail (`naihub-v1`) page, assets, and scores |
+| `clips/` | Clips (`naiwa-v2`) page with the playable clips, and scores; not part of the index |
 | `frontend/` | Experimental frontend track (复刻 Rebuild): fidelity and gate tables, `scores.json` and per-task renders |
 | `bill/` | Token bill: total tokens, usage by model and reasoning effort, contributor credits, and `bill.json` |
 | `naihub-v1/` | Redirect to `visual-detail/` for earlier links |

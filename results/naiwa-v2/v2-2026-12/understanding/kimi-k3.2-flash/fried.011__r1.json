@@ -1,0 +1,130 @@
+{
+  "settings_id": "31420fd732dc3a1a",
+  "track": "understanding",
+  "model": "kimi-k3.2-flash",
+  "vendor": "moonshot",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/011.mp4",
+  "media_sha256": "261e1c5c9e42625f984def765f2cff75fb0d8572c0145e93a23acd399515c994",
+  "item": "fried.011",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，自己选要看哪些时间点，可以多次调用）。只能用这个工具。整个视频一共只能看 10 帧，怎么分配由你决定，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了一样长的 5 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段，但不是全部）还被倒放了。各段第一帧和最后一帧的时间（段前是黑底字母卡）：A：0.60–1.87 秒；B：2.54–3.80 秒；C：4.47–5.74 秒；D：6.40–7.67 秒；E：8.34–9.60 秒。\n\n原片的第一段是 D。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "{\"order\":\"DBEAC\",\"reversed\":\"A\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "stop_reason": "end_turn",
+    "client": "Kimi Code CLI 2.11.0",
+    "seconds": 150.5,
+    "tools_used": [
+      "Loading mcp__clip__view_frames",
+      "clip.view_frames"
+    ],
+    "tool_calls": [
+      {
+        "title": "Loading mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"names\": [\"mcp__clip__view_frames\"]}"
+      },
+      {
+        "title": "mcp__clip__view_frames",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": "{\"times\": [0.6, 1.87, 2.54, 3.8, 4.47, 5.74, 6.4, 7.67, 8.34, 9.6]}"
+      }
+    ],
+    "permissions": [
+      {
+        "tool": "clip.view_frames",
+        "decision": "allow_once"
+      }
+    ],
+    "session": "session_c0e15d82-2b51-424b-af0d-b79e755435ff",
+    "usage": null,
+    "tokens": {
+      "input": 45103,
+      "cached_input": null,
+      "cache_write": null,
+      "output": 23171,
+      "reasoning": null
+    },
+    "session_config": {
+      "model": "kimi-code/k3.2-flash",
+      "thinking": "high",
+      "mode": "default"
+    },
+    "resolved_model": "kimi-code/k3.2-flash",
+    "cost_usd_reported": null,
+    "usage_command": {
+      "command": "/usage",
+      "text": "Context: 38810 / 1048576 tokens (4%)\nSession total: 45103 input, 23171 output",
+      "usage": {
+        "inputTokens": 45103,
+        "outputTokens": 23171
+      }
+    },
+    "tokens_source": "usage-command",
+    "views": [
+      {
+        "times": [
+          0.6,
+          1.87,
+          2.54,
+          3.8,
+          4.47,
+          5.74,
+          6.4,
+          7.67,
+          8.34,
+          9.6
+        ],
+        "frames": [
+          0.6,
+          1.867,
+          2.534,
+          3.8,
+          4.467,
+          5.734,
+          6.4,
+          7.667,
+          8.334,
+          9.6
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "acp",
+    "model": "kimi-code/k3.2-flash",
+    "effort": "high",
+    "effort_source": "session-config",
+    "config": {
+      "mode": "default",
+      "thinking": "high"
+    },
+    "command": [
+      "kimi",
+      "acp"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v2"
+    },
+    "usage_command": "/usage"
+  },
+  "collected": {
+    "started_at": "2026-12-28T03:45:24Z",
+    "finished_at": "2026-12-28T03:47:55Z",
+    "revision": "687bebf1",
+    "nwb_version": "0.1.0"
+  }
+}

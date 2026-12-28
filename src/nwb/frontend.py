@@ -7,7 +7,6 @@ directory with the same stem. Every stage resumes like the other tracks.
 """
 
 import hashlib
-import json
 import os
 import random
 import re
@@ -18,7 +17,7 @@ import tomllib
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from nwb.backends import BackendError, McpServer, Request, get_backend
+from nwb.backends import BackendError, McpServer, Request, allowed_names, get_backend, other_tools
 from nwb.config import ModelSpec, model_settings, settings_digest
 from nwb.tracks import Job, rel
 from nwb.util import read_json, write_json
@@ -46,15 +45,7 @@ MAX_KB = 256
 # Writing a full page or running a multi-turn Blender modeling session takes far longer than Q&A; timeouts
 # are not collection settings.
 SUBJECT_TIMEOUT = 1800
-BLENDER_ALLOWED_TOOLS = frozenset({
-    *(f"nwb_blender.{t}" for t in ("read_scene", "write_scene", "edit_scene", "render_preview")),
-    *(f"mcp__nwb_blender__{t}" for t in ("read_scene", "write_scene", "edit_scene", "render_preview")),
-})
-# Pure in-memory checklist/planning tools built into Codex (`update_plan` -> `todo_list`) and Kimi
-# (`SetTodoList`/`TodoList`) that provide no external I/O or information and cannot be disabled per-call.
-BLENDER_BOOKKEEPING_TOOLS = frozenset({"todo_list", "SetTodoList", "TodoList"})
-# Kimi Code defers MCP tool schemas; its loader call is titled "Loading <tool>, <tool>".
-TOOL_LOADER_PREFIX = "Loading "
+BLENDER_ALLOWED_TOOLS = allowed_names("nwb_blender", ("read_scene", "write_scene", "edit_scene", "render_preview"))
 
 
 @dataclass(frozen=True)
@@ -727,20 +718,6 @@ def tool_use(record: dict) -> list[str]:
     return [*meta.get("tools_used", []), *(p.get("tool") or "tool" for p in meta.get("permissions", []))]
 
 
-def _loads_only_blender_tools(label: str, call: dict) -> bool:
-    """Whether a recorded tool call only loads the schemas of allowed `nwb_blender` tools. The title is display
-    text, so the call's kind and arguments must agree with it and no other tool identity may be recorded."""
-    if call.get("title") != label or call.get("kind") != "other" or call.keys() & {"name", "tool", "server", "_meta"}:
-        return False
-    try:
-        args = json.loads(call.get("rawInput") or "")
-    except ValueError:
-        return False
-    names = args.get("names") if isinstance(args, dict) and args.keys() == {"names"} else None
-    return isinstance(names, list) and bool(names) and all(isinstance(n, str) for n in names) and \
-        set(names) <= BLENDER_ALLOWED_TOOLS and label == TOOL_LOADER_PREFIX + ", ".join(names)
-
-
 def disallowed_tools(record: dict) -> list[str]:
     """Tools that violate the kind's policy: any tool for web kinds; any tool outside `nwb_blender` MCP
     (excluding pure in-memory planning checklists and loading the allowed tools' schemas) or any rejected
@@ -748,11 +725,7 @@ def disallowed_tools(record: dict) -> list[str]:
     if not is_blender(record.get("kind", "")):
         return tool_use(record)
     meta = record.get("meta") or {}
-    permitted = BLENDER_ALLOWED_TOOLS | BLENDER_BOOKKEEPING_TOOLS
-    # ACP records one `tool_calls` entry per `tools_used` label, in the same order.
-    calls = meta.get("tool_calls") or []
-    bad = [t for i, t in enumerate(meta.get("tools_used", []))
-           if t not in permitted and not _loads_only_blender_tools(t, calls[i] if i < len(calls) else {})]
+    bad = [t for t, _ in other_tools(meta, BLENDER_ALLOWED_TOOLS)]
     for p in meta.get("permissions", []):
         name = p.get("tool") or "tool"
         decision = str(p.get("decision") or "")

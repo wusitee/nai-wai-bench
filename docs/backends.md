@@ -102,6 +102,7 @@ readable; their missing telemetry stays unknown.
 | `effort_source` | `model-id` when effort is encoded in the model id |
 | `tool_profile` | Codex only: versioned `legacy-v1` or `isolated-v1` text/vision command configuration |
 | `command` | ACP only: agent command; `~`, `${VAR}`, and `${NWB_ROOT}` (repository root) are expanded |
+| `agent_command` | ACP only: replaces `command` for tasks with an MCP tool, when `command` turns those tools off too |
 | `env` | ACP, Claude, and pi: extra environment, expanded like `command`; only variable names are recorded |
 | `config` | ACP only: session config options to set, as `{ id = "value" }` |
 | `usage_command` | ACP only: opt-in advertised local command for session token totals (currently Kimi `/usage`) |
@@ -348,7 +349,8 @@ session directory, and image paths mentioned in tool calls, dropping duplicates 
 images. Tool calls whose title or kind mentions "image" are audited for the verbatim prompt, as with Codex.
 
 Some agents run tools without asking permission, so every tool call is recorded in `meta.tools_used`;
-understanding answers with any tool call are marked `contaminated` and not scored. Disable tools in the
+understanding answers with any tool call are marked `contaminated` and not scored, except
+[clip tasks](naiwa-v2.md), whose frame viewer is allowed. Disable tools in the
 agent itself where possible:
 
 - **DeepSeek Harness** (`dsh`): `config/dsh-no-tools.patch.yml` is applied with `--patch` and disables the
@@ -385,7 +387,10 @@ Antigravity is not on `PATH`. Point the Gemini entries at it with environment va
   T3 Code installs one under `~/.t3/tools/antigravity-acp/<platform>/versions/<release>/agy_acp_server.par`.
 - `NWB_AGY_CLI`: the Antigravity CLI 1.5+ (`antigravity`) executable used by `gemini-4-carbon*`,
   `gemini-4-hydrogen*`, and `gemini-4-neon*`, which launch `<NWB_AGY_CLI> acp` with
-  `config/antigravity-no-tools` so built-in skills and tools are disabled.
+  `config/antigravity-no-tools` so built-in skills and tools are disabled. That agent profile hides MCP tools as
+  well, so the entries set `agent_command` without it for [clip tasks](naiwa-v2.md). A per-session
+  `PreToolUse` hook then denies every call except the allowed MCP tool and reading that tool's schema and
+  returned images, which Antigravity 1.6 stores as files.
 - `NWB_AGY_HOME`: a Gemini home directory (`GEMINI_HOME`) holding `antigravity-acp/settings.json` with
   `{"auth": {"type": "oauth-personal"}}` and a saved login. The directory T3 Code's Antigravity provider
   has already logged in, `~/.t3/userdata/providers/antigravity/<id>/`, works.

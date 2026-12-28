@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from nwb import CANARY, __version__
-from nwb.config import SUITES, Bench, ModelSpec, UnderstandingItem
+from nwb.config import INDEX_SUITES, VIDEO_SUITE, Bench, ModelSpec, UnderstandingItem
 from nwb.lang import CSS as LANG_CSS, SCRIPT as LANG_SCRIPT, SWITCH as LANG_SWITCH, bi, bie
 from nwb.report import (UNCERTAINTY_NOTE, collection_profiles_text, collection_text, efficiency_section, stale_text, fmt, judge_text,
                         model_html, rank_range, score_text)
@@ -45,12 +45,14 @@ SUITE_TEXT = {
                   "and a frog."),
     },
 }
+VIDEO_NAME = ("看片", "Clips")
 INDEX_NAME = ("奶蛙指数", "NaiWai Index")
 FRONTEND_NAME = ("复刻", "Rebuild")
 BILL_NAME = ("账单", "Bill")
 # Published release layout: the index at the site root; every suite, the experimental frontend track, and
 # the token bill in a subdirectory named after it.
-PAGES = {"index": "", "core": "meme-id", "naihub-v1": "visual-detail", "frontend": "frontend", "bill": "bill"}
+PAGES = {"index": "", "core": "meme-id", "naihub-v1": "visual-detail", "naiwa-v2": "clips",
+         "frontend": "frontend", "bill": "bill"}
 # Earlier published suite paths, kept as redirects to the current pages.
 REDIRECTS = {"naihub-v1": "naihub-v1"}
 CATEGORY = {"anchors": ("经典锚点", "Anchors"), "pose_action": ("姿势动作", "Pose and action"),
@@ -290,8 +292,8 @@ def _head(zh: str, en: str) -> str:
 
 def _header(here: str, links: str, tabs: bool, up: str = "") -> str:
     """Page header; `up` prefixes the tab links of pages below a section's directory."""
-    names = {"index": INDEX_NAME, "frontend": FRONTEND_NAME, "bill": BILL_NAME,
-             **{s: SUITE_TEXT[s]["name"] for s in SUITES}}
+    names = {"index": INDEX_NAME, VIDEO_SUITE: VIDEO_NAME, "frontend": FRONTEND_NAME, "bill": BILL_NAME,
+             **{s: SUITE_TEXT[s]["name"] for s in INDEX_SUITES}}
     tab_html = ("<div class=tabs>" + "".join(
         f"<a href='{up}{_suite_href(here, page)}'{' aria-current=page' if page == here else ''}>"
         f"{bie(names[page])}</a>" for page in PAGES) + "</div>" if tabs else "")
@@ -554,6 +556,20 @@ def _case(item: UnderstandingItem, first: dict, rank: dict, label, asset) -> str
 
 def build(bench: Bench, models: dict[str, ModelSpec], run_dir: Path, scores: dict, out: Path,
           repo_url: str | None = None, suite_tabs: bool = False, bundle_url: str | None = None) -> Path:
+    if bench.suite == VIDEO_SUITE:
+        from nwb import video_report
+
+        (out / "media").mkdir(parents=True, exist_ok=True)
+
+        def clip(path: Path) -> str:
+            shutil.copyfile(path, out / "media" / path.name)
+            return f"media/{path.name}"
+
+        page = video_report.render(bench, run_dir.name, scores, clip, repo_url=repo_url, bundle_url=bundle_url,
+                                   suite_tabs=suite_tabs)
+        (out / "index.html").write_text(page, encoding="utf-8")
+        return out / "index.html"
+
     (out / "images").mkdir(parents=True, exist_ok=True)
     text = SUITE_TEXT[bench.suite]
     copied: dict[Path, str] = {}

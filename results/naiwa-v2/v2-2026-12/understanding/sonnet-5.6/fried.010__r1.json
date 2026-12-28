@@ -1,0 +1,155 @@
+{
+  "settings_id": "bc5c24634a8ec851",
+  "track": "understanding",
+  "model": "sonnet-5.6",
+  "vendor": "anthropic",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/010.mp4",
+  "media_sha256": "3170441f38dfc9f90b8c76e2221b2f3cefbcdff5feb6ef32c2a6fa57fcb4183b",
+  "item": "fried.010",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，自己选要看哪些时间点，可以多次调用）。只能用这个工具。整个视频一共只能看 14 帧，怎么分配由你决定，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了一样长的 7 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段，但不是全部）还被倒放了。各段第一帧和最后一帧的时间（段前是黑底字母卡）：A：0.60–1.54 秒；B：2.20–3.14 秒；C：3.80–4.74 秒；D：5.40–6.34 秒；E：7.00–7.94 秒；F：8.60–9.54 秒；G：10.20–11.14 秒。\n\n原片的第一段是 E。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "我把 14 帧全部用在 7 段各自的首帧和尾帧上，再按交界处画面的衔接来拼接。\n\n- **顺序：** E → A → C → F → B → D → G。前半段是偏灰的背景，B 从灰背景过渡到彩色背景，后面接 D 和 G。\n- **倒放：** 只有 G。D 的末帧和 G 的末帧更接近，所以判断 G 是倒着放的。\n\n画质很糊，又只能对比首尾帧，看不到段内的运动方向，所以这是推断结果。E→A→C 和 D→G 这几处的把握比较低。\n\n{\"order\": \"EACFBDG\", \"reversed\": \"G\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-6",
+    "client": "claude-code 2.1.335",
+    "seconds": 39.0,
+    "turns": 2,
+    "tokens": {
+      "input": 6228,
+      "cached_input": 1732,
+      "cache_write": 4492,
+      "output": 3968,
+      "reasoning": null
+    },
+    "resolved_model": "claude-sonnet-5-6",
+    "cost_usd_reported": 0.0580819,
+    "tools_used": [
+      "mcp__clip__view_frames"
+    ],
+    "cost_usd": 0.0580819,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 4492,
+      "cache_read_input_tokens": 1732,
+      "output_tokens": 3968,
+      "output_tokens_details": {
+        "thinking_tokens": 3608
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 4492,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3647,
+          "cache_read_input_tokens": 1732,
+          "cache_creation_input_tokens": 2760,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2760
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "views": [
+      {
+        "times": [
+          0.6,
+          1.54,
+          2.2,
+          3.14,
+          3.8,
+          4.74,
+          5.4,
+          6.34,
+          7,
+          7.94,
+          8.6,
+          9.54,
+          10.2,
+          11.14
+        ],
+        "frames": [
+          0.6,
+          1.534,
+          2.2,
+          3.134,
+          3.8,
+          4.734,
+          5.4,
+          6.334,
+          7.0,
+          7.934,
+          8.6,
+          9.534,
+          10.2,
+          11.134
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "claude",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "claude",
+      "-p",
+      "--model",
+      "claude-sonnet-5-6",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--system-prompt",
+      "You are a helpful assistant.",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--effort",
+      "high",
+      "--mcp-config",
+      "<mcp-config>",
+      "--allowedTools",
+      "mcp__clip__view_frames",
+      "--permission-mode",
+      "dontAsk"
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v2"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-28T03:30:14Z",
+    "finished_at": "2026-12-28T03:30:53Z",
+    "revision": "5d2d8cbc+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

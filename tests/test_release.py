@@ -10,7 +10,7 @@ import pytest
 
 from nwb import __version__, bundle, cli, frontend, frontend_results, release, results, scoring, site
 from nwb.backends import BackendError, Response
-from nwb.config import find_root, load_bench
+from nwb.config import SUITES, find_root, load_bench
 from nwb.judge import understanding_prompt
 from nwb.util import read_json, write_json
 
@@ -21,15 +21,17 @@ def inputs(tmp_path):
     (tmp_path / "bench").symlink_to(source / "bench", target_is_directory=True)
     shutil.copyfile(source / "models.toml", tmp_path / "models.toml")
     suites = {}
-    for suite in ("core", "naihub-v1"):
+    for suite in SUITES:
         bench = load_bench(tmp_path, suite)
-        item = next(i for i in bench.items if i.modality == "vision")
+        item = next(i for i in bench.items if i.modality in ("vision", "video"))
         run = tmp_path / "runs" / suite
         target = f"understanding/gpt-6.1-sol/{item.id}__r1.json"
         answer = json.dumps(item.answers) if item.answers else str(Path.home() / "answer")
         rec = {"track": "understanding", "suite": suite, "model": "gpt-6.1-sol", "vendor": "test",
-               "item": item.id, "modality": "vision", "lang": item.lang, "rep": 1,
+               "item": item.id, "modality": item.modality, "lang": item.lang, "rep": 1,
                "prompt": item.prompt, "answer": answer}
+        if item.media:
+            rec |= {"media_sha256": item.media_sha256, "meta": {"views": [{"times": [1], "frames": [1.0]}]}}
         write_json(run / target, rec)
         if suite == "core":
             for judge, score in [("opus-5.5", 2), ("gpt-6.1-sol", 0)]:
@@ -56,7 +58,7 @@ def inputs(tmp_path):
     return tmp_path, manifest, suites, save
 
 
-def test_release_builds_both_suites_offline_and_bundles_keep_their_pinned_identity(inputs, monkeypatch):
+def test_release_builds_every_suite_offline_and_bundles_keep_their_pinned_identity(inputs, monkeypatch):
     root, manifest, suites, _ = inputs
     out = root / "site"
     (root / "models.local.toml").write_text('[defaults]\njudges = ["gpt-6.1-sol"]\nimage_judges = ["gpt-6.1-sol"]\n')
@@ -95,7 +97,7 @@ def test_release_builds_both_suites_offline_and_bundles_keep_their_pinned_identi
         bench = load_bench(root, suite)
         assert bundle.input_digest(restored, bench) == spec["sha256"]
         rescored = scoring.aggregate(restored, bench.trait_weights, set(spec["judges"]), bench=bench)
-        assert rescored["understanding"] == scores["understanding"]
+        assert rescored["understanding"] == scores["understanding"] and "gpt-6.1-sol" in scores["understanding"]
         assert rescored["stale_judgments"]["total"] == 0
 
 

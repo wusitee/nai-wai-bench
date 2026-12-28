@@ -1,0 +1,149 @@
+{
+  "settings_id": "3b9d9abc3f4b7e36",
+  "track": "understanding",
+  "model": "gpt-6.2-astra",
+  "vendor": "openai",
+  "suite": "naiwa-v2",
+  "media": "bench/naiwa-v2/016.mp4",
+  "media_sha256": "350dd6fb9b7884911bde6ca83e193a55b9f78e9749c654367663727d769da468",
+  "item": "fried.016",
+  "modality": "video",
+  "lang": "zh",
+  "rep": 1,
+  "prompt": "用 view_frames 工具看视频（没有声音，自己选要看哪些时间点，可以多次调用）。只能用这个工具。整个视频一共只能看 10 帧，怎么分配由你决定，重复看也算，所以先想好看哪里。\n\n画质被反复压缩得很糊。这个视频原本是一段连续的奶蛙短片。它被切成了一样长的 5 段，交界处各剪掉了大约 0.2 秒，然后顺序被打乱，其中有几段（至少一段，但不是全部）还被倒放了。各段第一帧和最后一帧的时间（段前是黑底字母卡）：A：0.60–1.94 秒；B：2.60–3.94 秒；C：4.60–5.94 秒；D：6.60–7.94 秒；E：8.60–9.94 秒。\n\n原片的第一段是 B。order 写原片正确的先后顺序，reversed 写被倒放的字母（按字母表顺序）。\n\n最后一行只输出 JSON，值都是字符串，格式为 {\"order\": \"正确顺序\", \"reversed\": \"倒放的字母\"}",
+  "images": [],
+  "answer": "{\"order\":\"BDACE\",\"reversed\":\"ABCE\"}",
+  "contaminated": false,
+  "meta": {
+    "backend": "codex",
+    "model": "gpt-6.2-astra",
+    "client": "codex-cli 0.177.3",
+    "thread_id": "01a2bab6-4269-75c3-bf59-6ae3a2cfebe4",
+    "seconds": 46.2,
+    "tools_used": [
+      "clip.view_frames"
+    ],
+    "usage": {
+      "input_tokens": 32561,
+      "cached_input_tokens": 29494,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1438,
+      "reasoning_output_tokens": 1265
+    },
+    "tokens": {
+      "input": 32561,
+      "cached_input": 29494,
+      "cache_write": 0,
+      "output": 1438,
+      "reasoning": 1265
+    },
+    "resolved_model": null,
+    "cost_usd_reported": null,
+    "views": [
+      {
+        "times": [
+          0.61,
+          1.94,
+          2.61,
+          3.94,
+          4.61,
+          5.94,
+          6.61,
+          7.94,
+          8.61,
+          9.94
+        ],
+        "frames": [
+          0.6,
+          1.934,
+          2.6,
+          3.934,
+          4.6,
+          5.934,
+          6.6,
+          7.934,
+          8.6,
+          9.934
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "backend": "codex",
+    "model": "gpt-6.2-astra",
+    "effort": "high",
+    "effort_source": "cli-flag",
+    "config": {},
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ignore-user-config",
+      "--sandbox",
+      "read-only",
+      "-c",
+      "web_search=\"disabled\"",
+      "--model",
+      "gpt-6.2-astra",
+      "--disable",
+      "apps",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "image_generation",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "multi_agent",
+      "--disable",
+      "multi_agent_v2",
+      "--disable",
+      "plugins",
+      "--disable",
+      "skill_search",
+      "--disable",
+      "goals",
+      "--disable",
+      "sleep_tool",
+      "--disable",
+      "view_image",
+      "--disable",
+      "collaboration_modes",
+      "--disable",
+      "default_mode_request_user_input",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "mcp_servers.clip.command=\"<mcp-server>\"",
+      "-c",
+      "mcp_servers.clip.tool_timeout_sec=300",
+      "-c",
+      "mcp_servers.clip.required=true",
+      "-c",
+      "mcp_servers.clip.tools.view_frames.approval_mode=\"approve\""
+    ],
+    "files": {},
+    "agent": {
+      "server": "clip",
+      "tools": [
+        "view_frames"
+      ],
+      "protocol": "clip-frames-v2"
+    }
+  },
+  "collected": {
+    "started_at": "2026-12-28T03:33:56Z",
+    "finished_at": "2026-12-28T03:34:42Z",
+    "revision": "5d2d8cbc+dirty",
+    "nwb_version": "0.1.0"
+  }
+}

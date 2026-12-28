@@ -5,11 +5,12 @@ from datetime import datetime
 import hashlib
 import math
 import random
+import re
 from pathlib import Path
 from statistics import median, pstdev
 
 from nwb import __version__
-from nwb.config import Bench, load_models
+from nwb.config import VIDEO_SUITE, Bench, load_models
 from nwb.provenance import collection_profile
 from nwb.util import extract_json, read_json
 
@@ -37,6 +38,18 @@ def grounding_fields(answer: str, key: dict[str, str]) -> dict[str, float]:
             for k, v in key.items()}
 
 
+def edit_fields(answer: str, key: dict[str, str]) -> dict[str, float]:
+    """Score a clip's edit key. Separators, case, and the order of the reversed letters do not matter."""
+    try:
+        reply = extract_json(answer)
+    except ValueError:
+        reply = {}
+    plain = {k: re.sub(r"[^A-Z0-9]", "", str(reply.get(k, "")).upper()) for k in key}
+    if "reversed" in plain:
+        plain["reversed"] = "".join(sorted(plain["reversed"]))
+    return {k: 100.0 if plain[k] == v else 0.0 for k, v in key.items()}
+
+
 def grounding_score(answer: str, key: dict[str, str]) -> float:
     """Equal credit per correct visual field."""
     return mean(grounding_fields(answer, key).values())
@@ -56,12 +69,15 @@ def sample_key(rec: dict) -> str:
     return f"imagegen/{rec['tier']}/{rec['animal']}"
 
 
-def is_current(rec: dict, expected: dict[str, str] | None) -> bool:
+def is_current(rec: dict, expected: dict[str, str | tuple[str, str]] | None) -> bool:
     """Whether a sample was made with the bench's current prompt (always true when `expected` is None)."""
     if expected is None:
         return True
     key = sample_key(rec)
-    return key in expected and expected[key] == rec.get("prompt")
+    value = expected.get(key)
+    if isinstance(value, tuple):
+        return value == (rec.get("prompt"), rec.get("media_sha256"))
+    return value is not None and value == rec.get("prompt")
 
 
 def pick_judges(judgments: list[dict], subject_vendor: str) -> list[dict]:
@@ -145,7 +161,7 @@ def _profile_groups(records, identifier: str) -> dict[str, list[str]]:
 
 
 def aggregate(run_dir: Path, trait_weights: dict[str, float], judges: JudgeSelection = None,
-              expected: dict[str, str] | None = None, bench: Bench | None = None) -> dict:
+              expected: dict[str, str | tuple[str, str]] | None = None, bench: Bench | None = None) -> dict:
     """Score a run. `expected` (Bench.expected_prompts) restricts it to samples made with the current
     prompts, leaving out removed items and tiers and samples whose prompt has since changed."""
     if bench is not None:
@@ -160,7 +176,10 @@ def aggregate(run_dir: Path, trait_weights: dict[str, float], judges: JudgeSelec
         if not is_current(rec, expected) or (bench and rec.get("suite", "core") != bench.suite):
             continue
         item = items.get(rec["item"])
-        if rec.get("contaminated"):
+        views = rec.get("meta", {}).get("views", [])
+        # A clip answer counts only with a record of its views that keeps to the budget.
+        unproven = item and item.media and not 0 < sum(len(v["frames"]) for v in views) <= item.frames
+        if rec.get("contaminated") or unproven:
             counts = state_contaminated if item and item.state else contaminated
             counts[rec["model"]] += 1
             continue
@@ -171,7 +190,8 @@ def aggregate(run_dir: Path, trait_weights: dict[str, float], judges: JudgeSelec
         js = pick_judges(js, rec["vendor"])
         per_judge = {j["judge"]: understanding_score(j) for j in js}
         objective = bool(item and item.answers)
-        fields = grounding_fields(rec["answer"], item.answers) if objective else {}
+        score = edit_fields if objective and item.media else grounding_fields
+        fields = score(rec["answer"], item.answers) if objective else {}
         und.append({
             **{k: rec[k] for k in ("model", "item", "modality", "lang", "rep", "target", "answer")},
             "score": mean(fields.values()) if objective else mean(per_judge.values()),
@@ -179,6 +199,7 @@ def aggregate(run_dir: Path, trait_weights: dict[str, float], judges: JudgeSelec
             "per_judge": {} if objective else per_judge, "objective": objective,
             "fields": fields, "family": item.answers.get("family", "") if objective else "",
             "category": item.category if item else "",
+            **({"views": views} if item and item.media else {}),
             "control_for": item.control_for if item else "",
             "state": item.state if item else rec.get("state", ""),
             "hallucinations": [] if objective else [h for j in js for h in j["hallucinations"]],
@@ -220,6 +241,10 @@ def aggregate(run_dir: Path, trait_weights: dict[str, float], judges: JudgeSelec
               "understanding": _summarize_understanding([s for s in und if not s["state"]], contaminated),
               "state_understanding": _summarize_understanding([s for s in und if s["state"]], state_contaminated),
               "imagegen": _summarize_imagegen(img), "samples": {"understanding": und, "imagegen": img}}
+    if bench and bench.suite == VIDEO_SUITE:
+        for model, summary in scores["understanding"].items():
+            summary["overall"] = summary.get("joint")
+            summary["projects"] = _projects([s for s in und if s["model"] == model])
     scores["leaderboards"] = leaderboards(bench, scores, run_dir) if bench else {}
     records = [read_json(p) for track, pattern in (("understanding", "*/*.json"), ("imagegen", "*/*/*.json"))
                for p in sorted((run_dir / track).glob(pattern))]
@@ -385,8 +410,24 @@ def _summarize_imagegen(samples: list[dict]) -> dict:
     return summary
 
 
+def _projects(samples: list[dict]) -> dict:
+    """Per project: clips solved completely, and the mean share of correct key fields."""
+    result = {}
+    for project in dict.fromkeys(s["category"] for s in samples):
+        clips = defaultdict(list)
+        for s in samples:
+            if s["category"] == project:
+                clips[s["item"]].append(s)
+        result[project] = {"joint": mean(mean(s["joint"] for s in reps) for reps in clips.values()),
+                           "fields": mean(mean(s["score"] for s in reps) for reps in clips.values()),
+                           "completed": len(clips)}
+    return result
+
+
 def _panels(bench: Bench) -> dict:
     """Fixed ranking panels: track, required cells, cell key fields, and the per-sample metric."""
+    if bench.suite == VIDEO_SUITE:
+        return {"video_understanding": ("understanding", {(i.id,) for i in bench.items}, ("item",), "joint")}
     return {
         "visual_understanding": ("understanding", {(i.id,) for i in bench.items if i.modality == "vision"},
                                  ("item",), "joint" if bench.suite == "naihub-v1" else "score"),
@@ -484,7 +525,11 @@ def _draws(models, samples, required, fields, metric, bench, track) -> tuple[dic
     items = {i.id: i for i in bench.items}
     clusters = defaultdict(list)
     for cell in sorted(required):
-        cluster = cell[1] if track == "imagegen" else tuple(str(p.resolve()) for p in items[cell[0]].images)
+        if track == "imagegen":
+            cluster = cell[1]
+        else:
+            item = items[cell[0]]
+            cluster = item.media or tuple(str(p.resolve()) for p in item.images)
         clusters[cluster].append(cell)
     groups = list(clusters.values())
     cell_scores = {}
@@ -522,7 +567,8 @@ def _bootstrap(rows, samples, required, fields, metric, bench, track):
     for row in rows:
         if row["score"] is not None:
             row["bootstrap"] = {"resamples": BOOTSTRAP_RESAMPLES, "seed": BOOTSTRAP_SEED,
-                                "clusters": clusters, "cluster": "animal" if track == "imagegen" else "source image"}
+                                "clusters": clusters, "cluster": "animal" if track == "imagegen"
+                                else "clip" if bench.suite == VIDEO_SUITE else "source image"}
 
 
 # NaiWai Index v1: weighted mean of the two visual rankings. Nai-hub's answer-keyed panel counts double the
@@ -636,7 +682,7 @@ def _resources(records: list[dict], price: dict) -> dict:
 
 def efficiency(records: list[dict], judgments: list[dict], bench, models) -> dict:
     """Retained-task telemetry, including failed tasks; missing usage is never zero."""
-    panel = {i.id for i in bench.items if i.modality == "vision"} if bench else set()
+    panel = {i.id for i in bench.items if i.modality == "vision" or i.media} if bench else set()
     expected = bench.expected_prompts() if bench else None
     understanding, images, whole, judge_totals = {}, {}, {}, {}
     for model in sorted({r["model"] for r in records if "model" in r}):
@@ -660,5 +706,6 @@ def efficiency(records: list[dict], judgments: list[dict], bench, models) -> dic
               "tracks": {track: _timing([r for r in records if r.get("track") == track])
                          for track in ("understanding", "imagegen")}}
     timing["tracks"]["judgments"] = _timing(judgments)
-    return {"suite": bench.suite if bench else "core", "visual_understanding": understanding, "timing": timing,
+    panel_name = "video_understanding" if bench and bench.suite == VIDEO_SUITE else "visual_understanding"
+    return {"suite": bench.suite if bench else "core", panel_name: understanding, "timing": timing,
             "imagegen": images, "whole_run": whole, "judges": judge_totals}

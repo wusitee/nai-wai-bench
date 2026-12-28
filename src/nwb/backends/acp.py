@@ -16,7 +16,8 @@ import threading
 import time
 from pathlib import Path
 
-from nwb.backends import BackendError, Request, Response, audit_calls, image_instruction, neutral_inputs, tokens
+from nwb.backends import (MCP_FILE_READ, BackendError, Request, Response, audit_calls, image_instruction, neutral_inputs,
+                          tokens)
 from nwb.config import ModelSpec
 from nwb.util import IMAGE_SUFFIXES, expand, media_type
 
@@ -30,7 +31,10 @@ _EXT = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image
 
 # ACP tool kinds that may represent an MCP tool call; native shell/filesystem/web/mode kinds are never permitted.
 _ACP_SAFE_MCP_KINDS = frozenset({"", "other", "read", "edit", "mcp", "tool"})
-_TOOL_CALL_FIELDS = ("title", "kind", "status", "rawInput", "rawOutput", "locations", "server", "tool", "name")
+_TOOL_CALL_FIELDS = ("title", "kind", "status", "rawInput", "rawOutput", "locations", "server", "tool", "name", "args")
+# Antigravity 1.6 calls MCP tools through a native `call_mcp_tool`. It first reads the tool's schema from a file,
+# and stores returned images as files that the model opens with `read_file`.
+_ANTIGRAVITY_FILES = r"/antigravity-acp/(?:mcp/(?P<server>[^/]+)/(?P<tool>[^/]+)\.json|brain/[\w-]+/\.system_generated/steps/\d+/media_\d+\.\w+)"
 
 
 def _merge_tool_call(base: dict, incoming: dict) -> dict:
@@ -48,6 +52,9 @@ def _match_allowed_mcp_tool(tool_call: dict, allowed_map: dict[str, str]) -> str
     """Return canonical `server.tool` name if an ACP tool_call unambiguously matches an allowed MCP tool."""
     if not allowed_map:
         return None
+    if tool_call.get("name") == "call_mcp_tool":
+        args = tool_call.get("rawInput") or tool_call.get("args")
+        return allowed_map.get(f"{args.get('ServerName')}.{args.get('ToolName')}") if isinstance(args, dict) else None
     kind = str(tool_call.get("kind") or "").strip().lower()
     if kind not in _ACP_SAFE_MCP_KINDS:
         return None
@@ -78,34 +85,62 @@ def _match_allowed_mcp_tool(tool_call: dict, allowed_map: dict[str, str]) -> str
     return None
 
 
+def _reads_mcp_file(tool_call: dict, allowed_map: dict[str, str]) -> bool:
+    """Whether Antigravity only opens the schema or a returned image of an allowed MCP tool."""
+    args = tool_call.get("args") or tool_call.get("rawInput")
+    if tool_call.get("name") != "read_file" or not isinstance(args, dict):
+        return False
+    match = re.search(_ANTIGRAVITY_FILES + r"\Z", str(args.get("Path")))
+    return bool(match) and (match["server"] is None or f"{match['server']}.{match['tool']}" in allowed_map)
+
+
 def _unmatched_tool_label(tool_call: dict, allowed_map: dict[str, str]) -> str:
     """Display label for a tool call that failed canonical MCP matching; never collides with allowed spellings."""
+    if allowed_map and _reads_mcp_file(tool_call, allowed_map):
+        return MCP_FILE_READ
     raw = str(tool_call.get("name") or tool_call.get("tool") or tool_call.get("title") or tool_call.get("kind") or "tool")
-    if allowed_map and (raw in allowed_map or raw in allowed_map.values()):
+    if allowed_map and (raw in allowed_map or raw in allowed_map.values() or raw == MCP_FILE_READ):
         return f"unmatched:{raw}"
     return raw
 
 
+_GATE_LOG = ".agents/denied.jsonl"  # the calls that the gate turned down
+_ANTIGRAVITY_GATE = r"""
+import json, re, sys
+from pathlib import Path
+
+try:
+    data = json.load(sys.stdin)
+    call = data.get("toolCall") or {}
+    name, args = str(call.get("name") or ""), call.get("args") or {}
+    allowed = name in ALLOWED
+    if name == "call_mcp_tool":
+        allowed = f"{args.get('ServerName')}.{args.get('ToolName')}" in ALLOWED
+    elif name == "read_file" and data.get("artifactDirectoryPath"):
+        session, path = Path(data["artifactDirectoryPath"]).resolve(), Path(str(args.get("Path"))).resolve()
+        if path.is_relative_to(session / ".system_generated/steps"):
+            allowed = bool(re.fullmatch(r"media_\d+\.\w+", path.name))
+        elif path.suffix == ".json" and path.parent.parent == session.parents[1] / "mcp":
+            allowed = f"{path.parent.name}.{path.stem}" in ALLOWED
+except Exception:
+    name, args, allowed = "", {}, False
+if not allowed:
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"name": name, "args": args}) + "\n")
+print(json.dumps({"decision": "allow"} if allowed else
+                 {"decision": "deny", "reason": f"Tool {name!r} is disabled in nwb MCP mode"}))
+"""
+
+
 def _install_antigravity_pretool_hook(cwd: Path, allowed_map: dict[str, str]) -> None:
-    """Install a PreToolUse hook in the session cwd so Antigravity 1.5+ hard-blocks non-MCP native tools."""
+    """Install a PreToolUse hook in the session cwd so Antigravity 1.5+ hard-blocks non-MCP native tools.
+
+    Reading files is limited to the allowed tools' schemas and the images returned in the same session."""
     agents_dir = cwd / ".agents"
     agents_dir.mkdir(parents=True, exist_ok=True)
     allowed_names = sorted(set(allowed_map.keys()) | set(allowed_map.values()))
     gate_script = agents_dir / "nwb_mcp_gate.py"
-    gate_script.write_text(
-        "import json, sys\n"
-        f"ALLOWED = frozenset({allowed_names!r})\n"
-        "try:\n"
-        "    data = json.load(sys.stdin)\n"
-        "except Exception:\n"
-        "    data = {}\n"
-        "name = str((data.get('toolCall') or {}).get('name') or '')\n"
-        "if name in ALLOWED:\n"
-        "    print(json.dumps({'decision': 'allow'}))\n"
-        "else:\n"
-        "    print(json.dumps({'decision': 'deny', 'reason': f'Tool {name!r} is disabled in nwb MCP mode'}))\n",
-        encoding="utf-8",
-    )
+    gate_script.write_text(f"ALLOWED = frozenset({allowed_names!r})\nLOG = {str(cwd / _GATE_LOG)!r}\n{_ANTIGRAVITY_GATE}", encoding="utf-8")
     (agents_dir / "hooks.json").write_text(json.dumps({
         "nwb-mcp-only-gate": {
             "PreToolUse": [{
@@ -150,6 +185,8 @@ class AcpConnection:
         self.allowed_mcp_map = allowed_mcp_map or {}
         self.updates: list[dict] = []
         self.permissions: list[dict] = []
+        self.session: str | None = None
+        self.refused: set[str] = set()  # ids of the tool calls whose permission request was turned down
         self._perm_tc_events: list[tuple[int, dict]] = []
         self._pending: dict[int, list] = {}
         self._next_id = 0
@@ -304,6 +341,8 @@ class AcpConnection:
         )
         self.permissions.append({"tool": recorded,
                                  "decision": choice.get("kind") if choice else "cancelled"})
+        if not permit and tc_id is not None:
+            self.refused.add(tc_id)
         outcome = {"outcome": "selected", "optionId": choice["optionId"]} if choice else {"outcome": "cancelled"}
         return {"jsonrpc": "2.0", "id": msg["id"], "result": {"outcome": outcome}}
 
@@ -319,14 +358,19 @@ class AcpConnection:
             self._proc.kill()
 
 
+def command_template(spec: ModelSpec, agent_mode: bool = False) -> list[str]:
+    """The configured command; `agent_command` replaces one that turns MCP tools off along with native tools."""
+    return spec.options.get("agent_command" if agent_mode and "agent_command" in spec.options else "command", [])
+
+
 class AcpBackend:
     def __init__(self, spec: ModelSpec):
         self.spec = spec
         self.timeout = spec.options.get("timeout", 600)
 
-    def _command_and_env(self) -> tuple[list[str], dict]:
+    def _command_and_env(self, agent_mode: bool = False) -> tuple[list[str], dict]:
         try:
-            command = [expand(c) for c in self.spec.options["command"]]
+            command = [expand(c) for c in command_template(self.spec, agent_mode)]
             extra = {k: expand(v) for k, v in self.spec.options.get("env", {}).items()}
         except RuntimeError as e:
             raise BackendError(f"model {self.spec.name}: {e}") from e
@@ -339,7 +383,7 @@ class AcpBackend:
         gen = req.image_out is not None
         if gen and req.mcp_servers:
             raise BackendError("acp cannot combine image generation and MCP agent mode")
-        command, env = self._command_and_env()
+        command, env = self._command_and_env(agent_mode=bool(req.mcp_servers))
         allowed_map = _build_acp_allowed_map(req.mcp_servers, req.allowed_tools) if req.mcp_servers else {}
         started = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="nwb-acp-") as cwd, \
@@ -356,6 +400,7 @@ class AcpBackend:
             finally:
                 conn.close()
             text, tool_calls, inline = summarize(conn.updates, conn._perm_tc_events)
+            mark_refused(tool_calls, conn.refused, Path(cwd) / _GATE_LOG)
             if notice := _QUOTA_NOTICE.search(text):
                 raise BackendError(f"agent quota notice: {' '.join(text[notice.start():].split())[:200]}")
             tools_used = [
@@ -370,6 +415,7 @@ class AcpBackend:
                 "seconds": round(time.monotonic() - started, 1),
                 "tools_used": tools_used,
                 "tool_calls": [compact(c) for c in tool_calls], "permissions": conn.permissions,
+                "session": conn.session,
             })
             usage = acp_usage(result, conn.updates)
             resp.meta.update(usage=usage, tokens=tokens("acp", usage),
@@ -422,7 +468,7 @@ class AcpBackend:
             for srv in req.mcp_servers
         ]
         session, session_pos = conn.request_with_pos("session/new", {"cwd": cwd, "mcpServers": mcp_servers}, 120)
-        sid = session["sessionId"]
+        sid = conn.session = session["sessionId"]
         session_config, resolved_model, mode_id, baseline_pos, model_baseline_pos = self._configure(
             conn, sid, session, session_pos, enforce_default_mode=bool(req.mcp_servers),
         )
@@ -666,14 +712,32 @@ def summarize(updates: list[dict], perm_events: list[tuple[int, dict]] | None = 
                 if inner and inner.get("type") == "image":
                     inline.append(inner)
     for ev in _chronological_tool_events(updates, perm_events):
-        call = tools.setdefault(ev.get("toolCallId"), {})
+        call = tools.setdefault(ev.get("toolCallId"), {"toolCallId": ev.get("toolCallId")})
         _merge_tool_call(call, ev)
     return "".join(text), list(tools.values()), inline
 
 
+def mark_refused(calls: list[dict], refused: set[str], gate_log: Path) -> None:
+    """Set `refused` on failed calls that were turned down before they ran, by our permission reply or by the gate."""
+    lines = gate_log.read_text(encoding="utf-8").splitlines() if gate_log.is_file() else []
+    denied = [(d["name"], d["args"]) for d in map(json.loads, lines)]
+    for call in calls:
+        if call.get("status") != "failed":
+            continue
+        args = call.get("args") or call.get("rawInput")
+        args = args if isinstance(args, dict) else {}
+        # The client may add or drop arguments between the gate and its report, so compare the shared ones.
+        match = next((d for d in denied if d[0] == call.get("name") and (args.keys() & d[1].keys() or args == d[1])
+                      and all(args[k] == d[1][k] for k in args.keys() & d[1].keys())), None)
+        if match:
+            denied.remove(match)
+        if match or call.get("toolCallId") in refused:
+            call["refused"] = True
+
+
 def compact(call: dict) -> dict:
     """Tool call record for result metadata: display fields, any structured tool identity, and truncated inputs."""
-    out = {k: call[k] for k in ("title", "kind", "status", "name", "tool", "server") if k in call}
+    out = {k: call[k] for k in ("title", "kind", "status", "name", "tool", "server", "refused") if k in call}
     meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
     if identity := {k: meta[k] for k in ("server", "mcpServer", "tool", "mcpTool") if meta.get(k)}:
         out["_meta"] = identity
